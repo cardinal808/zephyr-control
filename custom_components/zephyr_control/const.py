@@ -31,6 +31,14 @@ CONF_DEVICE: Final = "device_id"
 """The appliance's device in its brand integration (Home Connect, Miele)."""
 CONF_SWITCH: Final = "switch_entity"
 CONF_POWER: Final = "power_entity"
+CONF_START: Final = "start_entity"
+"""What starts the appliance: Miele's start button, or for the generic adapter a button, switch or script."""
+CONF_READY: Final = "ready_entity"
+"""A binary_sensor that is on when the appliance may be started remotely (remote start, mobile start)."""
+CONF_DOOR: Final = "door_entity"
+"""The door: a binary_sensor (on = open) or a sensor (state open/closed/locked)."""
+CONF_STATUS: Final = "status_entity"
+"""Home Connect: the operation-state sensor. Generic: a binary_sensor that is on while the appliance runs."""
 CONF_DONE_BY: Final = "done_by"
 CONF_MODE: Final = "mode"
 CONF_RUNNING_W: Final = "running_w"
@@ -46,8 +54,9 @@ KINDS: Final = (WASHER, DRYER, DISHWASHER)
 HOME_CONNECT: Final = "home_connect"
 MIELE: Final = "miele"
 PLUG: Final = "plug"
-ADAPTERS: Final = (HOME_CONNECT, MIELE, PLUG)
-"""How Control talks to the appliance: its brand integration, or a smart plug (switch + power)."""
+GENERIC: Final = "generic"
+ADAPTERS: Final = (HOME_CONNECT, MIELE, PLUG, GENERIC)
+"""How Control talks to the appliance: its brand integration, a smart plug (switch + power), or entities the user picks."""
 BRAND_ADAPTERS: Final = (HOME_CONNECT, MIELE)
 """Adapters that work through a device of the brand integration of the same name."""
 
@@ -60,3 +69,35 @@ MODES: Final = (MODE_CONTROL, MODE_SHADOW)
 DEFAULT_RUNNING_W: Final = 20
 DEFAULT_CONFIRM_MIN: Final = 10
 DEFAULT_GRACE_MIN: Final = 30
+
+# Running an appliance (C3).
+EVENT_APPLIANCE_START: Final = "zephyr_appliance_start"
+"""ZEPHYR's event at the planned start of a run (contract v1, feature appliance_start_event)."""
+EVENT_CONTROL_APPLIANCE: Final = "zephyr_control_appliance"
+"""Control's own event when an appliance changes state: {appliance, appliance_id, state, reason, by}."""
+
+STATE_IDLE: Final = "idle"
+STATE_PLANNED: Final = "planned"
+STATE_WAITING: Final = "waiting"
+"""The planned start has come; Control waits until the appliance is ready (remote start on, door closed)."""
+STATE_STARTING: Final = "starting"
+"""Control has started it and waits for confirmation (power or status)."""
+STATE_RUNNING: Final = "running"
+STATE_DONE: Final = "done"
+STATE_FAILED: Final = "failed"
+STATE_SHADOW: Final = "shadow"
+"""Shadow mode: Control would have started the appliance now."""
+APPLIANCE_STATES: Final = (
+    STATE_IDLE,
+    STATE_PLANNED,
+    STATE_WAITING,
+    STATE_STARTING,
+    STATE_RUNNING,
+    STATE_DONE,
+    STATE_FAILED,
+    STATE_SHADOW,
+)
+
+BY_CONTROL: Final = "control"
+BY_OTHER: Final = "other"
+"""Someone else (the user, the brand's app) started it: Control does nothing (one captain)."""

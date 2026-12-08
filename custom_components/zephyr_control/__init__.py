@@ -15,14 +15,16 @@ from homeassistant.core import HomeAssistant
 
 from .appliances import Appliance, appliances_of
 from .link import ZephyrLink
+from .runner import ApplianceRunner
 
-PLATFORMS: list[Platform] = [Platform.SENSOR]
+PLATFORMS: list[Platform] = [Platform.BUTTON, Platform.SENSOR]
 
 
 @dataclass
 class ControlRuntime:
     link: ZephyrLink
     appliances: dict[str, Appliance]
+    runners: dict[str, ApplianceRunner]
 
 
 type ZephyrControlConfigEntry = ConfigEntry[ControlRuntime]
@@ -30,8 +32,12 @@ type ZephyrControlConfigEntry = ConfigEntry[ControlRuntime]
 
 async def async_setup_entry(hass: HomeAssistant, entry: ZephyrControlConfigEntry) -> bool:
     link = ZephyrLink(hass)
-    entry.runtime_data = ControlRuntime(link, appliances_of(entry))
+    appliances = appliances_of(entry)
+    runners = {sid: ApplianceRunner(hass, link, appliance) for sid, appliance in appliances.items()}
+    entry.runtime_data = ControlRuntime(link, appliances, runners)
     entry.async_on_unload(link.async_start())
+    for runner in runners.values():
+        entry.async_on_unload(runner.async_start())
     # An appliance added, changed or removed (subentries) reloads Control with the new set.
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

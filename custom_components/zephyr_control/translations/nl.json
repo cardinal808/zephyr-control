@@ -21,6 +21,30 @@
           "unsupported": "Werk ZEPHYR Control bij",
           "error": "Fout"
         }
+      },
+      "appliance_state": {
+        "name": "Stand",
+        "state": {
+          "idle": "Niets gepland",
+          "planned": "Gepland",
+          "waiting": "Wacht tot hij klaar is",
+          "starting": "Start",
+          "running": "Draait",
+          "done": "Klaar",
+          "failed": "Mislukt",
+          "shadow": "Zou nu starten (schaduw)"
+        }
+      }
+    },
+    "button": {
+      "plan": {
+        "name": "Plan"
+      },
+      "start_now": {
+        "name": "Nu starten"
+      },
+      "cancel": {
+        "name": "Annuleren"
       }
     }
   },
@@ -69,7 +93,11 @@
             "mode": "Stand",
             "running_w": "Draait boven",
             "confirm_within": "Bevestigen binnen",
-            "start_grace": "Maximaal later starten"
+            "start_grace": "Maximaal later starten",
+            "start_entity": "Start",
+            "ready_entity": "Klaar (op afstand starten)",
+            "door_entity": "Deur",
+            "status_entity": "Status"
           },
           "data_description": {
             "zephyr_appliance": "De naam van het geplande apparaat in ZEPHYR (ZEPHYR → Apparaat toevoegen). Control start dit apparaat als de geplande start van ZEPHYR komt.",
@@ -80,7 +108,11 @@
             "mode": "Sturen: starten op het geplande moment. Schaduw: alleen tonen en loggen wat Control zou doen.",
             "running_w": "Boven dit vermogen telt het apparaat als draaiend.",
             "confirm_within": "Draait hij niet binnen deze tijd na de start, dan krijg je een melding.",
-            "start_grace": "Is het apparaat op de geplande start niet klaar (deur open, op afstand starten uit), dan blijft Control het zo lang proberen."
+            "start_grace": "Is het apparaat op de geplande start niet klaar (deur open, op afstand starten uit), dan blijft Control het zo lang proberen.",
+            "start_entity": "Miele: de Start-knop van het apparaat. Generiek: een knop, schakelaar of script die het apparaat start.",
+            "ready_entity": "Aan als het apparaat op afstand gestart mag worden (Home Connect: Remote start; Miele: Mobiel starten). Control wacht hierop.",
+            "door_entity": "Control start niet zolang de deur open is.",
+            "status_entity": "Home Connect: Operation state. Generiek: een binaire sensor die aan is zolang het apparaat draait. Bevestigt de start, net als de vermogenssensor."
           }
         },
         "reconfigure": {
@@ -94,7 +126,11 @@
             "mode": "Stand",
             "running_w": "Draait boven",
             "confirm_within": "Bevestigen binnen",
-            "start_grace": "Maximaal later starten"
+            "start_grace": "Maximaal later starten",
+            "start_entity": "Start",
+            "ready_entity": "Klaar (op afstand starten)",
+            "door_entity": "Deur",
+            "status_entity": "Status"
           },
           "data_description": {
             "zephyr_appliance": "De naam van het geplande apparaat in ZEPHYR (ZEPHYR → Apparaat toevoegen). Control start dit apparaat als de geplande start van ZEPHYR komt.",
@@ -105,7 +141,29 @@
             "mode": "Sturen: starten op het geplande moment. Schaduw: alleen tonen en loggen wat Control zou doen.",
             "running_w": "Boven dit vermogen telt het apparaat als draaiend.",
             "confirm_within": "Draait hij niet binnen deze tijd na de start, dan krijg je een melding.",
-            "start_grace": "Is het apparaat op de geplande start niet klaar (deur open, op afstand starten uit), dan blijft Control het zo lang proberen."
+            "start_grace": "Is het apparaat op de geplande start niet klaar (deur open, op afstand starten uit), dan blijft Control het zo lang proberen.",
+            "start_entity": "Miele: de Start-knop van het apparaat. Generiek: een knop, schakelaar of script die het apparaat start.",
+            "ready_entity": "Aan als het apparaat op afstand gestart mag worden (Home Connect: Remote start; Miele: Mobiel starten). Control wacht hierop.",
+            "door_entity": "Control start niet zolang de deur open is.",
+            "status_entity": "Home Connect: Operation state. Generiek: een binaire sensor die aan is zolang het apparaat draait. Bevestigt de start, net als de vermogenssensor."
+          }
+        },
+        "entities": {
+          "title": "Entiteiten van het apparaat",
+          "description": "Control heeft de entiteiten van het apparaat in {adapter} voorgesteld; controleer ze.",
+          "data": {
+            "start_entity": "Start",
+            "ready_entity": "Klaar (op afstand starten)",
+            "door_entity": "Deur",
+            "status_entity": "Status",
+            "power_entity": "Vermogenssensor"
+          },
+          "data_description": {
+            "start_entity": "Miele: de Start-knop van het apparaat. Generiek: een knop, schakelaar of script die het apparaat start.",
+            "ready_entity": "Aan als het apparaat op afstand gestart mag worden (Home Connect: Remote start; Miele: Mobiel starten). Control wacht hierop.",
+            "door_entity": "Control start niet zolang de deur open is.",
+            "status_entity": "Home Connect: Operation state. Generiek: een binaire sensor die aan is zolang het apparaat draait. Bevestigt de start, net als de vermogenssensor.",
+            "power_entity": "Om te bevestigen dat het apparaat na een start echt draait. Optioneel bij een merk-integratie."
           }
         }
       },
@@ -117,7 +175,8 @@
         "plug_entities_required": "Kies de schakelaar en de vermogenssensor van de stekker.",
         "unknown_mode": "Onbekende stand.",
         "running_w_positive": "Het vermogen moet boven 0 W liggen.",
-        "zephyr_appliance_taken": "Een ander apparaat in Control volgt dit ZEPHYR-apparaat al."
+        "zephyr_appliance_taken": "Een ander apparaat in Control volgt dit ZEPHYR-apparaat al.",
+        "start_entity_required": "Kies wat het apparaat start."
       },
       "abort": {
         "reconfigure_successful": "Het apparaat is gewijzigd."
@@ -136,7 +195,8 @@
       "options": {
         "home_connect": "Home Connect (Bosch, Siemens, Neff, Gaggenau)",
         "miele": "Miele",
-        "plug": "Slimme stekker"
+        "plug": "Slimme stekker",
+        "generic": "Andere integratie (kies de entiteiten)"
       }
     },
     "mode": {
@@ -144,6 +204,41 @@
         "control": "Sturen",
         "shadow": "Schaduw (alleen tonen)"
       }
+    }
+  },
+  "exceptions": {
+    "notification_title": {
+      "message": "ZEPHYR Control"
+    },
+    "not_ready": {
+      "message": "{name} is niet gestart: hij was niet klaar tot {deadline} ({reason})."
+    },
+    "too_late": {
+      "message": "{name} is niet gestart: de geplande start van ZEPHYR is langer geleden dan *maximaal later starten*."
+    },
+    "not_running": {
+      "message": "{name} is gestart, maar draait na {minutes} minuten niet. Kijk even bij het apparaat."
+    },
+    "start_refused": {
+      "message": "{name} is niet gestart: de integratie weigerde de start ({reason})."
+    },
+    "reason_remote_start_off": {
+      "message": "op afstand starten staat uit"
+    },
+    "reason_door_open": {
+      "message": "de deur is open"
+    },
+    "reason_unavailable": {
+      "message": "het apparaat is niet bereikbaar"
+    },
+    "reason_start_unavailable": {
+      "message": "starten is niet beschikbaar"
+    },
+    "zephyr_not_ready": {
+      "message": "ZEPHYR kan nu niet plannen: kijk bij de sensor Verbinding met ZEPHYR."
+    },
+    "plan_failed": {
+      "message": "ZEPHYR kon dit apparaat niet plannen: {error}"
     }
   }
 }

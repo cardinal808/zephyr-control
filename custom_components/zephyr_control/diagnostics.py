@@ -14,5 +14,8 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ZephyrC
     return {
         "version": 1,
         "link": runtime.link.as_dict(),
-        "appliances": [a.as_diagnostics() for a in runtime.appliances.values()],
+        "appliances": [
+            {**a.as_diagnostics(), "run": runtime.runners[sid].as_dict() if sid in runtime.runners else None}
+            for sid, a in runtime.appliances.items()
+        ],
     }

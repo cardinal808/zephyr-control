@@ -1,0 +1,174 @@
+"""How Control talks to an appliance (SPEC-zephyr-control C3): is it ready, start it, does it run?
+
+Each adapter only uses what the brand integration offers in Home Assistant (its actions and
+entities, as documented on home-assistant.io), never its code.
+
+- **Home Connect** (Bosch, Siemens, Neff, Gaggenau): starts the program selected on the appliance
+  (``home_connect.start_selected_program``); ready = *Remote start* on and the door closed; runs =
+  *Operation state* ``run`` (or ``delayedstart``) or the power sensor.
+- **Miele**: presses the appliance's *Start* button; ready = *Mobile start* on, the door closed and
+  the Start button available; runs = the power sensor.
+- **Smart plug**: switches the plug on (the appliance starts by itself when it gets power); runs =
+  the power sensor.
+- **Generic**: the user's own entities (a button, switch or script to start; optionally a ready
+  binary_sensor, a door and a running binary_sensor). For any integration, HACS included.
+"""
+
+from __future__ import annotations
+
+from typing import Final
+
+from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN, UnitOfPower
+from homeassistant.core import HomeAssistant
+
+from .appliances import Appliance
+from .const import GENERIC, HOME_CONNECT, MIELE, PLUG
+
+NOT_READY_UNAVAILABLE: Final = "unavailable"
+NOT_READY_REMOTE_START_OFF: Final = "remote_start_off"
+NOT_READY_DOOR_OPEN: Final = "door_open"
+NOT_READY_START_UNAVAILABLE: Final = "start_unavailable"
+
+HOME_CONNECT_RUNNING: Final = frozenset({"run", "delayedstart"})
+HOME_CONNECT_NOT_RUNNING: Final = frozenset({"inactive", "ready", "pause", "actionrequired", "finished", "error", "aborting"})
+"""Operation state options as documented for Home Connect."""
+
+_GONE: Final = (None, STATE_UNAVAILABLE, STATE_UNKNOWN)
+_MISSING: Final = (None, STATE_UNAVAILABLE)
+"""For a start button or script: ``unknown`` is the normal state of a button never pressed."""
+
+
+class Adapter:
+    """The common part: ready entity, door, power sensor."""
+
+    def __init__(self, hass: HomeAssistant, appliance: Appliance) -> None:
+        self.hass = hass
+        self.appliance = appliance
+
+    def _state(self, entity_id: str | None) -> str | None:
+        if entity_id is None:
+            return None
+        state = self.hass.states.get(entity_id)
+        return state.state if state is not None else None
+
+    def readiness(self) -> str | None:
+        """None when the appliance can be started now, otherwise why not (a NOT_READY_* reason)."""
+        a = self.appliance
+        if a.ready_entity is not None:
+            ready = self._state(a.ready_entity)
+            if ready in _GONE:
+                return NOT_READY_UNAVAILABLE
+            if ready != STATE_ON:
+                return NOT_READY_REMOTE_START_OFF
+        if a.door_entity is not None:
+            door = self._state(a.door_entity)
+            # binary_sensor (door class): on = open; Home Connect's sensor: open/closed/locked.
+            if door in (STATE_ON, "open"):
+                return NOT_READY_DOOR_OPEN
+        return None
+
+    async def async_start(self) -> None:
+        """Start the appliance; raises HomeAssistantError when the integration refuses."""
+        raise NotImplementedError
+
+    def running(self) -> bool | None:
+        """True when it runs, False when it does not, None when there is nothing to tell it by."""
+        votes = [v for v in (self._power_running(), self._status_running()) if v is not None]
+        if not votes:
+            return None
+        return any(votes)
+
+    def _power_running(self) -> bool | None:
+        a = self.appliance
+        if a.power_entity is None:
+            return None
+        state = self.hass.states.get(a.power_entity)
+        if state is None or state.state in _GONE:
+            return None
+        try:
+            watts = float(state.state)
+        except ValueError:
+            return None
+        if state.attributes.get("unit_of_measurement") == UnitOfPower.KILO_WATT:
+            watts *= 1000
+        return watts > a.limits.running_w
+
+    def _status_running(self) -> bool | None:
+        return None
+
+
+class HomeConnectAdapter(Adapter):
+    async def async_start(self) -> None:
+        await self.hass.services.async_call(HOME_CONNECT, "start_selected_program", {"device_id": self.appliance.device_id}, blocking=True)
+
+    def _status_running(self) -> bool | None:
+        status = self._state(self.appliance.status_entity)
+        if status in HOME_CONNECT_RUNNING:
+            return True
+        if status in HOME_CONNECT_NOT_RUNNING:
+            return False
+        return None
+
+
+class MieleAdapter(Adapter):
+    def readiness(self) -> str | None:
+        reason = super().readiness()
+        if reason is not None:
+            return reason
+        # Miele enables its Start button only when the appliance accepts a start.
+        if self._state(self.appliance.start_entity) in _MISSING:
+            return NOT_READY_START_UNAVAILABLE
+        return None
+
+    async def async_start(self) -> None:
+        await self.hass.services.async_call("button", "press", {"entity_id": self.appliance.start_entity}, blocking=True)
+
+
+class PlugAdapter(Adapter):
+    def readiness(self) -> str | None:
+        reason = super().readiness()
+        if reason is not None:
+            return reason
+        if self._state(self.appliance.switch_entity) in _MISSING:
+            return NOT_READY_UNAVAILABLE
+        return None
+
+    async def async_start(self) -> None:
+        await self.hass.services.async_call("switch", "turn_on", {"entity_id": self.appliance.switch_entity}, blocking=True)
+
+
+class GenericAdapter(Adapter):
+    def readiness(self) -> str | None:
+        reason = super().readiness()
+        if reason is not None:
+            return reason
+        if self._state(self.appliance.start_entity) in _MISSING:
+            return NOT_READY_START_UNAVAILABLE
+        return None
+
+    async def async_start(self) -> None:
+        entity_id = self.appliance.start_entity
+        assert entity_id is not None
+        domain = entity_id.split(".", 1)[0]
+        service = "press" if domain in ("button", "input_button") else "turn_on"
+        await self.hass.services.async_call(domain, service, {"entity_id": entity_id}, blocking=True)
+
+    def _status_running(self) -> bool | None:
+        status = self._state(self.appliance.status_entity)
+        if status == STATE_ON:
+            return True
+        if status == STATE_OFF:
+            return False
+        return None
+
+
+ADAPTER_CLASSES: Final[dict[str, type[Adapter]]] = {
+    HOME_CONNECT: HomeConnectAdapter,
+    MIELE: MieleAdapter,
+    PLUG: PlugAdapter,
+    GENERIC: GenericAdapter,
+}
+
+
+def adapter_for(hass: HomeAssistant, appliance: Appliance) -> Adapter:
+    return ADAPTER_CLASSES[appliance.adapter](hass, appliance)

@@ -21,6 +21,30 @@
           "unsupported": "Update ZEPHYR Control",
           "error": "Error"
         }
+      },
+      "appliance_state": {
+        "name": "State",
+        "state": {
+          "idle": "Idle",
+          "planned": "Planned",
+          "waiting": "Waiting until ready",
+          "starting": "Starting",
+          "running": "Running",
+          "done": "Done",
+          "failed": "Failed",
+          "shadow": "Would start now (shadow)"
+        }
+      }
+    },
+    "button": {
+      "plan": {
+        "name": "Plan"
+      },
+      "start_now": {
+        "name": "Start now"
+      },
+      "cancel": {
+        "name": "Cancel"
       }
     }
   },
@@ -69,7 +93,11 @@
             "mode": "Mode",
             "running_w": "Runs above",
             "confirm_within": "Confirm within",
-            "start_grace": "Start at most later"
+            "start_grace": "Start at most later",
+            "start_entity": "Start",
+            "ready_entity": "Ready (remote start)",
+            "door_entity": "Door",
+            "status_entity": "Status"
           },
           "data_description": {
             "zephyr_appliance": "The name of the planned appliance in ZEPHYR (ZEPHYR → Add appliance). Control starts this appliance when ZEPHYR's planned start comes.",
@@ -80,7 +108,11 @@
             "mode": "Control: start at the planned moment. Shadow: only show and log what Control would do.",
             "running_w": "Above this power the appliance counts as running.",
             "confirm_within": "If it does not run within this time after the start, you get a notification.",
-            "start_grace": "If the appliance is not ready at the planned start (door open, remote start off), Control keeps trying this long."
+            "start_grace": "If the appliance is not ready at the planned start (door open, remote start off), Control keeps trying this long.",
+            "start_entity": "Miele: the appliance's Start button. Generic: a button, switch or script that starts the appliance.",
+            "ready_entity": "On when the appliance may be started remotely (Home Connect: Remote start; Miele: Mobile start). Control waits for it.",
+            "door_entity": "Control does not start while the door is open.",
+            "status_entity": "Home Connect: Operation state. Generic: a binary sensor that is on while the appliance runs. Confirms the start, like the power sensor."
           }
         },
         "reconfigure": {
@@ -94,7 +126,11 @@
             "mode": "Mode",
             "running_w": "Runs above",
             "confirm_within": "Confirm within",
-            "start_grace": "Start at most later"
+            "start_grace": "Start at most later",
+            "start_entity": "Start",
+            "ready_entity": "Ready (remote start)",
+            "door_entity": "Door",
+            "status_entity": "Status"
           },
           "data_description": {
             "zephyr_appliance": "The name of the planned appliance in ZEPHYR (ZEPHYR → Add appliance). Control starts this appliance when ZEPHYR's planned start comes.",
@@ -105,7 +141,29 @@
             "mode": "Control: start at the planned moment. Shadow: only show and log what Control would do.",
             "running_w": "Above this power the appliance counts as running.",
             "confirm_within": "If it does not run within this time after the start, you get a notification.",
-            "start_grace": "If the appliance is not ready at the planned start (door open, remote start off), Control keeps trying this long."
+            "start_grace": "If the appliance is not ready at the planned start (door open, remote start off), Control keeps trying this long.",
+            "start_entity": "Miele: the appliance's Start button. Generic: a button, switch or script that starts the appliance.",
+            "ready_entity": "On when the appliance may be started remotely (Home Connect: Remote start; Miele: Mobile start). Control waits for it.",
+            "door_entity": "Control does not start while the door is open.",
+            "status_entity": "Home Connect: Operation state. Generic: a binary sensor that is on while the appliance runs. Confirms the start, like the power sensor."
+          }
+        },
+        "entities": {
+          "title": "Entities of the appliance",
+          "description": "Control suggested the entities of the device in {adapter}; check them.",
+          "data": {
+            "start_entity": "Start",
+            "ready_entity": "Ready (remote start)",
+            "door_entity": "Door",
+            "status_entity": "Status",
+            "power_entity": "Power sensor"
+          },
+          "data_description": {
+            "start_entity": "Miele: the appliance's Start button. Generic: a button, switch or script that starts the appliance.",
+            "ready_entity": "On when the appliance may be started remotely (Home Connect: Remote start; Miele: Mobile start). Control waits for it.",
+            "door_entity": "Control does not start while the door is open.",
+            "status_entity": "Home Connect: Operation state. Generic: a binary sensor that is on while the appliance runs. Confirms the start, like the power sensor.",
+            "power_entity": "To confirm that the appliance really runs after a start. Optional for a brand integration."
           }
         }
       },
@@ -117,7 +175,8 @@
         "plug_entities_required": "Choose the plug's switch and power sensor.",
         "unknown_mode": "Unknown mode.",
         "running_w_positive": "The power must be above 0 W.",
-        "zephyr_appliance_taken": "Another appliance in Control already follows this ZEPHYR appliance."
+        "zephyr_appliance_taken": "Another appliance in Control already follows this ZEPHYR appliance.",
+        "start_entity_required": "Choose what starts the appliance."
       },
       "abort": {
         "reconfigure_successful": "The appliance is changed."
@@ -136,7 +195,8 @@
       "options": {
         "home_connect": "Home Connect (Bosch, Siemens, Neff, Gaggenau)",
         "miele": "Miele",
-        "plug": "Smart plug"
+        "plug": "Smart plug",
+        "generic": "Other integration (pick the entities)"
       }
     },
     "mode": {
@@ -144,6 +204,41 @@
         "control": "Control",
         "shadow": "Shadow (show only)"
       }
+    }
+  },
+  "exceptions": {
+    "notification_title": {
+      "message": "ZEPHYR Control"
+    },
+    "not_ready": {
+      "message": "{name} was not started: it was not ready until {deadline} ({reason})."
+    },
+    "too_late": {
+      "message": "{name} was not started: ZEPHYR's planned start had passed longer ago than *start at most later*."
+    },
+    "not_running": {
+      "message": "{name} was started, but does not run after {minutes} minutes. Check the appliance."
+    },
+    "start_refused": {
+      "message": "{name} was not started: the integration refused the start ({reason})."
+    },
+    "reason_remote_start_off": {
+      "message": "remote start is off"
+    },
+    "reason_door_open": {
+      "message": "the door is open"
+    },
+    "reason_unavailable": {
+      "message": "the appliance is unavailable"
+    },
+    "reason_start_unavailable": {
+      "message": "the start is not available"
+    },
+    "zephyr_not_ready": {
+      "message": "ZEPHYR cannot plan right now: check the sensor ZEPHYR link."
+    },
+    "plan_failed": {
+      "message": "ZEPHYR could not plan this appliance: {error}"
     }
   }
 }
