@@ -64,11 +64,27 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrControlConfigEntry
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     async_dispatcher_send(hass, SIGNAL_UPDATE)  # a reload: the panel gets the new set of appliances
+    # The panel (C8): shown while Control is loaded; a reload keeps it.
+    from .panel import async_register_panel
+
+    await async_register_panel(hass)
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ZephyrControlConfigEntry) -> bool:
+    if entry.disabled_by is not None:
+        # Disabled: the panel goes too (C8). A plain reload keeps it.
+        from .panel import async_remove_panel
+
+        async_remove_panel(hass)
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ZephyrControlConfigEntry) -> None:
+    """Control removed: the panel goes too (C8)."""
+    from .panel import async_remove_panel
+
+    async_remove_panel(hass)
 
 
 async def _async_reload(hass: HomeAssistant, entry: ZephyrControlConfigEntry) -> None:

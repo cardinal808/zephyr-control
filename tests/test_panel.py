@@ -1,0 +1,67 @@
+"""The panel in the sidebar (SPEC-zephyr-control C8): registered while Control is loaded."""
+
+from __future__ import annotations
+
+from unittest.mock import AsyncMock, MagicMock, patch
+
+from homeassistant.config_entries import ConfigEntryDisabler
+from homeassistant.core import HomeAssistant
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.zephyr_control.const import DOMAIN
+from custom_components.zephyr_control.panel import FRONTEND_DIR, PANEL_URL, STATIC_URL, WEBCOMPONENT
+
+REGISTER = "homeassistant.components.panel_custom.async_register_panel"
+REMOVE = "homeassistant.components.frontend.async_remove_panel"
+
+
+def _with_frontend(hass: HomeAssistant) -> MagicMock:
+    hass.config.components.add("frontend")
+    http = MagicMock()
+    http.async_register_static_paths = AsyncMock()
+    hass.http = http
+    return http
+
+
+async def _setup(hass: HomeAssistant) -> MockConfigEntry:
+    entry = MockConfigEntry(domain=DOMAIN, title="ZEPHYR Control")
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry
+
+
+async def test_the_panel_registers_once(hass: HomeAssistant) -> None:
+    http = _with_frontend(hass)
+    with patch(REGISTER, AsyncMock()) as register:
+        entry = await _setup(hass)
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+    register.assert_awaited_once()
+    kwargs = register.await_args.kwargs
+    assert kwargs["frontend_url_path"] == PANEL_URL
+    assert kwargs["webcomponent_name"] == WEBCOMPONENT
+    assert kwargs["module_url"].startswith(f"{STATIC_URL}/{WEBCOMPONENT}.js?v=")
+    http.async_register_static_paths.assert_awaited_once()
+    assert (FRONTEND_DIR / f"{WEBCOMPONENT}.js").is_file(), "run 'npm run build' in frontend/"
+
+
+async def test_no_panel_without_the_frontend(hass: HomeAssistant) -> None:
+    with patch(REGISTER, AsyncMock()) as register:
+        await _setup(hass)
+    register.assert_not_awaited()
+
+
+async def test_the_panel_goes_when_control_is_disabled_or_removed(hass: HomeAssistant) -> None:
+    _with_frontend(hass)
+    with patch(REGISTER, AsyncMock()), patch(REMOVE) as remove:
+        entry = await _setup(hass)
+        await hass.config_entries.async_set_disabled_by(entry.entry_id, ConfigEntryDisabler.USER)
+        await hass.async_block_till_done()
+        remove.assert_called_once_with(hass, PANEL_URL, warn_if_unknown=False)
+        remove.reset_mock()
+        await hass.config_entries.async_set_disabled_by(entry.entry_id, None)
+        await hass.async_block_till_done()
+        await hass.config_entries.async_remove(entry.entry_id)
+        await hass.async_block_till_done()
+        remove.assert_called_once_with(hass, PANEL_URL, warn_if_unknown=False)
