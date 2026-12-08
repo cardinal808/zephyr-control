@@ -1,0 +1,30 @@
+// The small part of Home Assistant's `hass` object the panel reads.
+
+export interface HassEntityState {
+  entity_id: string;
+  state: string;
+  attributes: Record<string, unknown>;
+}
+
+export interface HassEntityEntry {
+  entity_id: string;
+  device_id?: string | null;
+  platform?: string;
+  translation_key?: string | null;
+}
+
+export interface HassDevice {
+  id: string;
+  name?: string | null;
+  name_by_user?: string | null;
+}
+
+export interface Hass {
+  language?: string;
+  locale?: { language?: string };
+  themes?: { darkMode?: boolean };
+  states: Record<string, HassEntityState>;
+  entities?: Record<string, HassEntityEntry>;
+  devices?: Record<string, HassDevice>;
+  formatEntityState?: (state: HassEntityState) => string;
+}

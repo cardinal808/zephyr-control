@@ -1,0 +1,14 @@
+{
+  "title": "ZEPHYR Control",
+  "link": {
+    "missing": "ZEPHYR is not installed or not loaded.",
+    "too_old": "ZEPHYR is too old for this version of Control. Update ZEPHYR.",
+    "unsupported": "This version of Control does not know ZEPHYR's version. Update ZEPHYR Control.",
+    "error": "No connection with ZEPHYR."
+  },
+  "loading": "Loading…",
+  "empty": "No appliances yet. Add one under Settings → Devices & services → ZEPHYR Control.",
+  "start": "Start {time}",
+  "finish": "ready {time}",
+  "shadow": "Shadow: shows only, starts nothing"
+}
