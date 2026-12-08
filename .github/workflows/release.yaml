@@ -1,0 +1,62 @@
+name: Release
+
+# After every merge to main (the same mechanism as ZEPHYR):
+# 1. the change notes in changes/ become versions (tools/apply_changes.py): the next patch
+#    version per note, CHANGELOG and manifest.json updated, one commit pushed to main;
+# 2. if the version in manifest.json has no release yet, create release v<version>, with the
+#    CHANGELOG sections of all versions of this merge as notes. HACS then shows "0.1.6"
+#    instead of a commit hash. With the repository variable BETA_CHANNEL=true it is a
+#    pre-release (beta); promote.yaml makes a version stable.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main  # the newest main: an earlier run may have pushed a version commit
+          fetch-depth: 0
+      - name: Change notes to versions
+        run: |
+          versions=$(python3 tools/apply_changes.py .)
+          echo "VERSIONS=${versions}" >> "$GITHUB_ENV"
+          if [ -n "$versions" ]; then
+            newest=${versions##* }
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A changes CHANGELOG.md custom_components/zephyr_control/manifest.json
+            git commit -m "Version $newest"
+            git push origin HEAD:main
+          fi
+          echo "SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+      - name: Create the release if the version is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BETA_CHANNEL: ${{ vars.BETA_CHANNEL }}
+        run: |
+          version=$(python3 -c "import json; print(json.load(open('custom_components/zephyr_control/manifest.json'))['version'])")
+          tag="v${version}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists"
+            exit 0
+          fi
+          # Notes: the CHANGELOG sections of every version of this merge (or just this version).
+          python3 tools/apply_changes.py --notes . ${VERSIONS:-$version} > notes.md
+          title=$(grep -m1 -E "^### ${version//./\\.}\b" CHANGELOG.md | sed 's/^### //')
+          flags=()
+          if [ "${BETA_CHANNEL}" = "true" ]; then
+            flags+=(--prerelease)
+          fi
+          gh release create "$tag" --target "$SHA" --title "${title:-$tag}" --notes-file notes.md "${flags[@]}"

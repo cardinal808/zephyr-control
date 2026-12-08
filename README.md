@@ -53,5 +53,8 @@ For ZEPHYR Control's own panel; your own cards can use it too.
 
 The chosen start, the costs, the profile and the preview come from ZEPHYR (features `appliance_plan` and `appliance_preview`); a ZEPHYR without them gives `null` and the error `preview_unsupported`. Errors carry a `translation_key`.
 
+## Versions
+Every merge to `main` becomes a release `v<version>` with its notes (see `CHANGELOG.md`); HACS shows the version. How a pull request adds its note: `changes/README.md`.
+
 ## How it talks to ZEPHYR
 Only through ZEPHYR's contract: actions, events and entities, with a version number. Both can be updated on their own; when they do not fit, ZEPHYR Control says which one to update.
