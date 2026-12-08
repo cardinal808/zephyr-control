@@ -548,3 +548,60 @@ async def test_add_a_generic_charger_with_states(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
     (runner,) = entry.runtime_data.chargers.values()
     assert runner.charger.connected_states == ("charging", "paused")
+
+
+async def test_solar_only_follows_the_surplus(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """C5: a 1-phase charger (6–16 A = 1380–3680 W) on the live surplus, with delays against clouds."""
+    zephyr = Zephyr(hass, ALL)
+    peblar = Peblar(hass)
+    hass.states.async_set("sensor.zephyr_grid_headroom", "9000")
+    hass.states.async_set("sensor.zephyr_solar_surplus", "1000")
+    runner = await _setup(hass, {**PEBLAR, "phases": 1})
+    peblar.register()
+    await runner.async_set_mode("solar")
+    peblar.plug_in()
+    await _tick(hass, freezer)
+    assert zephyr.requests[-1]["source"] == "solar_only"  # ZEPHYR plans the batteries around it
+    assert not peblar.writes and runner.as_dict()["reason"] == "no_surplus"  # 1000 W < 6 A
+
+    # The sun comes: enough for a minute, then it starts with all of it.
+    hass.states.async_set("sensor.zephyr_solar_surplus", "2500")
+    await _tick(hass, freezer)
+    assert not peblar.writes
+    await _tick(hass, freezer, 60)
+    assert peblar.writes == [("current", 10), ("switch", True)]  # 2500 W / 230 V
+    assert runner.as_dict()["solar_surplus_w"] == 2500
+
+    # It charges 2300 W and 900 W more goes back: up to 13 A.
+    peblar.plug_in(charging_w=2300)
+    hass.states.async_set("sensor.zephyr_solar_surplus", "900")
+    await _tick(hass, freezer)
+    assert peblar.writes[-1] == ("current", 13)
+
+    # A cloud: below the minimum, but it keeps the minimum for two minutes.
+    hass.states.async_set("sensor.zephyr_solar_surplus", "-2000")
+    await _tick(hass, freezer)
+    assert peblar.writes[-1] == ("current", 6)
+    await _tick(hass, freezer, 60)
+    assert peblar.writes[-1] == ("current", 6)
+    hass.states.async_set("sensor.zephyr_solar_surplus", "-1500")
+    await _tick(hass, freezer, 61)
+    assert peblar.writes[-1] == ("switch", False) and runner.as_dict()["reason"] == "no_surplus"
+
+
+async def test_solar_surplus_still_gives_way_to_the_grid(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    Zephyr(hass, ALL)
+    peblar = Peblar(hass)
+    hass.states.async_set("sensor.zephyr_grid_headroom", "9000")
+    hass.states.async_set("sensor.zephyr_solar_surplus", "8000")
+    runner = await _setup(hass)
+    peblar.register()
+    await runner.async_set_mode("solar")
+    peblar.plug_in()
+    await _tick(hass, freezer)
+    await _tick(hass, freezer, 60)
+    assert peblar.writes[-1] == ("switch", True) and ("current", 11) in peblar.writes  # 8000 W / 690 W per A
+    peblar.plug_in(charging_w=7590)
+    hass.states.async_set("sensor.zephyr_grid_headroom", "-2000")
+    await hass.async_block_till_done()
+    assert peblar.writes[-1] == ("current", 8) and runner.as_dict()["reason"] == "grid_limit"  # 5590 W
