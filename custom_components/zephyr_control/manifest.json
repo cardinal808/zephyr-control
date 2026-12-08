@@ -1,0 +1,14 @@
+{
+  "domain": "zephyr_control",
+  "name": "ZEPHYR Control",
+  "after_dependencies": ["zephyr"],
+  "codeowners": ["@cardinal808"],
+  "config_flow": true,
+  "documentation": "https://github.com/cardinal808/zephyr-control",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/cardinal808/zephyr-control/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

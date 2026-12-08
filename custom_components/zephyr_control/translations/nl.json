@@ -1,0 +1,41 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "ZEPHYR Control",
+        "description": "ZEPHYR Control start je apparaten en stuurt je laadpaal op de momenten die ZEPHYR plant. ZEPHYR is daarvoor nodig."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "ZEPHYR Control is al ingesteld."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "zephyr_link": {
+        "name": "Verbinding met ZEPHYR",
+        "state": {
+          "ok": "OK",
+          "missing": "ZEPHYR ontbreekt",
+          "too_old": "ZEPHYR te oud",
+          "unsupported": "Werk ZEPHYR Control bij",
+          "error": "Fout"
+        }
+      }
+    }
+  },
+  "issues": {
+    "zephyr_missing": {
+      "title": "ZEPHYR niet gevonden",
+      "description": "ZEPHYR Control volgt de plannen van ZEPHYR, maar ZEPHYR is niet geïnstalleerd of niet geladen. Installeer ZEPHYR (HACS) en stel het in; ZEPHYR Control kijkt daarna vanzelf opnieuw."
+    },
+    "zephyr_too_old": {
+      "title": "ZEPHYR is te oud voor ZEPHYR Control",
+      "description": "Deze ZEPHYR (versie {zephyr_version}) biedt nog niet wat ZEPHYR Control nodig heeft: {missing}. Werk ZEPHYR bij in HACS; ZEPHYR Control kijkt daarna vanzelf opnieuw."
+    },
+    "zephyr_unsupported": {
+      "title": "Werk ZEPHYR Control bij",
+      "description": "ZEPHYR (versie {zephyr_version}) gebruikt versie {api_version} van zijn contract; deze ZEPHYR Control kent versie {supported}. Werk ZEPHYR Control bij in HACS."
+    }
+  }
+}

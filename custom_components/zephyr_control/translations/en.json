@@ -1,0 +1,41 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "ZEPHYR Control",
+        "description": "ZEPHYR Control starts your appliances and drives your EV charger at the moments ZEPHYR plans. It needs ZEPHYR."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "ZEPHYR Control is already set up."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "zephyr_link": {
+        "name": "ZEPHYR link",
+        "state": {
+          "ok": "OK",
+          "missing": "ZEPHYR missing",
+          "too_old": "ZEPHYR too old",
+          "unsupported": "Update ZEPHYR Control",
+          "error": "Error"
+        }
+      }
+    }
+  },
+  "issues": {
+    "zephyr_missing": {
+      "title": "ZEPHYR is not found",
+      "description": "ZEPHYR Control follows the plans of ZEPHYR, which is not installed or not loaded. Install ZEPHYR (HACS) and set it up; ZEPHYR Control checks again by itself."
+    },
+    "zephyr_too_old": {
+      "title": "ZEPHYR is too old for ZEPHYR Control",
+      "description": "This ZEPHYR (version {zephyr_version}) does not offer what ZEPHYR Control needs: {missing}. Update ZEPHYR in HACS; ZEPHYR Control checks again by itself."
+    },
+    "zephyr_unsupported": {
+      "title": "Update ZEPHYR Control",
+      "description": "ZEPHYR (version {zephyr_version}) uses version {api_version} of its contract; this ZEPHYR Control knows version {supported}. Update ZEPHYR Control in HACS."
+    }
+  }
+}
