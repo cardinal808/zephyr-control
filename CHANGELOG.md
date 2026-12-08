@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.1.13 — EV charger: commands for the panel, last session
+OPDRACHT-control-api-laadpaal.
+- Panel commands `zephyr_control/charger_mode` and `zephyr_control/charger_goal` (ready by and goal together, one new plan), with translated errors (`unknown_charger`, `unknown_mode`, `no_session`).
+- The panel gets the last session (kWh, and when it finished: the goal reached, otherwise unplugged; kept over a restart) and the default *ready by* for the next session.
+
 ### 0.1.12 — The EV charger in the panel
 SPEC-zephyr-control C8 (C4), after the approved mock.
 - New tab *Charger*: power now, the four modes (by plan, charge now, solar only, don't charge), ready by and the goal with *Adjust*, what is charged and still needed, the cost of the plan, the plan's blocks on the 24-hour bar, and the reasons in plain language (grid full, someone else drives the charger, the charger's own smart charging, no pauses, not full in time).
