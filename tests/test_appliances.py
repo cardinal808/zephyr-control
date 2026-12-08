@@ -162,6 +162,7 @@ async def test_an_unusable_appliance_is_skipped(hass: HomeAssistant) -> None:
         ({"adapter": "miele"}, "device_required"),
         ({"adapter": "miele", "device_id": "x"}, "start_entity_required"),
         ({"adapter": "generic"}, "start_entity_required"),
+        ({"adapter": "lg_thinq", "device_id": "x", "start_entity": "button.x", "power_entity": None}, "power_entity_required"),
         ({"mode": "maybe"}, "unknown_mode"),
         ({"running_w": 0}, "running_w_positive"),
     ],

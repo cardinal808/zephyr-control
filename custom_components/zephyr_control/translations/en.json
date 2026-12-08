@@ -210,7 +210,8 @@
         "unknown_mode": "Unknown mode.",
         "running_w_positive": "The power must be above 0 W.",
         "zephyr_appliance_taken": "Another appliance in Control already follows this ZEPHYR appliance.",
-        "start_entity_required": "Choose what starts the appliance."
+        "start_entity_required": "Choose what starts the appliance.",
+        "power_entity_required": "Choose a power sensor: LG's button starts and pauses, so Control must see that the appliance stands still."
       },
       "abort": {
         "reconfigure_successful": "The appliance is changed."
@@ -355,6 +356,7 @@
         "home_connect": "Home Connect (Bosch, Siemens, Neff, Gaggenau)",
         "miele": "Miele",
         "electrolux": "Electrolux, AEG",
+        "lg_thinq": "LG ThinQ",
         "plug": "Smart plug",
         "generic": "Other integration (pick the entities)"
       }
@@ -435,6 +437,9 @@
     },
     "unknown_charger": {
       "message": "This EV charger is not set up in ZEPHYR Control."
+    },
+    "reason_running_unknown": {
+      "message": "the power sensor does not tell whether the appliance stands still"
     }
   }
 }

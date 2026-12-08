@@ -210,7 +210,8 @@
         "unknown_mode": "Onbekende stand.",
         "running_w_positive": "Het vermogen moet boven 0 W liggen.",
         "zephyr_appliance_taken": "Een ander apparaat in Control volgt dit ZEPHYR-apparaat al.",
-        "start_entity_required": "Kies wat het apparaat start."
+        "start_entity_required": "Kies wat het apparaat start.",
+        "power_entity_required": "Kies een vermogenssensor: de knop van LG start én pauzeert, dus Control moet zien dat het apparaat stilstaat."
       },
       "abort": {
         "reconfigure_successful": "Het apparaat is gewijzigd."
@@ -355,6 +356,7 @@
         "home_connect": "Home Connect (Bosch, Siemens, Neff, Gaggenau)",
         "miele": "Miele",
         "electrolux": "Electrolux, AEG",
+        "lg_thinq": "LG ThinQ",
         "plug": "Slimme stekker",
         "generic": "Andere integratie (kies de entiteiten)"
       }
@@ -435,6 +437,9 @@
     },
     "unknown_charger": {
       "message": "Deze laadpaal staat niet in ZEPHYR Control."
+    },
+    "reason_running_unknown": {
+      "message": "de vermogenssensor zegt niet of het apparaat stilstaat"
     }
   }
 }

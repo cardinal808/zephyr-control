@@ -12,6 +12,10 @@ entities, as documented on home-assistant.io), never its code.
   door closed and the button available (the documentation names no values for its remote-control
   and state sensors, so Control does not read them: a refused start is tried again until *start at
   most later*); runs = the power sensor.
+- **LG ThinQ**: presses the appliance's *Operation* button, which starts **and pauses**; so Control
+  needs a power sensor and presses only while it shows the appliance stands still, never twice on
+  a guess. Ready = *Remote start* on, the door closed (dishwasher) and the button available; runs =
+  the power sensor.
 - **Smart plug**: switches the plug on (the appliance starts by itself when it gets power); runs =
   the power sensor.
 - **Generic**: the user's own entities (a button, switch or script to start; optionally a ready
@@ -26,12 +30,14 @@ from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UN
 from homeassistant.core import HomeAssistant
 
 from .appliances import Appliance
-from .const import ELECTROLUX, GENERIC, HOME_CONNECT, MIELE, PLUG
+from .const import ELECTROLUX, GENERIC, HOME_CONNECT, LG_THINQ, MIELE, PLUG
 
 NOT_READY_UNAVAILABLE: Final = "unavailable"
 NOT_READY_REMOTE_START_OFF: Final = "remote_start_off"
 NOT_READY_DOOR_OPEN: Final = "door_open"
 NOT_READY_START_UNAVAILABLE: Final = "start_unavailable"
+NOT_READY_UNKNOWN_RUNNING: Final = "running_unknown"
+"""LG: the power sensor does not tell whether it stands still, so its start/pause button is not pressed."""
 
 HOME_CONNECT_RUNNING: Final = frozenset({"run", "delayedstart"})
 HOME_CONNECT_NOT_RUNNING: Final = frozenset({"inactive", "ready", "pause", "actionrequired", "finished", "error", "aborting"})
@@ -132,6 +138,16 @@ class ElectroluxAdapter(MieleAdapter):
     """Like Miele: a start button that the integration offers while the appliance accepts a start."""
 
 
+class LgThinqAdapter(MieleAdapter):
+    def readiness(self) -> str | None:
+        reason = super().readiness()
+        if reason is not None:
+            return reason
+        if self._power_running() is None:
+            return NOT_READY_UNKNOWN_RUNNING
+        return None
+
+
 class PlugAdapter(Adapter):
     def readiness(self) -> str | None:
         reason = super().readiness()
@@ -174,6 +190,7 @@ ADAPTER_CLASSES: Final[dict[str, type[Adapter]]] = {
     HOME_CONNECT: HomeConnectAdapter,
     MIELE: MieleAdapter,
     ELECTROLUX: ElectroluxAdapter,
+    LG_THINQ: LgThinqAdapter,
     PLUG: PlugAdapter,
     GENERIC: GenericAdapter,
 }
