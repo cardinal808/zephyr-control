@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 from typing import Any
 
@@ -251,3 +252,25 @@ async def test_errors_in_the_language_of_home_assistant(hass: HomeAssistant, has
     await client.send_json_auto_id({"type": "zephyr_control/cancel", "appliance_id": "nope"})
     error = (await client.receive_json())["error"]
     assert error["code"] == "unknown_appliance" and error["message"] == "Dit apparaat staat niet in ZEPHYR Control."
+
+
+async def test_adding_an_appliance_reaches_the_panel_at_once(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> None:
+    Zephyr(hass, V1)
+    entry = await _setup(hass)
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "zephyr_control/subscribe"})
+    await client.receive_json()
+    assert len((await client.receive_json())["event"]["appliances"]) == 1
+
+    flows = hass.config_entries.subentries
+    result = await flows.async_init((entry.entry_id, SUBENTRY_APPLIANCE), context={"source": "user"})
+    result = await flows.async_configure(result["flow_id"], {"name": "Droger", "kind": "dryer", "adapter": "plug"})
+    result = await flows.async_configure(
+        result["flow_id"], {"zephyr_appliance": "Droger", "switch_entity": "switch.test_dryer", "power_entity": "sensor.test_dryer_power"}
+    )
+    await hass.async_block_till_done()  # the reload
+    names: list[str] = []
+    async with asyncio.timeout(5):  # the update at the end of the reload, without a new subscription
+        while "Droger" not in names:
+            names = [a["name"] for a in (await client.receive_json())["event"]["appliances"]]
+    assert names == ["Droger", "Wasmachine"]

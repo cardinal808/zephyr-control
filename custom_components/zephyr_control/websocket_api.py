@@ -52,8 +52,11 @@ def async_register_commands(hass: HomeAssistant) -> None:
 
 
 def _entry(hass: HomeAssistant) -> ZephyrControlConfigEntry | None:
+    """The loaded entry; also while it finishes its setup, so the update at the end of a reload is sent."""
     for entry in hass.config_entries.async_entries(DOMAIN):
         if entry.state is ConfigEntryState.LOADED:
+            return entry
+        if entry.state is ConfigEntryState.SETUP_IN_PROGRESS and getattr(entry, "runtime_data", None) is not None:
             return entry
     return None
 
