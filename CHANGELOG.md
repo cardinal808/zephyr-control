@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 0.1.23 — Data for the panel's overview
+OPDRACHT-control-api-overview.
+- The panel gets ZEPHYR's price and solar per quarter for the next 24 hours, the power of each appliance now, and the car's battery (%) and goal at the EV charger.
+- A log of the last day (started, done, failed, skipped, charged; who started it; energy and cost when measured), kept over a restart.
+- Today's costs, and what planning saved when ZEPHYR gives the cost of starting at once and at the chosen start. No estimates.
+
 ### 0.1.22 — Overview: summary, next 24 hours, compact cards, log
 SPEC-zephyr-control C8, after the approved mocks.
 - The tab *Appliances* is now *Overview*: a summary on top (what runs now, what starts next, the charger, saved today), then *Next 24 hours* with a row per appliance and for the charger on one time axis, under a band with the electricity price and solar. With nothing planned it marks the cheapest hours and the most sun, with *Plan…* per row.
