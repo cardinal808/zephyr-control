@@ -402,3 +402,66 @@ def _entity(hass: HomeAssistant, domain: str, key: str) -> str:
     entity_id = er.async_get(hass).async_get_entity_id(domain, DOMAIN, f"{CID}_{key}")
     assert entity_id is not None
     return entity_id
+
+
+async def test_panel_commands_and_last_session(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, hass_storage: dict[str, Any], freezer: FrozenDateTimeFactory
+) -> None:
+    hass.config.language = "nl"
+    zephyr = Zephyr(hass, ALL)
+    peblar = Peblar(hass)
+    hass.states.async_set("sensor.zephyr_grid_headroom", "9000")
+    runner = await _setup(hass)
+    peblar.register()
+    client = await hass_ws_client(hass)
+
+    # No car: the goal belongs to a session (translated), unknown charger, the default ready by.
+    await client.send_json_auto_id({"type": "zephyr_control/charger_goal", "charger_id": CID, "goal": 30})
+    error = (await client.receive_json())["error"]
+    assert error["code"] == "no_session" and error["message"].startswith("Er is geen auto aangesloten")
+    await client.send_json_auto_id({"type": "zephyr_control/charger_mode", "charger_id": "nope", "mode": "now"})
+    assert (await client.receive_json())["error"]["code"] == "unknown_charger"
+    await client.send_json_auto_id({"type": "zephyr_control/charger_mode", "charger_id": CID, "mode": "fast"})
+    assert (await client.receive_json())["error"]["code"] == "unknown_mode"
+    assert runner.as_dict()["default_ready_by"] == "07:00" and runner.as_dict()["last_session"] is None
+
+    # A session: ready by and goal in one go, one new plan.
+    peblar.plug_in()
+    await _tick(hass, freezer)
+    asked = len(zephyr.requests)
+    await client.send_json_auto_id({"type": "zephyr_control/charger_goal", "charger_id": CID, "ready_by": "06:30", "goal": 27})
+    assert (await client.receive_json())["success"]
+    assert len(zephyr.requests) == asked + 1 and zephyr.requests[-1]["energy_kwh"] == 30.0  # 27 kWh at 90 %
+    ready = dt_util.as_local(dt_util.parse_datetime(zephyr.requests[-1]["deadline"]))  # type: ignore[arg-type]
+    assert (ready.hour, ready.minute) == (6, 30)
+
+    await client.send_json_auto_id({"type": "zephyr_control/charger_mode", "charger_id": CID, "mode": "now"})
+    assert (await client.receive_json())["success"] and runner.mode == "now"
+
+    # Charged, unplugged: the last session.
+    hass.states.async_set("sensor.test_session_energy", "16.4", {"unit_of_measurement": "kWh"})
+    await _tick(hass, freezer)
+    hass.states.async_set("sensor.test_state", "no_ev_connected")
+    await _tick(hass, freezer)
+    last = runner.as_dict()["last_session"]
+    assert last is not None and last["energy_kwh"] == 16.4 and last["finished_at"] is not None
+    await _tick(hass, freezer, 10)
+    assert hass_storage["zephyr_control.charger"]["data"][CID]["last_session"]["energy_kwh"] == 16.4
+
+
+async def test_last_session_finishes_when_the_goal_is_reached(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    Zephyr(hass, ALL)
+    peblar = Peblar(hass)
+    hass.states.async_set("sensor.zephyr_grid_headroom", "9000")
+    runner = await _setup(hass)
+    peblar.register()
+    peblar.plug_in(charging_w=6900)
+    await _tick(hass, freezer)
+    hass.states.async_set("sensor.test_session_energy", "20.1", {"unit_of_measurement": "kWh"})
+    await _tick(hass, freezer)
+    reached = dt_util.utcnow()
+    await _tick(hass, freezer, 3600)  # the car stays plugged in for an hour
+    hass.states.async_set("sensor.test_state", "no_ev_connected")
+    await _tick(hass, freezer)
+    last = runner.as_dict()["last_session"]
+    assert dt_util.parse_datetime(last["finished_at"]) == reached
