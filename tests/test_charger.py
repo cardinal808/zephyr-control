@@ -107,8 +107,10 @@ class Peblar:
 
         async def switch(call: ServiceCall) -> None:
             on = call.service == "turn_on"
-            self.writes.append(("switch", on))
-            self.hass.states.async_set("switch.test_charge", "on" if on else "off")
+            entity_ids = call.data["entity_id"]
+            entity_id = entity_ids[0] if isinstance(entity_ids, list) else entity_ids
+            self.writes.append(("phase" if "phase" in entity_id else "switch", on))
+            self.hass.states.async_set(entity_id, "on" if on else "off")
 
         async def current(call: ServiceCall) -> None:
             self.writes.append(("current", call.data["value"]))
@@ -350,7 +352,7 @@ async def test_add_a_peblar_and_only_one(hass: HomeAssistant) -> None:
         ).entity_id
         for key, domain, uid in (
             ("charge_switch", "switch", "charge"),
-            ("force", "switch", "force_single_phase"),
+            ("phase_switch_entity", "switch", "force_single_phase"),
             ("current_entity", "number", "charge_current_limit"),
             ("connected_entity", "sensor", "cp_state"),
             ("power_entity", "sensor", "power_total"),
@@ -370,7 +372,6 @@ async def test_add_a_peblar_and_only_one(hass: HomeAssistant) -> None:
     result = await flows.async_configure(result["flow_id"], {"device_id": device.id})
     assert result["step_id"] == "entities"
     suggested = {str(k): k.description["suggested_value"] for k in result["data_schema"].schema if k.description}
-    made.pop("force")
     assert suggested == made
     result = await flows.async_configure(result["flow_id"], suggested)
     assert result["step_id"] == "settings"
@@ -605,3 +606,39 @@ async def test_solar_surplus_still_gives_way_to_the_grid(hass: HomeAssistant, fr
     hass.states.async_set("sensor.zephyr_grid_headroom", "-2000")
     await hass.async_block_till_done()
     assert peblar.writes[-1] == ("current", 8) and runner.as_dict()["reason"] == "grid_limit"  # 5590 W
+
+
+async def test_one_phase_on_little_sun(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """3 × 6 A needs 4140 W; with *Force single phase* it starts from 1380 W, and goes back with plenty of sun."""
+    Zephyr(hass, ALL)
+    peblar = Peblar(hass)
+    hass.states.async_set("switch.test_force_single_phase", "off")
+    hass.states.async_set("sensor.zephyr_grid_headroom", "20000")
+    hass.states.async_set("sensor.zephyr_solar_surplus", "2500")
+    runner = await _setup(hass, {**PEBLAR, "phase_switch_entity": "switch.test_force_single_phase"})
+    peblar.register()
+    await runner.async_set_mode("solar")
+    peblar.plug_in()
+    await _tick(hass, freezer)
+    assert not peblar.writes  # 2500 W: too little for three phases
+    for _ in range(31):  # five minutes below the three-phase minimum
+        await _tick(hass, freezer)
+    assert ("phase", True) in peblar.writes and runner.as_dict()["phases"] == 1
+    await _tick(hass, freezer, 61)  # a minute paused after the switch, then on one phase
+    assert peblar.writes[-2:] == [("current", 10), ("switch", True)]  # 2500 W / 230 V
+
+    # Plenty of sun for five minutes, ten minutes after the last switch: paused, back to three phases.
+    peblar.plug_in(charging_w=2300)
+    hass.states.async_set("sensor.zephyr_solar_surplus", "5000")
+    for _ in range(61):
+        await _tick(hass, freezer)
+    assert ("phase", False) in peblar.writes
+    i = peblar.writes.index(("phase", False))
+    assert peblar.writes[i - 1] == ("switch", False)  # never switched while charging
+    assert runner.as_dict()["phases"] == 3
+
+    # Another mode: three phases (it is already); a phase set by someone else is left alone.
+    hass.states.async_set("switch.test_force_single_phase", "on")
+    await runner.async_set_mode("now")
+    await _tick(hass, freezer, 700)
+    assert peblar.writes.count(("phase", False)) == 1

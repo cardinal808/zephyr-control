@@ -12,6 +12,10 @@ the user can change for this session. Per mode:
   now plus the surplus, in whole amperes, at least the minimum. It starts once there is enough for a
   minute and stops after two minutes below the minimum (clouds should not switch it on and off).
   Without that sensor (an older ZEPHYR) it charges in ZEPHYR's solar blocks.
+  With a phase switch (Peblar *Force single phase*) a three-phase charger goes to **one phase**
+  when the surplus stays below the three-phase minimum for five minutes (so it can start at about
+  1.4 kW instead of 4.1 kW), and back to three when there is clearly enough for five minutes; at
+  most once per ten minutes, and always paused while switching. Other modes use three phases.
 - **now**: charge at full power until the car stops, ignoring the plan.
 - **off**: do not charge.
 
@@ -69,6 +73,7 @@ from .const import (
     LOAD_EV,
     LOGGER,
     SIGNAL_UPDATE,
+    VOLTAGE,
     ZEPHYR,
 )
 from .link import ZephyrLink
@@ -89,6 +94,12 @@ SOLAR_START_AFTER: Final = timedelta(minutes=1)
 SOLAR_STOP_AFTER: Final = timedelta(minutes=2)
 """Below the minimum this long: stop."""
 SOLAR_MARGIN_W: Final = 200
+PHASE_AFTER: Final = timedelta(minutes=5)
+"""The surplus stays on the other side of the three-phase minimum this long: switch phases."""
+PHASE_MARGIN_W: Final = 500
+"""Back to three phases only with this much more than the three-phase minimum."""
+PHASE_EVERY: Final = timedelta(minutes=10)
+"""At most one phase switch per this long (the car and the contactors do not like more)."""
 """Start only with this much more than the minimum, so a small dip does not stop it at once."""
 PLAN_CHANGED: Final = "zephyr_plan_changed"
 
@@ -215,6 +226,10 @@ class ChargerRunner:
         self._solar_on = False
         self._solar_since: datetime | None = None
         self._solar_reason: str | None = None
+        self._want_single = False
+        self._phase_since: datetime | None = None
+        self._phase_switched_at: datetime | None = None
+        self._single_by_us = False
         """The charger's integration works through a cloud service: the grid is followed slowly."""
         self._shown: dict[str, Any] | None = None
 
@@ -393,6 +408,7 @@ class ChargerRunner:
             elif self._replan_due(now, remaining):
                 await self._plan(remaining)
         wanted = self._wanted_w(now, remaining)
+        await self._phases(now)
         allowed = self._allowed_w(wanted)
         if self._solar_reason is not None and self.reason is None:
             self.reason = self._solar_reason
@@ -493,6 +509,7 @@ class ChargerRunner:
         data: dict[str, Any] = {
             "load": self.load,
             "cloud": self.cloud,
+            "phases": 1 if self._single() else self.charger.phases,
             "solar_surplus_w": self.surplus_w if self.mode == CHARGE_SOLAR else None,
             "soc": self.adapter._number(self.charger.soc_entity),
             "soc_target": (session.target if session else float(self.charger.target_soc)) if self.charger.uses_soc else None,
@@ -548,7 +565,7 @@ class ChargerRunner:
         if self.mode == CHARGE_OFF:
             return 0
         if self.mode == CHARGE_NOW:
-            return c.max_w
+            return self._max_w()
         if remaining <= 0.05 or self.session is None:
             return 0
         if self.mode == CHARGE_SOLAR:
@@ -563,14 +580,14 @@ class ChargerRunner:
 
     def _solar_w(self, now: datetime) -> int | None:
         """Follow the live surplus: what the car draws plus what is left over; None without the sensor."""
-        c = self.charger
         surplus = self._sensor(SURPLUS) if self.link.has("grid_headroom") else None
         self.surplus_w = surplus
         if surplus is None:
             self._solar_on, self._solar_since = False, None
             return None
         available = (self.adapter.power_w() or 0.0) + surplus
-        enough = available >= c.min_w + (0 if self._solar_on else SOLAR_MARGIN_W)
+        self._decide_phases(now, available)
+        enough = available >= self._min_w() + (0 if self._solar_on else SOLAR_MARGIN_W)
         if enough == self._solar_on:
             self._solar_since = None  # nothing to change
         elif self._solar_since is None:
@@ -581,7 +598,55 @@ class ChargerRunner:
             self._solar_reason = NO_SURPLUS
             return 0
         # On: never below the minimum while it lasts (the stop waits two minutes).
-        return int(max(c.min_w, min(c.max_w, available)))
+        return int(max(self._min_w(), min(self._max_w(), available)))
+
+    # --- phases (one phase on little sun) ---------------------------------------------------
+
+    def _single(self) -> bool:
+        return bool(self.charger.can_switch_phases and self.adapter.single_phase())
+
+    def _wpa(self) -> int:
+        return VOLTAGE * (1 if self._single() else self.charger.phases)
+
+    def _min_w(self) -> int:
+        return self.charger.min_a * self._wpa()
+
+    def _max_w(self) -> int:
+        return self.charger.max_a * self._wpa()
+
+    def _decide_phases(self, now: datetime, available: float) -> None:
+        """Solar mode: one phase when the surplus stays below the three-phase minimum, three when well above."""
+        c = self.charger
+        if not c.can_switch_phases:
+            return
+        three_min = c.min_a * c.phases * VOLTAGE
+        want = available < three_min if not self._want_single else available < three_min + PHASE_MARGIN_W
+        if want == self._want_single:
+            self._phase_since = None
+        elif self._phase_since is None:
+            self._phase_since = now
+        elif now - self._phase_since >= PHASE_AFTER:
+            self._want_single, self._phase_since = want, None
+
+    async def _phases(self, now: datetime) -> None:
+        """Switch phases when wanted: paused, at most once per ten minutes; outside solar back to three."""
+        c = self.charger
+        current = self.adapter.single_phase()
+        if not c.can_switch_phases or current is None:
+            return
+        desired = self._want_single if self.mode == CHARGE_SOLAR else False
+        if not desired and current and not self._single_by_us:
+            return  # set to one phase by someone else: not ours to undo
+        if desired == current:
+            return
+        if self._phase_switched_at is not None and now - self._phase_switched_at < PHASE_EVERY:
+            return
+        if self.adapter.switch_on():
+            await self.adapter.async_switch(False)  # never switch phases while charging
+            self._written_on, self._written_at, self._off_at, self._on_since = False, now, now, None
+        await self.adapter.async_single_phase(desired)
+        self._phase_switched_at, self._single_by_us = now, desired
+        LOGGER.info("The charger goes to %s phase(s)", 1 if desired else c.phases)
 
     def _sensor(self, entity_id: str) -> float | None:
         state = self.hass.states.get(entity_id)
@@ -599,9 +664,9 @@ class ChargerRunner:
             return 0
         room = self._headroom()
         if room is None:
-            if wanted > self.charger.min_w:
+            if wanted > self._min_w():
                 self.reason = NO_HEADROOM
-            return min(wanted, self.charger.min_w)
+            return min(wanted, self._min_w())
         drawing = self.adapter.power_w() or 0.0
         allowed = int(drawing + room)
         if allowed < wanted:
@@ -621,11 +686,12 @@ class ChargerRunner:
 
     async def _apply(self, watts: int, now: datetime) -> None:
         c = self.charger
-        on = watts >= c.min_w
+        wpa = self._wpa()
+        on = watts >= c.min_a * wpa
         if on and self._written_on is False and self._off_at is not None and now - self._off_at < OFF_BEFORE_ON:
             on = False  # just switched off: wait a minute before starting again
-        amps = min(c.max_a, max(c.min_a, math.floor(watts / c.watts_per_amp))) if on else None
-        self.target_w = amps * c.watts_per_amp if amps is not None else 0
+        amps = min(c.max_a, max(c.min_a, math.floor(watts / wpa))) if on else None
+        self.target_w = amps * wpa if amps is not None else 0
         if amps is not None and c.current_entity is not None and amps != self._written_amps:
             if self.adapter.current_a() != amps:
                 await self.adapter.async_set_current(amps)
@@ -747,6 +813,7 @@ class ChargerRunner:
             "mode": self.mode,
             "load": self.load,
             "cloud": self.cloud,
+            "phases": 1 if self._single() else self.charger.phases,
             "solar_surplus_w": self.surplus_w if self.mode == CHARGE_SOLAR else None,
             "soc": self.adapter._number(self.charger.soc_entity),
             "soc_target": (session.target if session else float(self.charger.target_soc)) if self.charger.uses_soc else None,

@@ -93,6 +93,18 @@ class ChargerAdapter:
         """Why someone else steers the charger right now, or None."""
         return None
 
+    def single_phase(self) -> bool | None:
+        """Is the charger forced to one phase? None: no switch, or unknown."""
+        state = self._state(self.charger.phase_switch_entity)
+        return None if state in _GONE else state == STATE_ON
+
+    async def async_single_phase(self, on: bool) -> None:
+        if self.charger.phase_switch_entity is None:
+            return
+        await self.hass.services.async_call(
+            "switch", "turn_on" if on else "turn_off", {"entity_id": self.charger.phase_switch_entity}, blocking=True
+        )
+
     async def async_switch(self, on: bool) -> None:
         await self.hass.services.async_call(
             "switch", "turn_on" if on else "turn_off", {"entity_id": self.charger.charge_switch}, blocking=True
