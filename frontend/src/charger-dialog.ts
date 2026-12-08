@@ -1,0 +1,270 @@
+// The dialog *Laden aanpassen* (mock C8): ready by and the goal (kWh to add, or charge to %),
+// with quick +10/+20/+40 kWh; ZEPHYR plans again after saving.
+import { LitElement, css, html, nothing, type TemplateResult } from "lit";
+import { property, state } from "lit/decorators.js";
+
+import { errorText, type ChargerView } from "./api";
+import { setGoal } from "./charger-control";
+import { hhmmOf } from "./charger-rules";
+import { element } from "./define";
+import { t, type Lang } from "./i18n";
+import { theme } from "./theme";
+import type { Hass } from "./types";
+
+@element("zephyr-control-charger-dialog")
+export class ChargerDialog extends LitElement {
+  @property({ attribute: false }) hass?: Hass;
+  @property({ attribute: false }) language: Lang = "en";
+  @property({ attribute: false }) charger: ChargerView | null = null;
+  @property({ type: Boolean, reflect: true }) dark = false;
+
+  @state() private readyBy = "";
+  @state() private goal = "";
+  @state() private busy = false;
+  @state() private error = "";
+
+  private onKey = (e: KeyboardEvent): void => {
+    if (e.key === "Escape") this.close();
+  };
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.readyBy = hhmmOf(this.charger?.ready_by ?? null) ?? this.charger?.default_ready_by ?? "";
+    this.goal = this.charger?.goal != null ? String(this.charger.goal) : "";
+    this.addEventListener("keydown", this.onKey);
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.removeEventListener("keydown", this.onKey);
+  }
+
+  override firstUpdated(): void {
+    this.renderRoot.querySelector("input")?.focus();
+  }
+
+  private close(): void {
+    this.dispatchEvent(new CustomEvent("closed", { bubbles: true, composed: true }));
+  }
+
+  private async save(): Promise<void> {
+    const c = this.charger;
+    if (!this.hass || !c) return;
+    const oldReady = hhmmOf(c.ready_by);
+    const goal = this.goal === "" ? null : Number(this.goal);
+    this.busy = true;
+    this.error = "";
+    try {
+      await setGoal(
+        this.hass,
+        c.id,
+        this.readyBy && this.readyBy !== oldReady ? this.readyBy : null,
+        goal !== null && !Number.isNaN(goal) && goal !== c.goal ? goal : null,
+        c.goal_unit,
+      );
+      this.close();
+    } catch (err) {
+      this.error = t(this.language, "failed", { error: errorText(err) });
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  override render(): TemplateResult {
+    const lang = this.language;
+    const soc = this.charger?.goal_unit === "%";
+    return html`
+      <div class="scrim" @click=${this.close}></div>
+      <form
+        class="box"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="title"
+        @submit=${(e: Event) => {
+          e.preventDefault();
+          void this.save();
+        }}
+      >
+        <h2 id="title">${t(lang, "charger.dialog.title")}</h2>
+        <div class="two">
+          <label
+            >${t(lang, "charger.dialog.ready_by")}
+            <input
+              type="time"
+              .value=${this.readyBy}
+              @input=${(e: Event) => (this.readyBy = (e.target as HTMLInputElement).value)}
+          /></label>
+          <label
+            >${t(lang, soc ? "charger.dialog.goal_soc" : "charger.dialog.goal_kwh")}
+            <span class="with-unit"
+              ><input
+                type="number"
+                min=${soc ? 10 : 1}
+                max=${soc ? 100 : 150}
+                step=${soc ? 5 : 1}
+                .value=${this.goal}
+                @input=${(e: Event) => (this.goal = (e.target as HTMLInputElement).value)}
+              /><span class="unit">${soc ? "%" : "kWh"}</span></span
+            >
+          </label>
+        </div>
+        ${soc
+          ? nothing
+          : html`<div class="quick">
+              ${[10, 20, 40].map(
+                (n) => html`<button
+                  type="button"
+                  class="chip ${String(n) === this.goal ? "on" : ""}"
+                  @click=${() => (this.goal = String(n))}
+                >
+                  +${n} kWh
+                </button>`,
+              )}
+            </div>`}
+        <div class="info">${t(lang, "charger.dialog.replan")}</div>
+        ${this.error ? html`<div class="note bad">${this.error}</div>` : nothing}
+        <div class="actions">
+          <button type="button" class="quiet" @click=${this.close}>
+            ${t(lang, "charger.dialog.cancel")}
+          </button>
+          <button type="submit" class="main" ?disabled=${this.busy}>
+            ${t(lang, "charger.dialog.save")}
+          </button>
+        </div>
+      </form>
+    `;
+  }
+
+  static override styles = [
+    theme,
+    css`
+      :host {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: grid;
+        place-items: center;
+        font-family: var(--z-font);
+        color: var(--z-text);
+        font-size: 15px;
+      }
+      .scrim {
+        position: absolute;
+        inset: 0;
+        background: rgb(0 0 0 / 0.4);
+      }
+      .box {
+        position: relative;
+        width: min(520px, calc(100vw - 24px));
+        box-sizing: border-box;
+        background: var(--z-card);
+        border-radius: 16px;
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+      h2 {
+        margin: 0;
+        font: 600 20px var(--z-font-head);
+      }
+      .two {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      label {
+        display: grid;
+        gap: 6px;
+        font-size: 13px;
+        color: var(--z-muted);
+      }
+      input {
+        min-height: 44px;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 0 12px;
+        border: 1px solid var(--z-border);
+        border-radius: 10px;
+        background: var(--z-card);
+        color: var(--z-text);
+        font: inherit;
+        font-size: 16px;
+        color-scheme: light;
+      }
+      :host([dark]) input {
+        color-scheme: dark;
+      }
+      .with-unit {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .unit {
+        color: var(--z-muted);
+        font-size: 14px;
+      }
+      .quick {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .chip {
+        min-height: 40px;
+        padding: 0 14px;
+        border-radius: 10px;
+        border: 1px solid var(--z-border);
+        background: var(--z-card);
+        color: var(--z-text);
+        font: inherit;
+        cursor: pointer;
+      }
+      .chip.on {
+        border: 2px solid var(--z-accent);
+        background: var(--z-info-bg);
+        color: var(--z-info-text);
+        font-weight: 600;
+      }
+      .info {
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: var(--z-bg);
+        color: var(--z-muted);
+        font-size: 14px;
+      }
+      .note.bad {
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: var(--z-bad-bg);
+        color: var(--z-bad-text);
+        font-size: 14px;
+      }
+      .actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+      .actions button {
+        min-height: 44px;
+        padding: 0 18px;
+        border-radius: 10px;
+        border: 0;
+        font: inherit;
+        cursor: pointer;
+      }
+      button.quiet {
+        background: none;
+        color: var(--z-text);
+      }
+      button.main {
+        background: var(--z-accent);
+        color: var(--z-on-accent);
+        font-weight: 600;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+    `,
+  ];
+}

@@ -3,7 +3,6 @@
   "tabs": {
     "appliances": "Apparaten",
     "charger": "Laadpaal",
-    "later": "(later)",
     "settings": "Instellingen"
   },
   "link": {
@@ -171,6 +170,64 @@
       "unknown_kind": "Onbekende soort.",
       "unknown_adapter": "Onbekende adapter.",
       "unknown_mode": "Onbekende stand."
+    }
+  },
+  "charger": {
+    "state": {
+      "idle": "Geen auto",
+      "connected": "Auto aangesloten",
+      "charging": "Laadt",
+      "done": "Klaar",
+      "blocked": "Geblokkeerd",
+      "solar": "Alleen zon"
+    },
+    "mode": {
+      "plan": "Volgens plan",
+      "now": "Nu laden",
+      "solar": "Alleen zon",
+      "off": "Niet laden"
+    },
+    "modes": "Laden",
+    "connected_at": "Auto aangesloten om {time}",
+    "last_session": "Laatste sessie: {energy}, klaar {time}",
+    "on_connect": "Bij aansluiten",
+    "connect_hint": "Sluit de auto aan; Control plant dan het laden vóór {time}.",
+    "connect_hint_plain": "Sluit de auto aan; Control plant dan het laden.",
+    "of_planned": "van {power} gepland",
+    "now": "nu",
+    "solar_surplus": "zon-overschot",
+    "ready_by": "Klaar om {time}",
+    "goal_kwh": "+{n} kWh erbij",
+    "goal_soc": "laden tot {n}%",
+    "adjust": "Aanpassen",
+    "charged_of": "{charged} van {total} geladen",
+    "remaining": "Nog nodig",
+    "planned": "Gepland",
+    "cost": "Kosten van het plan",
+    "on_time": "Op tijd klaar",
+    "yes": "Ja",
+    "no": "Nee",
+    "legend_plan": "Laden volgens plan",
+    "legend_solar": "Laden op zon",
+    "legend_ready": "Klaar om",
+    "reason": {
+      "grid_limit": "Minder snel: het net zit vol. Control laadt weer sneller zodra er ruimte is.",
+      "no_headroom": "Even niet: er is geen ruimte op het net. Control laadt zodra er ruimte is.",
+      "other_captain": "Iemand anders stuurt de laadpaal (bijvoorbeeld de app van de laadpaal). Kies een stand om het over te nemen.",
+      "charger_smart_mode": "De laadpaal volgt zijn eigen slim laden. Zet dat uit in de app van de laadpaal, dan stuurt Control.",
+      "evcc_found": "EVCC stuurt deze laadpaal ook. Kies een stand om het over te nemen, of laat EVCC het doen.",
+      "plan_failed": "ZEPHYR kon geen plan maken. Control probeert het opnieuw."
+    },
+    "continuous": "De auto laadt na een pauze niet vanzelf verder. Control plant daarom zonder pauzes.",
+    "unreachable": "Niet op tijd vol: {goal} past niet vóór {time}. Control laadt zoveel mogelijk.",
+    "dialog": {
+      "title": "Laden aanpassen",
+      "ready_by": "Klaar om",
+      "goal_kwh": "Erbij",
+      "goal_soc": "Laden tot",
+      "replan": "ZEPHYR rekent het plan opnieuw uit na opslaan.",
+      "cancel": "Annuleren",
+      "save": "Opslaan"
     }
   }
 }

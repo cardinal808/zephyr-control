@@ -3,7 +3,6 @@
   "tabs": {
     "appliances": "Appliances",
     "charger": "Charger",
-    "later": "(later)",
     "settings": "Settings"
   },
   "link": {
@@ -171,6 +170,64 @@
       "unknown_kind": "Unknown kind.",
       "unknown_adapter": "Unknown adapter.",
       "unknown_mode": "Unknown mode."
+    }
+  },
+  "charger": {
+    "state": {
+      "idle": "No car",
+      "connected": "Car connected",
+      "charging": "Charging",
+      "done": "Done",
+      "blocked": "Blocked",
+      "solar": "Solar only"
+    },
+    "mode": {
+      "plan": "By plan",
+      "now": "Charge now",
+      "solar": "Solar only",
+      "off": "Don't charge"
+    },
+    "modes": "Charging",
+    "connected_at": "Car connected at {time}",
+    "last_session": "Last session: {energy}, done {time}",
+    "on_connect": "When the car is connected",
+    "connect_hint": "Connect the car; Control then plans charging before {time}.",
+    "connect_hint_plain": "Connect the car; Control then plans charging.",
+    "of_planned": "of {power} planned",
+    "now": "now",
+    "solar_surplus": "solar surplus",
+    "ready_by": "Ready by {time}",
+    "goal_kwh": "+{n} kWh",
+    "goal_soc": "charge to {n}%",
+    "adjust": "Adjust",
+    "charged_of": "{charged} of {total} charged",
+    "remaining": "Still needed",
+    "planned": "Planned",
+    "cost": "Cost of the plan",
+    "on_time": "Ready in time",
+    "yes": "Yes",
+    "no": "No",
+    "legend_plan": "Charging by plan",
+    "legend_solar": "Charging on solar",
+    "legend_ready": "Ready by",
+    "reason": {
+      "grid_limit": "Slower: the grid is full. Control charges faster again as soon as there is room.",
+      "no_headroom": "Paused: no room on the grid. Control charges as soon as there is room.",
+      "other_captain": "Someone else is driving the charger (for example the charger's app). Choose a mode to take over.",
+      "charger_smart_mode": "The charger follows its own smart charging. Turn that off in the charger's app, then Control drives it.",
+      "evcc_found": "EVCC also drives this charger. Choose a mode to take over, or leave it to EVCC.",
+      "plan_failed": "ZEPHYR could not make a plan. Control tries again."
+    },
+    "continuous": "The car does not resume after a pause by itself. Control therefore plans without pauses.",
+    "unreachable": "Not full in time: {goal} does not fit before {time}. Control charges as much as it can.",
+    "dialog": {
+      "title": "Adjust charging",
+      "ready_by": "Ready by",
+      "goal_kwh": "Add",
+      "goal_soc": "Charge to",
+      "replan": "ZEPHYR plans again after saving.",
+      "cancel": "Cancel",
+      "save": "Save"
     }
   }
 }

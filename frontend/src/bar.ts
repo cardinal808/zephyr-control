@@ -58,7 +58,7 @@ export function barOf(
   t.setHours(Math.ceil((t.getHours() + 1) / 6) * 6);
   for (let ms = t.getTime(); ms < end; ms += 6 * 3_600_000) {
     const x = at(ms);
-    if (x > 0.08 && x < 0.92) ticks.push({ at: x, ms });
+    if (x > 0.08 && x < 0.86) ticks.push({ at: x, ms });
   }
   return { span: run ?? window, window: !run, goal, ticks };
 }

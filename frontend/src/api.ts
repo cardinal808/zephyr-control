@@ -27,6 +27,8 @@ export interface Snapshot {
   now: string;
   horizon_end: string;
   appliances: ApplianceView[];
+  /** The EV charger (C4); at most one in version 1. Absent with an older Control. */
+  chargers?: ChargerView[];
 }
 
 export interface PlanRequest {
@@ -61,4 +63,34 @@ export function errorText(err: unknown): string {
   if (err && typeof err === "object" && "message" in err)
     return String((err as WsError).message);
   return String(err);
+}
+
+export interface ChargerBlock {
+  start: string;
+  end: string;
+  power_w: number;
+}
+
+export interface ChargerView {
+  id: string;
+  name: string;
+  state: "idle" | "connected" | "charging" | "done" | "blocked" | string;
+  mode: "plan" | "now" | "solar" | "off" | string;
+  reason: string | null;
+  target_w: number | null;
+  power_w: number | null;
+  connected_at: string | null;
+  ready_by: string | null;
+  goal: number | null;
+  goal_unit: "kWh" | "%" | string;
+  charged_kwh: number | null;
+  remaining_kwh: number | null;
+  planned_kwh: number | null;
+  cost_eur: number | null;
+  reachable: boolean | null;
+  blocks: ChargerBlock[];
+  continuous: boolean;
+  /** OPDRACHT-control-api-laadpaal §3–4; absent until Control delivers them. */
+  last_session?: { energy_kwh: number | null; finished_at: string | null } | null;
+  default_ready_by?: string | null;
 }
