@@ -1,14 +1,40 @@
 {
   "title": "ZEPHYR Control",
+  "tabs": { "appliances": "Appliances", "charger": "Charger", "later": "(later)" },
   "link": {
+    "ok": "Connected to ZEPHYR",
     "missing": "ZEPHYR is not installed or not loaded.",
     "too_old": "ZEPHYR is too old for this version of Control. Update ZEPHYR.",
     "unsupported": "This version of Control does not know ZEPHYR's version. Update ZEPHYR Control.",
     "error": "No connection with ZEPHYR."
   },
   "loading": "Loading…",
-  "empty": "No appliances yet. Add one under Settings → Devices & services → ZEPHYR Control.",
-  "start": "Start {time}",
-  "finish": "ready {time}",
-  "shadow": "Shadow: shows only, starts nothing"
+  "add": "Add an appliance: Settings → Devices & services → ZEPHYR Control",
+  "empty": "No appliances yet.",
+  "label": {
+    "start": "Start",
+    "planned_start": "Planned start",
+    "finish": "Ready",
+    "started": "Started"
+  },
+  "button": {
+    "plan": "Plan",
+    "replan": "Plan again",
+    "start_now": "Start now",
+    "cancel": "Cancel",
+    "failed": "Did not work: {error}"
+  },
+  "shadow": "Shadow: shows only, starts nothing.",
+  "left": "{minutes} min left, then the start is skipped.",
+  "reason": {
+    "remote_start_off": "Remote start is off. Turn it on at the appliance; Control then starts it right away.",
+    "door_open": "The door is open. Close it; Control then starts it right away.",
+    "unavailable": "The appliance cannot be reached.",
+    "start_unavailable": "The appliance cannot be started remotely right now.",
+    "start_refused": "The appliance refused the start; Control tries again.",
+    "unconfirmed": "Started, but Control saw no power or status yet.",
+    "not_ready": "The appliance was not ready in time.",
+    "too_late": "The start came too late.",
+    "not_running": "The appliance did not run after the start."
+  }
 }

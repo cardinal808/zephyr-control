@@ -17,6 +17,7 @@ export interface HassDevice {
   id: string;
   name?: string | null;
   name_by_user?: string | null;
+  model?: string | null;
 }
 
 export interface Hass {
@@ -27,4 +28,9 @@ export interface Hass {
   entities?: Record<string, HassEntityEntry>;
   devices?: Record<string, HassDevice>;
   formatEntityState?: (state: HassEntityState) => string;
+  callService?: (
+    domain: string,
+    service: string,
+    data?: Record<string, unknown>,
+  ) => Promise<unknown>;
 }
