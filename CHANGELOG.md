@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.1.25 — EV charger: one phase on little sun
+- With a phase switch (Peblar: *Force single phase*), *solar only* charges a three-phase charger on one phase when the sun stays below the three-phase minimum for five minutes, so it starts from about 1.4 kW instead of 4.1 kW; back to three phases with clearly enough sun.
+- At most one switch per ten minutes, and always paused while switching. Other modes use three phases; a single phase set by someone else is left alone.
+- Adding a Peblar suggests its *Force single phase* switch.
+
 ### 0.1.24 — Pick the ZEPHYR appliance from a list
 OPDRACHT-zephyr-api-appliances (ZEPHYR 0.8.394 or later).
 - *Add appliance* shows ZEPHYR's planned appliances in a list (the one with the same name preselected) instead of a text field. Control keeps it by its id, so renaming it in ZEPHYR does not break the link.
