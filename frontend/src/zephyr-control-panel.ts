@@ -3,17 +3,28 @@
 // (zephyr_control/subscribe and the actions; OPDRACHT-control-api-panel). Costs, the chosen start,
 // the profile and ZEPHYR's proposal show as soon as ZEPHYR delivers them; until then the card
 // shows the window ZEPHYR may use, and the dialog plans without a proposal.
-import { LitElement, css, html, nothing, svg, type TemplateResult } from "lit";
+import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
 
 import { actionsOf, minutesLeft, reasonKey, toneOf, type ButtonKey } from "./appliances";
-import { errorCode, errorText, type ApplianceView, type Snapshot } from "./api";
-import { barOf } from "./bar";
+import { errorCode, errorText, type ApplianceView, type ChargerView, type Snapshot } from "./api";
+import { chargerTone, chipKey, hhmmOf, kw, kwh } from "./charger-rules";
+import { kindBadge } from "./kinds";
+import "./log";
+import {
+  isQuiet,
+  minutesTo,
+  nowAndNext,
+  plannableTonight,
+  runProgress,
+  savedOf,
+} from "./overview-rules";
+import "./timeline";
 import { element } from "./define";
 import "./dialog";
 import { CHANGED_EVENT } from "./settings";
 import "./charger";
-import { clock, euro, hhmm } from "./format";
+import { clock, euro } from "./format";
 import { language, t, type Lang } from "./i18n";
 import { theme } from "./theme";
 import type { Hass } from "./types";
@@ -30,35 +41,31 @@ const RETRY_SLOW_MS = 10_000;
  */
 export const RESUBSCRIBE_AFTER_MS = [1_000, 4_000];
 
-function icon(kind: string | null): TemplateResult {
-  const body =
-    kind === "dishwasher"
-      ? svg`<path d="M4 8h16"/><circle cx="8" cy="5.5" r="0.6"/><path d="M8 13h8M8 16h8"/>`
-      : kind === "dryer"
-        ? svg`<circle cx="12" cy="13" r="5"/><path d="M9.5 13a2.5 2.5 0 0 1 5 0"/>`
-        : svg`<circle cx="12" cy="13" r="5"/><circle cx="8" cy="5.5" r="0.6"/>`;
-  return html`<svg
-    class="icon"
-    width="28"
-    height="28"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="1.6"
-    aria-hidden="true"
-  >
-    <rect x="4" y="3" width="16" height="18" rx="2" />
-    ${body}
-  </svg>`;
-}
-
 const GEAR = html`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></svg>`;
 const PLUS = html`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>`;
 
-function stat(label: string, value: string, muted = false): TemplateResult {
+function duration(minutes: number, lang: Lang): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return h ? t(lang, "overview.hm", { h, m }) : t(lang, "overview.m", { m });
+}
+
+function ring(soc: number): TemplateResult {
+  const r = 26;
+  const circ = 2 * Math.PI * r;
+  const pct = Math.min(100, Math.max(0, soc)) / 100;
+  return html`<svg class="ring" width="68" height="68" viewBox="0 0 68 68" role="img" aria-label="${Math.round(soc)}%">
+    <circle cx="34" cy="34" r=${r} fill="none" stroke="var(--z-track)" stroke-width="8" />
+    <circle cx="34" cy="34" r=${r} fill="none" stroke="var(--z-ok)" stroke-width="8" stroke-linecap="round"
+      stroke-dasharray="${(circ * pct).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 34 34)" />
+    <text x="34" y="39" text-anchor="middle" font-size="15" font-weight="600" fill="var(--z-text)">${Math.round(soc)}%</text>
+  </svg>`;
+}
+
+function stat(label: string, value: string, muted = false, good = false): TemplateResult {
   return html`<div class="stat">
     <span class="muted small">${label}</span
-    ><span class="value ${muted ? "muted" : ""}">${value}</span>
+    ><span class="value ${muted ? "muted" : ""} ${good ? "good" : ""}">${value}</span>
   </div>`;
 }
 
@@ -177,7 +184,7 @@ export class ZephyrControlPanel extends LitElement {
             aria-pressed=${this.tab === "appliances" ? "true" : "false"}
             @click=${() => (this.tab = "appliances")}
           >
-            ${t(lang, "tabs.appliances")}
+            ${t(lang, "tabs.overview")}
           </button>
           ${this.data?.chargers?.length
             ? html`<button
@@ -256,6 +263,10 @@ export class ZephyrControlPanel extends LitElement {
         ${text}
       </div>`;
     }
+    if (!d.appliances.length && !d.chargers?.length) return this.empty(lang);
+    const active = d.appliances.filter((a) => !isQuiet(a));
+    const quiet = d.appliances.filter((a) => isQuiet(a));
+    const tonight = plannableTonight(d);
     return html`
       ${this.status === "reloading"
         ? html`<div class="note">${t(lang, "reloading")}</div>`
@@ -263,9 +274,93 @@ export class ZephyrControlPanel extends LitElement {
       ${d.link.state !== "ok"
         ? html`<div class="note bad">${t(lang, `link.${d.link.state}`)}</div>`
         : nothing}
-      ${d.appliances.map((a) => this.card(lang, d, a))}
-      ${d.appliances.length ? nothing : this.empty(lang)}
+      ${this.summary(lang, d)}
+      <zephyr-control-timeline
+        ?dark=${Boolean(this.hass?.themes?.darkMode)}
+        .hass=${this.hass}
+        .language=${lang}
+        .data=${d}
+        @plan-appliance=${(e: CustomEvent<{ id: string }>) => (this.planning = e.detail.id)}
+      ></zephyr-control-timeline>
+      ${d.appliances.length
+        ? html`<div class="section-head">
+            <h2 class="section">${t(lang, "overview.appliances")}</h2>
+            ${tonight.length
+              ? html`<button class="main" ?disabled=${this.busy !== ""} @click=${() => this.planTonight(tonight)}>
+                  ${t(lang, "overview.plan_tonight")}
+                </button>`
+              : nothing}
+          </div>
+          ${this.error?.id === "tonight"
+            ? html`<div class="note bad">${t(lang, "failed", { error: this.error.text })}</div>`
+            : nothing}`
+        : nothing}
+      <div class="grid">
+        ${active.map((a) => this.card(lang, a))}
+        ${(d.chargers ?? []).map((c) => this.chargerCard(lang, c))}
+        ${quiet.map((a) => this.quietRow(lang, a))}
+      </div>
+      <zephyr-control-log ?dark=${Boolean(this.hass?.themes?.darkMode)} .hass=${this.hass} .language=${lang} .data=${d}></zephyr-control-log>
     `;
+  }
+
+  /** *Alles voor vannacht plannen*: plan each appliance without a plan, ready by its own time or 07:00. */
+  private async planTonight(list: ApplianceView[]): Promise<void> {
+    if (!this.hass?.callWS) return;
+    this.busy = "tonight";
+    this.error = null;
+    const failed: string[] = [];
+    for (const a of list) {
+      try {
+        await this.hass.callWS({ type: "zephyr_control/plan", appliance_id: a.id, done_by: a.done_by ?? "07:00" });
+      } catch (err) {
+        failed.push(`${a.name}: ${errorText(err)}`);
+      }
+    }
+    if (failed.length) this.error = { id: "tonight", text: failed.join("; ") };
+    this.busy = "";
+  }
+
+  private summary(lang: Lang, d: Snapshot): TemplateResult {
+    const loc = this.locale;
+    const nowMs = Date.now();
+    const { now, next } = nowAndNext(d);
+    const charger = d.chargers?.[0];
+    const tiles: TemplateResult[] = [];
+    const tile = (label: string, value: string, sub: string | null, good = false) =>
+      html`<div class="tile">
+        <span class="muted small">${label}</span>
+        <span class="tile-value ${good ? "good" : ""}">${value}</span>
+        ${sub ? html`<span class="muted small">${sub}</span>` : nothing}
+      </div>`;
+    if (now) {
+      const left = minutesTo(now.planned_finish, nowMs);
+      tiles.push(tile(t(lang, "overview.now"), now.name, left !== null ? t(lang, "overview.running_left", { time: duration(left, lang) }) : t(lang, "state.running")));
+    } else if (charger?.state === "charging") {
+      tiles.push(tile(t(lang, "overview.now"), charger.name, `${t(lang, "charger.state.charging")}${charger.power_w ? ", " + kw(charger.power_w, loc) : ""}`));
+    } else tiles.push(tile(t(lang, "overview.now"), t(lang, "overview.nothing"), t(lang, "overview.nothing_runs")));
+    if (next) {
+      const at = clock(next.planned_start ?? null, loc);
+      const from = clock(next.window_start, loc);
+      tiles.push(
+        tile(
+          t(lang, "overview.next"),
+          at ? `${next.name} ${at}` : next.name,
+          at
+            ? next.planned_finish ? t(lang, "overview.ready_at", { time: clock(next.planned_finish, loc) ?? "" }) : null
+            : from ? t(lang, "overview.from", { time: from }) : null,
+        ),
+      );
+    }
+    if (charger) {
+      const value = charger.soc != null ? `${Math.round(charger.soc)}%` : t(lang, `charger.state.${charger.state}`);
+      const ready = hhmmOf(charger.ready_by) ?? charger.default_ready_by ?? null;
+      tiles.push(tile(t(lang, "tabs.charger"), value, ready ? t(lang, "charger.ready_by", { time: ready }) : null));
+    }
+    const saved = d.today?.saved_eur;
+    if (saved != null) tiles.push(tile(t(lang, "overview.saved_today"), euro(saved, loc), t(lang, "overview.vs_now"), true));
+    else if (d.today?.cost_eur != null) tiles.push(tile(t(lang, "overview.today"), euro(d.today.cost_eur, loc), null));
+    return html`<div class="tiles" style="--n:${tiles.length}">${tiles}</div>`;
   }
 
   private empty(lang: Lang): TemplateResult {
@@ -290,37 +385,36 @@ export class ZephyrControlPanel extends LitElement {
     </div>`;
   }
 
-  private card(lang: Lang, d: Snapshot, a: ApplianceView): TemplateResult {
+  private sub(lang: Lang, a: ApplianceView): string | null {
     const loc = this.locale;
+    if (a.state === "running" || a.state === "starting") {
+      const started = clock(a.started_at, loc);
+      const parts = [];
+      if (started) parts.push(t(lang, "overview.started_at", { time: started }));
+      if (a.done_by) parts.push(t(lang, "sub.done_by", { time: a.done_by }).toLowerCase());
+      return parts.length ? parts.join(" · ") : null;
+    }
+    if (a.done_by && a.state !== "done") return t(lang, "sub.done_by", { time: a.done_by });
+    if (a.last_finished) return t(lang, "sub.last_finished", { time: clock(a.last_finished, loc) ?? "" });
+    return a.done_by ? t(lang, "sub.done_by", { time: a.done_by }) : null;
+  }
+
+  private card(lang: Lang, a: ApplianceView): TemplateResult {
+    const loc = this.locale;
+    const nowMs = Date.now();
     const reason = reasonKey(a.reason);
-    const left =
-      a.state === "waiting" ? minutesLeft(a.start_deadline, Date.now()) : null;
+    const left = a.state === "waiting" ? minutesLeft(a.start_deadline, nowMs) : null;
     const upcoming = ["planned", "waiting", "starting", "shadow"].includes(a.state);
-    const sub =
-      a.done_by && (upcoming || a.state === "idle")
-        ? t(lang, "sub.done_by", { time: a.done_by })
-        : a.last_finished
-          ? t(lang, "sub.last_finished", { time: clock(a.last_finished, loc) ?? "" })
-          : a.done_by
-            ? t(lang, "sub.done_by", { time: a.done_by })
-            : null;
-    const bar = upcoming
-      ? barOf(
-          d.now,
-          d.horizon_end,
-          a.planned_start,
-          a.planned_finish,
-          a.window_start,
-          a.window_end,
-          a.done_by,
-        )
-      : null;
+    const sub = this.sub(lang, a);
+    const progress = runProgress(a, nowMs);
+    const remaining = a.state === "running" ? minutesTo(a.planned_finish, nowMs) : null;
+    const power = a.power_w != null && a.state === "running" ? kw(a.power_w, loc) : null;
     return html`
       <section class="card">
         <div class="head">
-          ${icon(a.kind)}
+          ${kindBadge(a.kind)}
           <div class="title">
-            <h2>${a.name}</h2>
+            <h3>${a.name}</h3>
             ${sub ? html`<span class="muted small">${sub}</span>` : nothing}
           </div>
           <span class="chip ${toneOf(a.state)}">${t(lang, `state.${a.state}`)}</span>
@@ -335,34 +429,18 @@ export class ZephyrControlPanel extends LitElement {
         ${a.mode === "shadow"
           ? html`<div class="muted">${t(lang, "shadow")}</div>`
           : nothing}
-        ${this.stats(lang, a, upcoming)}
-        ${bar
-          ? html`<div class="bar-wrap" aria-hidden="true">
-              <div class="bar">
-                <div
-                  class="span ${bar.window ? "window" : ""}"
-                  style="left:${bar.span!.from * 100}%;width:${Math.max(
-                    0.8,
-                    (bar.span!.to - bar.span!.from) * 100,
-                  )}%"
-                ></div>
-                <div class="mark now"></div>
-                ${bar.goal !== null
-                  ? html`<div class="mark goal" style="left:${bar.goal * 100}%"></div>`
-                  : nothing}
-              </div>
-              <div class="ticks">
-                <span style="left:0">${t(lang, "label.now")}</span>
-                ${bar.ticks.map(
-                  (k) =>
-                    html`<span style="left:${k.at * 100}%" class="mid"
-                      >${hhmm(k.ms, loc)}</span
-                    >`,
-                )}
-                <span style="right:0">${hhmm(Date.parse(d.horizon_end), loc)}</span>
-              </div>
-            </div>`
+        ${power
+          ? html`<div class="power"><span class="big">${power}</span><span class="muted">${t(lang, "charger.now")}</span></div>`
           : nothing}
+        ${progress !== null
+          ? html`<div class="progress">
+              <div class="progress-text">
+                <span>${t(lang, "overview.ready_at", { time: clock(a.planned_finish, loc) ?? "" })}</span>
+                ${remaining !== null ? html`<span class="muted">${t(lang, "overview.left", { time: duration(remaining, lang) })}</span>` : nothing}
+              </div>
+              <div class="track"><div class="fill" style="width:${progress}%"></div></div>
+            </div>`
+          : this.stats(lang, a, upcoming)}
         ${this.buttons(lang, a)}
         ${this.error?.id === a.id
           ? html`<div class="note bad">
@@ -373,13 +451,54 @@ export class ZephyrControlPanel extends LitElement {
     `;
   }
 
+  private quietRow(lang: Lang, a: ApplianceView): TemplateResult {
+    const sub = [t(lang, `state.${a.state}`).toLowerCase()];
+    if (a.last_finished) sub.push(t(lang, "sub.last_finished", { time: clock(a.last_finished, this.locale) ?? "" }).toLowerCase());
+    return html`<div class="quiet">
+      ${kindBadge(a.kind, 32)}
+      <span class="name">${a.name}</span>
+      <span class="muted small grow">${sub.join(" · ")}</span>
+      ${a.mode === "control"
+        ? html`<button @click=${() => this.act(a, "plan")}>${t(lang, "button.plan")}</button>`
+        : nothing}
+    </div>`;
+  }
+
+  private chargerCard(lang: Lang, c: ChargerView): TemplateResult {
+    const loc = this.locale;
+    const ready = hhmmOf(c.ready_by) ?? c.default_ready_by ?? null;
+    const sub = [t(lang, `charger.mode.${c.mode}`).toLowerCase()];
+    if (ready && c.state !== "idle") sub.push(t(lang, "charger.ready_by", { time: ready }).toLowerCase());
+    const power = c.state !== "idle" ? kw(c.power_w, loc) : null;
+    const detail: string[] = [];
+    if (c.soc != null && c.soc_target != null) detail.push(t(lang, "overview.soc_to", { from: Math.round(c.soc), to: Math.round(c.soc_target) }));
+    if (c.remaining_kwh != null && c.state !== "idle") detail.push(t(lang, "overview.still", { energy: kwh(c.remaining_kwh, loc) ?? "" }));
+    return html`<section class="card">
+      <div class="head">
+        ${kindBadge("charger")}
+        <div class="title">
+          <h3>${c.name}</h3>
+          <span class="muted small">${sub.join(" · ")}</span>
+        </div>
+        <span class="chip ${chargerTone(c)}">${t(lang, chipKey(c))}</span>
+      </div>
+      ${power || c.soc != null
+        ? html`<div class="ev">
+            ${c.soc != null ? ring(c.soc) : nothing}
+            <div class="ev-text">
+              ${power ? html`<span class="big">${power}</span>` : nothing}
+              ${detail.length ? html`<span class="muted small">${detail.join(" · ")}</span>` : nothing}
+            </div>
+          </div>`
+        : nothing}
+      <button class="link" @click=${() => (this.tab = "charger")}>${t(lang, "overview.to_charger")} →</button>
+    </section>`;
+  }
+
   private stats(lang: Lang, a: ApplianceView, upcoming: boolean): TemplateResult | typeof nothing {
     const loc = this.locale;
     const parts: TemplateResult[] = [];
-    if (a.state === "running" || a.state === "done") {
-      const started = clock(a.started_at, loc);
-      if (started) parts.push(stat(t(lang, "label.started"), started));
-    } else if (upcoming) {
+    if (upcoming) {
       const start = clock(a.planned_start, loc);
       if (start)
         parts.push(
@@ -391,13 +510,11 @@ export class ZephyrControlPanel extends LitElement {
         if (from && to)
           parts.push(stat(t(lang, "label.window"), t(lang, "label.window_value", { from, to })));
       }
-    }
-    if (upcoming || a.state === "running") {
       const finish = clock(a.planned_finish, loc);
       if (finish) parts.push(stat(t(lang, "label.finish"), finish));
       if (a.cost_eur !== null) parts.push(stat(t(lang, "label.cost"), euro(a.cost_eur, loc)));
-      if (a.cost_now_eur !== null && a.state === "planned")
-        parts.push(stat(t(lang, "label.cost_now"), euro(a.cost_now_eur, loc), true));
+      const saved = savedOf(a);
+      if (saved !== null && a.state === "planned") parts.push(stat(t(lang, "overview.saved"), euro(saved, loc), false, true));
     }
     return parts.length ? html`<div class="stats">${parts}</div>` : nothing;
   }
@@ -512,7 +629,7 @@ export class ZephyrControlPanel extends LitElement {
         background: var(--z-ok);
       }
       main {
-        max-width: 960px;
+        max-width: 1040px;
         margin: 0 auto;
         padding: 24px 16px;
         display: grid;
@@ -703,7 +820,123 @@ export class ZephyrControlPanel extends LitElement {
         align-items: center;
         gap: 8px;
       }
+      .tiles {
+        display: grid;
+        grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr));
+        gap: 12px;
+      }
+      .tile {
+        background: var(--z-card);
+        border: 1px solid var(--z-border);
+        border-radius: 12px;
+        padding: 12px 14px;
+        display: grid;
+        gap: 2px;
+        min-width: 0;
+      }
+      .tile-value {
+        font: 600 19px var(--z-font-head);
+        overflow-wrap: anywhere;
+      }
+      .tile-value.good,
+      .value.good {
+        color: var(--z-good-text);
+      }
+      .section-head {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px 12px;
+      }
+      h2.section {
+        flex: 1;
+        margin: 0;
+        font-size: 17px;
+        font-weight: 600;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        align-items: start;
+      }
+      .card h3 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+      }
+      .quiet {
+        background: var(--z-card);
+        border: 1px solid var(--z-border);
+        border-radius: 12px;
+        padding: 10px 16px;
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px 12px;
+      }
+      .quiet .name {
+        font-weight: 600;
+      }
+      .grow {
+        flex: 1;
+        min-width: 120px;
+      }
+      .power {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .big {
+        font: 600 26px var(--z-font-head);
+      }
+      .progress {
+        display: grid;
+        gap: 6px;
+      }
+      .progress-text {
+        display: flex;
+        justify-content: space-between;
+        font-size: 14px;
+      }
+      .progress .track {
+        height: 8px;
+        border-radius: 4px;
+        background: var(--z-track);
+      }
+      .progress .fill {
+        height: 8px;
+        border-radius: 4px;
+        background: var(--z-ok);
+      }
+      .ev {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .ev-text {
+        display: grid;
+        gap: 2px;
+      }
+      .ev .big {
+        font-size: 22px;
+      }
+      button.link {
+        justify-self: start;
+        min-height: 32px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--z-accent);
+        font-size: 14px;
+      }
       @media (max-width: 600px) {
+        .tiles {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
         nav {
           margin-left: 0;
           order: 3;

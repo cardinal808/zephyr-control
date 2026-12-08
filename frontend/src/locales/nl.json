@@ -3,7 +3,8 @@
   "tabs": {
     "appliances": "Apparaten",
     "charger": "Laadpaal",
-    "settings": "Instellingen"
+    "settings": "Instellingen",
+    "overview": "Overzicht"
   },
   "link": {
     "ok": "Verbonden met ZEPHYR",
@@ -228,6 +229,60 @@
       "replan": "ZEPHYR rekent het plan opnieuw uit na opslaan.",
       "cancel": "Annuleren",
       "save": "Opslaan"
+    }
+  },
+  "overview": {
+    "next24": "Komende 24 uur",
+    "band_hint": "achtergrond: stroomprijs en zon",
+    "best_hint": "niets gepland: dit zijn de beste momenten",
+    "cheapest": "Goedkoopst",
+    "most_sun": "Meeste zon",
+    "up_to": "tot {kw} kW",
+    "nothing_planned": "niets gepland",
+    "legend": {
+      "cheap": "goedkoop",
+      "dear": "duur",
+      "sun": "zon",
+      "running": "draait",
+      "planned": "gepland",
+      "window": "mag draaien",
+      "solar": "laden op zon",
+      "ready_by": "klaar om"
+    },
+    "appliances": "Apparaten",
+    "plan_tonight": "Alles voor vannacht plannen",
+    "now": "Nu",
+    "next": "Volgende",
+    "nothing": "Niets",
+    "nothing_runs": "er draait niets",
+    "running_left": "draait, nog {time}",
+    "ready_at": "klaar {time}",
+    "from": "vanaf {time}",
+    "saved_today": "Vandaag bespaard",
+    "today": "Vandaag",
+    "vs_now": "t.o.v. direct starten",
+    "started_at": "gestart {time}",
+    "left": "nog {time}",
+    "hm": "{h} u {m} min",
+    "m": "{m} min",
+    "saved": "Bespaard",
+    "soc_to": "accu {from}% → {to}%",
+    "still": "nog {energy}",
+    "to_charger": "Naar de laadpaal"
+  },
+  "log": {
+    "title": "Logboek",
+    "today_cost": "vandaag {amount}",
+    "today_saved": "bespaard {amount}",
+    "started": "{name} gestart",
+    "done": "{name} klaar",
+    "failed": "{name} mislukt",
+    "charged": "{name} klaar, {energy}",
+    "skipped": "{name} overgeslagen",
+    "by": {
+      "plan": "volgens plan",
+      "user": "door jou",
+      "other": "door een ander"
     }
   }
 }
