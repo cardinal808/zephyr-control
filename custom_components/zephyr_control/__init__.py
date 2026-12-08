@@ -19,11 +19,13 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from .activity_log import ActivityLog
 from .appliances import Appliance, appliances_of
 from .charger_runner import ChargerRunner
 from .chargers import chargers_of
 from .const import CHARGER_STORAGE_KEY, SIGNAL_UPDATE, STORAGE_KEY, STORAGE_VERSION
 from .link import ZephyrLink
+from .overview import Overview
 from .runner import ApplianceRunner
 from .websocket_api import async_register_commands
 
@@ -37,6 +39,8 @@ class ControlRuntime:
     runners: dict[str, ApplianceRunner]
     store: Store[dict[str, dict[str, str]]]
     chargers: dict[str, ChargerRunner]
+    overview: Overview
+    log: ActivityLog
 
 
 type ZephyrControlConfigEntry = ConfigEntry[ControlRuntime]
@@ -72,7 +76,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrControlConfigEntry
         return save
 
     chargers = {sid: ChargerRunner(hass, link, charger, charger_kept.get(sid), saver(sid)) for sid, charger in chargers_of(entry).items()}
-    entry.runtime_data = ControlRuntime(link, appliances, runners, store, chargers)
+    # The panel's overview (C8): ZEPHYR's prices and solar per quarter, and what Control did today.
+    overview = Overview(hass, link)
+    log = ActivityLog(hass)
+    await log.async_load()
+    for runner in runners.values():
+        runner.log, runner.overview = log, overview
+    for charger_runner in chargers.values():
+        charger_runner.log, charger_runner.overview = log, overview
+    entry.runtime_data = ControlRuntime(link, appliances, runners, store, chargers, overview, log)
+    entry.async_on_unload(overview.async_start())
     entry.async_on_unload(link.async_start())
     entry.async_on_unload(link.async_add_listener(lambda: async_dispatcher_send(hass, SIGNAL_UPDATE)))
     for runner in runners.values():

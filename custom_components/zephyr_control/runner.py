@@ -30,6 +30,7 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
+from .activity_log import ActivityLog
 from .adapters import Adapter, adapter_for
 from .appliances import Appliance
 from .const import (
@@ -52,6 +53,7 @@ from .const import (
     ZEPHYR,
 )
 from .link import ZephyrLink
+from .overview import Overview
 
 RETRY: Final = timedelta(seconds=30)
 """How often Control checks again whether the appliance is ready."""
@@ -125,6 +127,13 @@ class ApplianceRunner:
         """ZEPHYR's figures for the planned run when its contract has them: cost, cost_now, saving, solar_share, kwh, minutes."""
         self.last_finished = last_finished
         self._on_finished = on_finished
+        self.log: ActivityLog | None = None
+        self.overview: Overview | None = None
+        self._origin = "plan"
+        """Who asked for this start: ``plan`` (ZEPHYR's event) or ``user`` (Start now)."""
+        self._run_kwh = 0.0
+        self._run_cost: float | None = 0.0
+        self._sampled_at: datetime | None = None
         self.deadline: datetime | None = None
         self.started_at: datetime | None = None
         self._confirm_by: datetime | None = None
@@ -226,6 +235,7 @@ class ApplianceRunner:
     async def async_start_now(self) -> None:
         """Start now, outside the plan: clear ZEPHYR's plan first so it does not start twice."""
         await self._clear_zephyr()
+        self._origin = "user"
         self._begin(dt_util.utcnow())
 
     async def async_cancel(self) -> None:
@@ -252,6 +262,7 @@ class ApplianceRunner:
             return
         planned = _parse(event.data.get("start")) or dt_util.utcnow()
         self.planned_finish = _parse(event.data.get("finish")) or self.planned_finish
+        self._origin = "plan"
         self._begin(planned)
 
     @callback
@@ -319,7 +330,19 @@ class ApplianceRunner:
         self._set(STATE_STARTING, reason=None, by=BY_CONTROL)
         self._schedule(CONFIRM_POLL)
 
+    def _meter(self) -> None:
+        """What the run used since the last look: power × time, priced at ZEPHYR's quarter."""
+        now = dt_util.utcnow()
+        watts = self.adapter.power_w()
+        if self._sampled_at is not None and watts is not None:
+            kwh = watts * (now - self._sampled_at).total_seconds() / 3_600_000
+            self._run_kwh += kwh
+            price = self.overview.price_at(now) if self.overview is not None else None
+            self._run_cost = None if price is None or self._run_cost is None else self._run_cost + kwh * price
+        self._sampled_at = now
+
     def _confirm(self) -> None:
+        self._meter()
         running = self.adapter.running()
         if running or running is None:
             # Confirmed, or nothing to confirm with: count it as running.
@@ -335,6 +358,7 @@ class ApplianceRunner:
         self._schedule(CONFIRM_POLL)
 
     def _watch(self) -> None:
+        self._meter()
         running = self.adapter.running()
         if running is None:
             return
@@ -366,7 +390,10 @@ class ApplianceRunner:
 
     @callback
     def _set(self, state: str, *, reason: str | None, by: str | None) -> None:
+        previous = self.state
         self.state, self.reason, self.by = state, reason, by
+        if state != previous:
+            self._log(state, by, previous)
         self.hass.bus.async_fire(
             EVENT_CONTROL_APPLIANCE,
             {"appliance": self.appliance.name, "appliance_id": self.appliance.id, "state": state, "reason": reason, "by": by},
@@ -374,6 +401,32 @@ class ApplianceRunner:
         for listener in list(self._listeners):
             listener()
         async_dispatcher_send(self.hass, SIGNAL_UPDATE)
+
+    @callback
+    def _log(self, state: str, by: str | None, previous: str) -> None:
+        if state in (STATE_STARTING, STATE_RUNNING) and previous not in (STATE_STARTING, STATE_RUNNING):
+            # The start: by plan or by hand in Control, or someone else's (already running).
+            self._run_kwh, self._run_cost, self._sampled_at = 0.0, 0.0, dt_util.utcnow()
+            if self.log is not None:
+                self.log.add(self.appliance.id, "started", "other" if by == BY_OTHER else self._origin)
+            return
+        if self.log is None:
+            return
+        if state == STATE_DONE:
+            measured = self.adapter.power_w() is not None and self._run_kwh > 0
+            cost, cost_now = self.plan.get("cost"), self.plan.get("cost_now")
+            saved = cost_now - cost if cost is not None and cost_now is not None and self._origin == "plan" else None
+            self.log.add(
+                self.appliance.id,
+                "done",
+                energy_kwh=self._run_kwh if measured else None,
+                cost_eur=self._run_cost if measured else None,
+                saved_eur=saved,
+            )
+        elif state == STATE_FAILED:
+            self.log.add(self.appliance.id, "failed")
+        elif state == STATE_SHADOW:
+            self.log.add(self.appliance.id, "skipped")
 
     @callback
     def _fail(self, failure: str, detail: str | None = None) -> None:

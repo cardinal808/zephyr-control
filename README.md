@@ -77,7 +77,7 @@ For ZEPHYR Control's own panel; your own cards can use it too.
 
 | Command | |
 |---|---|
-| `zephyr_control/subscribe` | everything the panel shows, at once and again after every change: `link`, `now`, `horizon_end` (24 h), `chargers` (the EV charger: state, mode, goal, charged, blocks, costs, reason, `default_ready_by`, `last_session`), and per appliance `id`, `name`, `kind`, `mode`, `state`, `reason`, `by`, `done_by`, `planned_start`, `planned_finish`, `window_start`, `window_end`, `start_deadline`, `started_at`, `last_finished`, `cost_eur`, `cost_now_eur`, `solar_share`, `profile` |
+| `zephyr_control/subscribe` | everything the panel shows, at once and again after every change: `link`, `now`, `horizon_end` (24 h), `timeline` (ZEPHYR's price and solar per quarter), `log` (the last day: started, done, failed, skipped, charged — with energy and cost when measured), `today` (cost, and what planning saved when ZEPHYR gives both figures), `chargers` (the EV charger: state, mode, goal, charged, blocks, costs, reason, `default_ready_by`, `last_session`, `soc`, `soc_target`, `cloud`, `solar_surplus_w`), and per appliance `id`, `name`, `kind`, `mode`, `state`, `reason`, `by`, `done_by`, `planned_start`, `planned_finish`, `window_start`, `window_end`, `start_deadline`, `started_at`, `last_finished`, `power_w`, `cost_eur`, `cost_now_eur`, `solar_share`, `profile` |
 | `zephyr_control/plan_preview` | ZEPHYR's proposal without fixing it (`appliance_id`, `earliest`, `done_by`, `runs`) → `start`, `finish`, `cost_eur`, `cost_now_eur`, `solar_share`, `reachable` |
 | `zephyr_control/plan` | plan (`appliance_id`, `earliest`, `done_by` as `HH:MM`, `runs`) |
 | `zephyr_control/start_now`, `zephyr_control/cancel` | `appliance_id` |
