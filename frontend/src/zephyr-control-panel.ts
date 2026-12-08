@@ -12,6 +12,7 @@ import { barOf } from "./bar";
 import { element } from "./define";
 import "./dialog";
 import "./settings";
+import "./charger";
 import { clock, euro, hhmm } from "./format";
 import { language, t, type Lang } from "./i18n";
 import { theme } from "./theme";
@@ -66,7 +67,7 @@ export class ZephyrControlPanel extends LitElement {
   @state() private busy = "";
   @state() private error: { id: string; text: string } | null = null;
   @state() private planning: string | null = null;
-  @state() private tab: "appliances" | "settings" = "appliances";
+  @state() private tab: "appliances" | "charger" | "settings" = "appliances";
   @state() private adding = false;
 
   private unsub?: () => Promise<void> | void;
@@ -150,10 +151,15 @@ export class ZephyrControlPanel extends LitElement {
           >
             ${t(lang, "tabs.appliances")}
           </button>
-          <span class="tab off"
-            >${t(lang, "tabs.charger")}
-            <small>${t(lang, "tabs.later")}</small></span
-          >
+          ${this.data?.chargers?.length
+            ? html`<button
+                class="tab ${this.tab === "charger" ? "on" : ""}"
+                aria-pressed=${this.tab === "charger" ? "true" : "false"}
+                @click=${() => (this.tab = "charger")}
+              >
+                ${t(lang, "tabs.charger")}
+              </button>`
+            : nothing}
           <button
             class="tab ${this.tab === "settings" ? "on" : ""}"
             aria-pressed=${this.tab === "settings" ? "true" : "false"}
@@ -185,7 +191,17 @@ export class ZephyrControlPanel extends LitElement {
                 }
               }}
             ></zephyr-control-settings>`
-          : this.body(lang)}
+          : this.tab === "charger" && this.data?.chargers?.length
+            ? html`${this.data.chargers.map(
+                (c) => html`<zephyr-control-charger
+                  .hass=${this.hass}
+                  .language=${lang}
+                  .data=${this.data}
+                  .charger=${c}
+                  ?dark=${Boolean(this.hass?.themes?.darkMode)}
+                ></zephyr-control-charger>`,
+              )}`
+            : this.body(lang)}
       </main>
       ${planning
         ? html`<zephyr-control-plan-dialog

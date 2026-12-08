@@ -1,0 +1,62 @@
+// Driving the EV charger from the panel: Control's commands (OPDRACHT-control-api-laadpaal), or,
+// while Control does not have them yet, its entities Laden / Klaar om / Doel (one charger in v1).
+import { errorCode } from "./api";
+import type { Hass } from "./types";
+
+const DOMAIN = "zephyr_control";
+
+/** Control's entity with this translation key (v1 has one charger, so the key is enough). */
+export function chargerEntity(hass: Hass, key: string): string | null {
+  for (const e of Object.values(hass.entities ?? {}))
+    if (e.platform === DOMAIN && e.translation_key === key) return e.entity_id;
+  return null;
+}
+
+async function command(
+  hass: Hass,
+  msg: Record<string, unknown>,
+  fallback: () => Promise<void>,
+): Promise<void> {
+  try {
+    await hass.callWS!(msg);
+  } catch (err) {
+    if (errorCode(err) !== "unknown_command") throw err;
+    await fallback();
+  }
+}
+
+export function setMode(hass: Hass, chargerId: string, mode: string): Promise<void> {
+  return command(
+    hass,
+    { type: `${DOMAIN}/charger_mode`, charger_id: chargerId, mode },
+    async () => {
+      const entity = chargerEntity(hass, "charge_mode");
+      if (!entity) throw new Error("charge_mode");
+      await hass.callService!("select", "select_option", { entity_id: entity, option: mode });
+    },
+  );
+}
+
+export function setGoal(
+  hass: Hass,
+  chargerId: string,
+  readyBy: string | null,
+  goal: number | null,
+  unit: string,
+): Promise<void> {
+  const msg: Record<string, unknown> = { type: `${DOMAIN}/charger_goal`, charger_id: chargerId };
+  if (readyBy) msg.ready_by = readyBy;
+  if (goal !== null) msg.goal = goal;
+  return command(hass, msg, async () => {
+    if (readyBy) {
+      const entity = chargerEntity(hass, "ready_by");
+      if (!entity) throw new Error("ready_by");
+      await hass.callService!("time", "set_value", { entity_id: entity, time: `${readyBy}:00` });
+    }
+    if (goal !== null) {
+      const entity = chargerEntity(hass, unit === "%" ? "goal_soc" : "goal_kwh");
+      if (!entity) throw new Error("goal");
+      await hass.callService!("number", "set_value", { entity_id: entity, value: goal });
+    }
+  });
+}
