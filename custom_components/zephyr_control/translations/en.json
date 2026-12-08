@@ -138,7 +138,7 @@
             "status_entity": "Status"
           },
           "data_description": {
-            "zephyr_appliance": "The name of the planned appliance in ZEPHYR (ZEPHYR → Add appliance). Control starts this appliance when ZEPHYR's planned start comes.",
+            "zephyr_appliance": "The planned appliance in ZEPHYR (ZEPHYR → Add appliance): pick it from the list (an older ZEPHYR: type its name). Control starts it when ZEPHYR's planned start comes.",
             "device_id": "The appliance in its brand integration ({adapter}).",
             "switch_entity": "The plug that switches the appliance on. The appliance must start by itself when it gets power.",
             "power_entity": "To confirm that the appliance really runs after a start. Optional for a brand integration.",
@@ -171,7 +171,7 @@
             "status_entity": "Status"
           },
           "data_description": {
-            "zephyr_appliance": "The name of the planned appliance in ZEPHYR (ZEPHYR → Add appliance). Control starts this appliance when ZEPHYR's planned start comes.",
+            "zephyr_appliance": "The planned appliance in ZEPHYR (ZEPHYR → Add appliance): pick it from the list (an older ZEPHYR: type its name). Control starts it when ZEPHYR's planned start comes.",
             "device_id": "The appliance in its brand integration ({adapter}).",
             "switch_entity": "The plug that switches the appliance on. The appliance must start by itself when it gets power.",
             "power_entity": "To confirm that the appliance really runs after a start. Optional for a brand integration.",
