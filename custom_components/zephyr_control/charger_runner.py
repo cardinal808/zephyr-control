@@ -348,7 +348,8 @@ class ChargerRunner:
         self._persist()
 
     async def _end_session(self) -> None:
-        if self.session is not None and self.session.blocks:
+        # Always clear: after a restart the blocks are not known here, but ZEPHYR still has the request.
+        if self.session is not None and self.mode in (CHARGE_PLAN, CHARGE_SOLAR):
             await self._clear_plan()
         self.session = None
         self.blocked = None
