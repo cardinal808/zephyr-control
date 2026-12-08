@@ -465,3 +465,86 @@ async def test_last_session_finishes_when_the_goal_is_reached(hass: HomeAssistan
     await _tick(hass, freezer)
     last = runner.as_dict()["last_session"]
     assert dt_util.parse_datetime(last["finished_at"]) == reached
+
+
+async def test_generic_charger_with_a_status_sensor(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """Like a Wallbox: a status sensor whose states the user picked, and a cloud integration."""
+    from homeassistant.helpers import issue_registry as ir
+
+    zephyr = Zephyr(hass, ALL)
+    hass.states.async_set("sensor.zephyr_grid_headroom", "9000")
+    brand = MockConfigEntry(domain="wallbox")
+    brand.add_to_hass(hass)
+    switch = er.async_get(hass).async_get_or_create("switch", "wallbox", "test-pause", config_entry=brand).entity_id
+    hass.states.async_set(switch, "off")
+    hass.states.async_set("sensor.test_status", "Ready")
+    hass.states.async_set("number.test_max_current", "16")
+    hass.states.async_set("sensor.test_power", "0", {"unit_of_measurement": "kW"})
+    data = {
+        "adapter": "generic",
+        "charge_switch": switch,
+        "current_entity": "number.test_max_current",
+        "connected_entity": "sensor.test_status",
+        "connected_states": ["Charging", "Paused", "Connected: waiting for car demand"],
+        "power_entity": "sensor.test_power",
+        "phases": 1,
+        "min_current": 6,
+        "max_current": 32,
+        "target_kwh": 9,
+        "efficiency": 90,
+    }
+    runner = await _setup(hass, data)
+    peblar = Peblar(hass)  # stands in for the switch and number services
+    peblar.register()
+    await hass.async_block_till_done()
+    assert runner.cloud and ir.async_get(hass).async_get_issue(DOMAIN, f"charger_cloud_{CID}") is not None
+
+    await _tick(hass, freezer)
+    assert runner.state == "idle" and not zephyr.requests  # "Ready" is not one of the picked states
+    hass.states.async_set("sensor.test_status", "connected: waiting for car demand")  # case does not matter
+    await _tick(hass, freezer)
+    assert runner.session is not None and zephyr.requests[-1]["max_w"] == 32 * 230
+    hass.states.async_set("sensor.test_power", "1.6", {"unit_of_measurement": "kW"})
+    await _tick(hass, freezer)
+    assert runner.adapter.power_w() == 1600 and runner.state == "charging"
+
+
+async def test_no_cloud_warning_for_peblar(hass: HomeAssistant) -> None:
+    from homeassistant.helpers import issue_registry as ir
+
+    Zephyr(hass, ALL)
+    Peblar(hass)
+    runner = await _setup(hass)
+    await hass.async_block_till_done()
+    assert not runner.cloud and ir.async_get(hass).async_get_issue(DOMAIN, f"charger_cloud_{CID}") is None
+
+
+async def test_add_a_generic_charger_with_states(hass: HomeAssistant) -> None:
+    hass.states.async_set("sensor.test_status", "Ready", {"options": ["Ready", "Charging", "Paused", "Error"]})
+    hass.states.async_set("switch.test_pause", "off")
+    entry = MockConfigEntry(domain=DOMAIN, title="ZEPHYR Control")
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    flows = hass.config_entries.subentries
+    result = await flows.async_init((entry.entry_id, SUBENTRY_CHARGER), context={"source": "user"})
+    result = await flows.async_configure(result["flow_id"], {"name": "Laadpaal", "adapter": "generic"})
+    assert result["step_id"] == "entities"
+    result = await flows.async_configure(
+        result["flow_id"], {"charge_switch": "switch.test_pause", "connected_entity": "sensor.test_status"}
+    )
+    assert result["step_id"] == "connected_states" and result["description_placeholders"] == {"now": "Ready"}
+    (field,) = result["data_schema"].schema.values()
+    assert [o["value"] if isinstance(o, dict) else o for o in field.config["options"]] == ["Ready", "Charging", "Paused", "Error"]
+    result = await flows.async_configure(result["flow_id"], {"connected_states": []})
+    assert result["errors"] == {"base": "connected_states_required"}
+    result = await flows.async_configure(result["flow_id"], {"connected_states": ["Charging", "Paused"]})
+    assert result["step_id"] == "settings"
+    result = await flows.async_configure(
+        result["flow_id"],
+        {"phases": "3", "min_current": 6, "max_current": 16, "ready_by": "07:00:00", "target_kwh": 20, "target_soc": 80, "efficiency": 90},
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    (runner,) = entry.runtime_data.chargers.values()
+    assert runner.charger.connected_states == ("charging", "paused")

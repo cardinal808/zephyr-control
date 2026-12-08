@@ -94,6 +94,10 @@
     "zephyr_unsupported": {
       "title": "Werk ZEPHYR Control bij",
       "description": "ZEPHYR (versie {zephyr_version}) gebruikt versie {api_version} van zijn contract; deze ZEPHYR Control kent versie {supported}. Werk ZEPHYR Control bij in HACS."
+    },
+    "charger_cloud": {
+      "title": "{name} werkt via de cloud",
+      "description": "De integratie van {name} werkt via een clouddienst en ververst traag. ZEPHYR Control kan de netruimte dan niet binnen een paar seconden volgen: de hoofdzekering wordt minder snel beschermd. Een laadpaal met een lokale integratie (of OCPP) reageert meteen."
     }
   },
   "config_subentries": {
@@ -257,7 +261,7 @@
           "data_description": {
             "charge_switch": "Start en pauzeert het laden.",
             "current_entity": "Optioneel: zet de laadstroom. Zonder dit zet Control alleen aan en uit.",
-            "connected_entity": "Peblar: State. Anders: een binaire sensor die aan is zolang er een auto aangesloten is.",
+            "connected_entity": "Peblar: State. Anders: een binaire sensor die aan is zolang er een auto aangesloten is, of een statussensor (de volgende stap vraagt welke standen aangesloten betekenen).",
             "power_entity": "Voor de netruimte en om te zien dat de auto laadt.",
             "session_energy_entity": "kWh van deze sessie.",
             "energy_entity": "Hiermee meldt Control de laadpaal bij ZEPHYR aan als grote verbruiker.",
@@ -304,12 +308,13 @@
             "soc_entity": "Accu van de auto (%)",
             "battery_kwh": "Accu van de auto",
             "target_soc": "Laden tot",
-            "efficiency": "Laadrendement"
+            "efficiency": "Laadrendement",
+            "connected_states": "Standen voor auto aangesloten"
           },
           "data_description": {
             "charge_switch": "Start en pauzeert het laden.",
             "current_entity": "Optioneel: zet de laadstroom. Zonder dit zet Control alleen aan en uit.",
-            "connected_entity": "Peblar: State. Anders: een binaire sensor die aan is zolang er een auto aangesloten is.",
+            "connected_entity": "Peblar: State. Anders: een binaire sensor die aan is zolang er een auto aangesloten is, of een statussensor (de volgende stap vraagt welke standen aangesloten betekenen).",
             "power_entity": "Voor de netruimte en om te zien dat de auto laadt.",
             "session_energy_entity": "kWh van deze sessie.",
             "energy_entity": "Hiermee meldt Control de laadpaal bij ZEPHYR aan als grote verbruiker.",
@@ -318,7 +323,18 @@
             "ready_by": "Het standaarddoel van een sessie; per sessie aan te passen.",
             "target_kwh": "Zonder accusensor: de standaard kWh per sessie.",
             "soc_entity": "Optioneel: de laadstand van de auto, uit zijn eigen integratie.",
-            "target_soc": "Met een accusensor: het standaard % per sessie."
+            "target_soc": "Met een accusensor: het standaard % per sessie.",
+            "connected_states": "Alle andere standen tellen als geen auto."
+          }
+        },
+        "connected_states": {
+          "title": "Welke standen betekenen: auto aangesloten?",
+          "description": "De sensor staat nu op: {now}. Kies elke stand die betekent dat er een auto aangesloten is (laden, gepauzeerd, wachten, …); je kunt ook zelf een stand typen.",
+          "data": {
+            "connected_states": "Standen voor auto aangesloten"
+          },
+          "data_description": {
+            "connected_states": "Alle andere standen tellen als geen auto."
           }
         }
       },
@@ -335,7 +351,8 @@
         "charger_entities_required": "Kies de schakelaar en wat zegt dat er een auto aangesloten is.",
         "phases_1_or_3": "Kies 1 of 3 fasen.",
         "current_range": "Minimale en maximale stroom: 6–63 A, het minimum niet boven het maximum.",
-        "battery_required": "Vul bij een accusensor ook de grootte van de accu in."
+        "battery_required": "Vul bij een accusensor ook de grootte van de accu in.",
+        "connected_states_required": "Kies minstens één stand die betekent dat er een auto aangesloten is."
       },
       "abort": {
         "single_charger": "Deze versie stuurt één laadpaal; die is al ingesteld.",

@@ -21,6 +21,7 @@ from .const import (
     CONF_CHARGE_SWITCH,
     CONF_CONFIRM_MIN,
     CONF_CONNECTED,
+    CONF_CONNECTED_STATES,
     CONF_CURRENT,
     CONF_DEVICE,
     CONF_DONE_BY,
@@ -385,11 +386,45 @@ def _charger_entity_fields(hass: HomeAssistant, adapter: str, values: dict[str, 
     return {
         _req(CONF_CHARGE_SWITCH, values): _entity(["switch"]),
         _opt(CONF_CURRENT, values): _entity(["number", "input_number"]),
-        _req(CONF_CONNECTED, values): _entity(["binary_sensor"]),
+        _req(CONF_CONNECTED, values): _entity(["binary_sensor", "sensor"]),
         _opt(CONF_POWER, values): _entity(["sensor"], "power"),
         _opt(CONF_SESSION_ENERGY, values): _entity(["sensor"], "energy"),
         _opt(CONF_ENERGY, values): _entity(["sensor"], "energy"),
     }
+
+
+def _state_options(hass: HomeAssistant, entity_id: str | None, chosen: list[str]) -> list[str]:
+    """The states a status sensor can have: its enum options, else what it shows now (plus what was chosen)."""
+    state = hass.states.get(entity_id) if entity_id else None
+    options: list[str] = []
+    if state is not None:
+        listed = state.attributes.get("options")
+        if isinstance(listed, list):
+            options = [str(o) for o in listed]
+        elif state.state not in ("unavailable", "unknown"):
+            options = [state.state]
+    return list(dict.fromkeys([*options, *chosen]))
+
+
+def _connected_states_selector(hass: HomeAssistant, values: dict[str, Any]) -> selector.SelectSelector:
+    chosen = [str(v) for v in values.get(CONF_CONNECTED_STATES) or []]
+    return selector.SelectSelector(
+        selector.SelectSelectorConfig(
+            options=_state_options(hass, values.get(CONF_CONNECTED), chosen),
+            multiple=True,
+            custom_value=True,
+            mode=selector.SelectSelectorMode.DROPDOWN,
+        )
+    )
+
+
+def _connected_states_field(hass: HomeAssistant, values: dict[str, Any]) -> dict[Any, Any]:
+    chosen = [str(v) for v in values.get(CONF_CONNECTED_STATES) or []]
+    return {vol.Required(CONF_CONNECTED_STATES, default=chosen): _connected_states_selector(hass, values)}
+
+
+def _uses_states(adapter: str, values: dict[str, Any]) -> bool:
+    return adapter != PEBLAR and str(values.get(CONF_CONNECTED, "")).startswith("sensor.")
 
 
 def _amps() -> selector.NumberSelector:
@@ -420,7 +455,9 @@ def _charger_settings_fields(values: dict[str, Any]) -> dict[Any, Any]:
 
 
 def _clean_charger(base: dict[str, Any], user_input: dict[str, Any]) -> dict[str, Any]:
-    data = {**base, **{k: v for k, v in user_input.items() if v not in (None, "")}}
+    data = {**base, **{k: v for k, v in user_input.items() if v not in (None, "", [])}}
+    if not _uses_states(str(data.get(CONF_ADAPTER)), data):
+        data.pop(CONF_CONNECTED_STATES, None)
     for key in (CONF_PHASES, CONF_MIN_A, CONF_MAX_A, CONF_TARGET_SOC):
         if key in data:
             data[key] = int(data[key])
@@ -467,11 +504,31 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
         values = {**_suggest_peblar(self.hass, self._base.get(CONF_DEVICE)), **self._base}
         if user_input is not None:
             self._base = _clean_charger(self._base, user_input)
+            if _uses_states(adapter, self._base):
+                return await self.async_step_connected_states()
+            self._base.pop(CONF_CONNECTED_STATES, None)
             return await self.async_step_settings()
         return self.async_show_form(
             step_id="entities",
             data_schema=vol.Schema(_charger_entity_fields(self.hass, adapter, values)),
             description_placeholders={"adapter": adapter},
+        )
+
+    async def async_step_connected_states(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """*Car connected* is a status sensor: which of its states mean a car is plugged in."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            states = [str(v).strip() for v in user_input.get(CONF_CONNECTED_STATES) or [] if str(v).strip()]
+            if states:
+                self._base[CONF_CONNECTED_STATES] = states
+                return await self.async_step_settings()
+            errors = {"base": "connected_states_required"}
+        state = self.hass.states.get(str(self._base.get(CONF_CONNECTED)))
+        return self.async_show_form(
+            step_id="connected_states",
+            data_schema=vol.Schema(_connected_states_field(self.hass, self._base)),
+            errors=errors,
+            description_placeholders={"now": state.state if state is not None else "-"},
         )
 
     async def async_step_settings(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
@@ -504,5 +561,13 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
                 errors = {"base": str(err.args[0])}
             else:
                 return self.async_update_and_abort(entry, subentry, data=data)
-        fields = {**_charger_entity_fields(self.hass, base[CONF_ADAPTER], values), **_charger_settings_fields(values)}
+        fields = _charger_entity_fields(self.hass, base[CONF_ADAPTER], values)
+        if base[CONF_ADAPTER] != PEBLAR:
+            fields = {
+                **fields,
+                vol.Optional(CONF_CONNECTED_STATES, default=list(values.get(CONF_CONNECTED_STATES) or [])): _connected_states_field(
+                    self.hass, values
+                )[next(iter(_connected_states_field(self.hass, values)))],
+            }
+        fields = {**fields, **_charger_settings_fields(values)}
         return self.async_show_form(step_id="reconfigure", data_schema=vol.Schema(fields), errors=errors)

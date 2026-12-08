@@ -52,7 +52,9 @@ The same works for any other brand without its own adapter.
 Each appliance gets a sensor *State* (idle, planned, waiting, starting, running, done, failed, shadow) with the reason and times, and Control fires the event `zephyr_control_appliance` (`appliance`, `appliance_id`, `state`, `reason`, `by`) for your own automations.
 
 ## EV charger
-*Add EV charger* (one in this version): **Peblar** (local; Control suggests its entities) or **another integration** (a switch, optionally a current number in A, a binary sensor *car connected*, power and session energy).
+*Add EV charger* (one in this version): **Peblar** (local; Control suggests its entities) or **another integration** (a switch, optionally a current number in A, *car connected*, power and session energy).
+
+**Other integrations** (Wallbox, Easee, Zaptec, Alfen, go-e, OCPP, …): *car connected* can be a binary sensor that is on while a car is plugged in, or any **status sensor**: the next step lists its states and you pick the ones that mean connected (charging, paused, waiting, …); all others count as no car. A charger whose integration works through the **cloud** (Wallbox, for example, updates every 90 s) gets a warning in *Repairs*: Control cannot follow the grid within seconds then.
 
 | Setting | |
 |---|---|

@@ -20,6 +20,7 @@ from .const import (
     CONF_BATTERY_KWH,
     CONF_CHARGE_SWITCH,
     CONF_CONNECTED,
+    CONF_CONNECTED_STATES,
     CONF_CURRENT,
     CONF_DEVICE,
     CONF_EFFICIENCY,
@@ -56,6 +57,8 @@ class Charger:
     charge_switch: str
     connected_entity: str
     current_entity: str | None = None
+    connected_states: tuple[str, ...] = ()
+    """With a sensor as *car connected*: its states that mean connected (lower case)."""
     power_entity: str | None = None
     session_energy_entity: str | None = None
     energy_entity: str | None = None
@@ -102,6 +105,7 @@ class Charger:
             charge_switch=data[CONF_CHARGE_SWITCH],
             connected_entity=data[CONF_CONNECTED],
             current_entity=data.get(CONF_CURRENT) or None,
+            connected_states=tuple(str(v).strip().lower() for v in data.get(CONF_CONNECTED_STATES) or () if str(v).strip()),
             power_entity=data.get(CONF_POWER) or None,
             session_energy_entity=data.get(CONF_SESSION_ENERGY) or None,
             energy_entity=data.get(CONF_ENERGY) or None,
@@ -126,6 +130,8 @@ class Charger:
             "min_a": self.min_a,
             "max_a": self.max_a,
             "has_current": self.current_entity is not None,
+            "connected_by": "states" if self.connected_states else "on_off",
+            "connected_states": len(self.connected_states),
             "has_power": self.power_entity is not None,
             "has_session_energy": self.session_energy_entity is not None,
             "has_energy": self.energy_entity is not None,
@@ -148,6 +154,9 @@ def validate_charger(data: dict[str, Any]) -> None:
         raise ApplianceConfigError("device_required")
     if not data.get(CONF_CHARGE_SWITCH) or not data.get(CONF_CONNECTED):
         raise ApplianceConfigError("charger_entities_required")
+    connected = str(data.get(CONF_CONNECTED))
+    if adapter != PEBLAR and connected.startswith("sensor.") and not data.get(CONF_CONNECTED_STATES):
+        raise ApplianceConfigError("connected_states_required")
     if int(data.get(CONF_PHASES, DEFAULT_PHASES)) not in (1, 3):
         raise ApplianceConfigError("phases_1_or_3")
     min_a, max_a = int(data.get(CONF_MIN_A, DEFAULT_MIN_A)), int(data.get(CONF_MAX_A, DEFAULT_MAX_A))

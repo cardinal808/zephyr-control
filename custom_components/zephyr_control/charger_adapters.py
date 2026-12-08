@@ -4,8 +4,10 @@
   *Charge limit* (6 A … max, steps of 1 A), sensor *State* (charging, suspended, no_ev_connected,
   error, fault, invalid), *Power*, *Session energy*, select *Smart charging*: Control only steers
   while it is *Default* (otherwise the charger follows its own solar logic: one captain).
-- **Generic**: the user's switch, an optional current number (A), a binary_sensor that is on while
-  a car is plugged in, and optionally power and session energy. For any integration, HACS included.
+- **Generic**: the user's switch, an optional current number (A), *car connected* — a binary_sensor
+  that is on while a car is plugged in, or any sensor with the states the user picked as "connected"
+  (Wallbox, Easee, Zaptec, go-e, OCPP: no guessing per brand) — and optionally power and session
+  energy. For any integration, HACS included.
 """
 
 from __future__ import annotations
@@ -58,6 +60,8 @@ class ChargerAdapter:
         state = self._state(self.charger.connected_entity)
         if state in _GONE:
             return None
+        if self.charger.connected_states:
+            return str(state).lower() in self.charger.connected_states
         return state == STATE_ON
 
     def fault(self) -> bool:

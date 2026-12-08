@@ -19,6 +19,9 @@ reports. Without that room (ZEPHYR gone, older, unavailable) Control charges at 
 someone else changed the switch or the current Control set, Control writes nothing until the user
 picks a mode again. Found EVCC: the first mode is *off*.
 
+**A charger in the cloud** (its integration polls a cloud service): a warning in *Repairs*, because
+the grid cannot be followed within seconds then.
+
 **A car that does not resume** after a pause (some cars sleep): after 5 minutes with the charger
 on but no power, a notification, and the plan is asked again without pauses.
 """
@@ -35,9 +38,12 @@ from homeassistant.components import persistent_notification
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
 from homeassistant.helpers.translation import async_get_translations
+from homeassistant.loader import IntegrationNotFound, async_get_integration
 from homeassistant.util import dt as dt_util
 
 from .charger_adapters import ChargerAdapter, charger_adapter_for
@@ -183,6 +189,8 @@ class ChargerRunner:
         """The load's id in ZEPHYR: ours, or the user's own consumer with the same counter (register_load)."""
         self.registered = False
         self._reported: tuple[str, str] | None = None
+        self.cloud = False
+        """The charger's integration works through a cloud service: the grid is followed slowly."""
         self._shown: dict[str, Any] | None = None
 
     # --- lifecycle -------------------------------------------------------------------------
@@ -197,6 +205,7 @@ class ChargerRunner:
         ]
         self._on_link()
         self.hass.async_create_task(self._loop(), f"{DOMAIN}: charger")
+        self.hass.async_create_task(self._check_cloud(), f"{DOMAIN}: charger cloud check")
 
         def stop() -> None:
             for unsub in unsubs:
@@ -209,6 +218,33 @@ class ChargerRunner:
         if not self.registered and self.charger.energy_entity and self.link.has("register_load"):
             self.registered = True
             self.hass.async_create_task(self._register(), f"{DOMAIN}: register the charger")
+
+    async def _check_cloud(self) -> None:
+        """Warn in Repairs when the charger's integration polls or pushes through a cloud service."""
+        entry = er.async_get(self.hass).async_get(self.charger.charge_switch)
+        cloud = False
+        if entry is not None:
+            try:
+                integration = await async_get_integration(self.hass, entry.platform)
+            except IntegrationNotFound:
+                integration = None
+            cloud = bool(integration and (integration.iot_class or "").startswith("cloud"))
+        self.cloud = cloud
+        issue_id = f"charger_cloud_{self.charger.id}"
+        if cloud:
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                issue_id,
+                is_fixable=False,
+                is_persistent=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key="charger_cloud",
+                translation_placeholders={"name": self.charger.name},
+            )
+        else:
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+        self._update()
 
     async def _register(self) -> None:
         """Make the charger a large consumer of ZEPHYR (once per start; the same again changes nothing)."""
@@ -417,6 +453,7 @@ class ChargerRunner:
         c = self.charger
         data: dict[str, Any] = {
             "load": self.load,
+            "cloud": self.cloud,
             "energy_kwh": round(remaining, 3),
             "deadline": session.ready_by.isoformat(),
             "max_w": c.max_w,
@@ -625,6 +662,7 @@ class ChargerRunner:
             "state": self.state,
             "mode": self.mode,
             "load": self.load,
+            "cloud": self.cloud,
             "reason": self.blocked or self.reason,
             "target_w": self.target_w,
             "power_w": self.adapter.power_w(),
