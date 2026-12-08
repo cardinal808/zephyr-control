@@ -1,4 +1,4 @@
-// ZEPHYR Control panel (SPEC-zephyr-control C8), after the approved mock (Design canvas
+// Zephyr Control panel (SPEC-zephyr-control C8), after the approved mock (Design canvas
 // "Mock ZEPHYR Control paneel (C8)"). Everything comes from Control's websocket API
 // (zephyr_control/subscribe and the actions; OPDRACHT-control-api-panel). Costs, the chosen start,
 // the profile and ZEPHYR's proposal show as soon as ZEPHYR delivers them; until then the card

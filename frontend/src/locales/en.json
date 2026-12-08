@@ -1,16 +1,16 @@
 {
-  "title": "ZEPHYR Control",
+  "title": "Zephyr Control",
   "tabs": { "appliances": "Appliances", "charger": "Charger", "later": "(later)" },
   "link": {
     "ok": "Connected to ZEPHYR",
     "missing": "ZEPHYR is not installed or not loaded.",
     "too_old": "ZEPHYR is too old for this version of Control. Update ZEPHYR.",
-    "unsupported": "This version of Control does not know ZEPHYR's version. Update ZEPHYR Control.",
+    "unsupported": "This version of Control does not know ZEPHYR's version. Update Zephyr Control.",
     "error": "No connection with ZEPHYR."
   },
   "loading": "Loading…",
-  "reloading": "ZEPHYR Control is reloading…",
-  "not_loaded": "ZEPHYR Control is not loaded. Check Settings → Devices & services.",
+  "reloading": "Zephyr Control is reloading…",
+  "not_loaded": "Zephyr Control is not loaded. Check Settings → Devices & services.",
   "add": "Add an appliance: Settings → Devices & services → ZEPHYR Control",
   "empty": "No appliances yet.",
   "state": {
