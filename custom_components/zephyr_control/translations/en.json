@@ -239,6 +239,15 @@
     },
     "plan_failed": {
       "message": "ZEPHYR could not plan this appliance: {error}"
+    },
+    "not_loaded": {
+      "message": "ZEPHYR Control is not loaded."
+    },
+    "unknown_appliance": {
+      "message": "This appliance is not set up in ZEPHYR Control."
+    },
+    "preview_unsupported": {
+      "message": "This ZEPHYR cannot show a proposal yet; plan without a preview."
     }
   }
 }

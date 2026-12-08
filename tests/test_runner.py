@@ -258,7 +258,9 @@ async def test_buttons_plan_start_now_and_cancel(hass: HomeAssistant) -> None:
 
     await hass.services.async_call("button", "press", {"entity_id": _entity(hass, runner, "plan")}, blocking=True)
     assert zephyr.planned[0]["appliance"] == "Wasmachine" and "T17:00:00" in zephyr.planned[0]["done_before"]
-    assert runner.state == "planned" and runner.planned_start is not None and runner.planned_start.hour == 13
+    # Contract v1 gives the window, not the chosen start: no planned start yet, the window is kept.
+    assert runner.state == "planned" and runner.planned_start is None
+    assert runner.window_start is not None and runner.window_start.hour == 13
 
     await hass.services.async_call("button", "press", {"entity_id": _entity(hass, runner, "cancel")}, blocking=True)
     assert zephyr.cleared == ["Wasmachine"] and runner.state == "idle"

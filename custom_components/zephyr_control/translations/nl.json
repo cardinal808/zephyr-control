@@ -239,6 +239,15 @@
     },
     "plan_failed": {
       "message": "ZEPHYR kon dit apparaat niet plannen: {error}"
+    },
+    "not_loaded": {
+      "message": "ZEPHYR Control is niet geladen."
+    },
+    "unknown_appliance": {
+      "message": "Dit apparaat staat niet in ZEPHYR Control."
+    },
+    "preview_unsupported": {
+      "message": "Deze ZEPHYR kan nog geen voorstel tonen; plan zonder voorbeeld."
     }
   }
 }

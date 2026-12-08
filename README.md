@@ -41,5 +41,17 @@ For a brand, Control suggests the entities of the appliance's device; check them
 
 Each appliance gets a sensor *State* (idle, planned, waiting, starting, running, done, failed, shadow) with the reason and times, and Control fires the event `zephyr_control_appliance` (`appliance`, `appliance_id`, `state`, `reason`, `by`) for your own automations.
 
+## Panel API (websocket)
+For ZEPHYR Control's own panel; your own cards can use it too.
+
+| Command | |
+|---|---|
+| `zephyr_control/subscribe` | everything the panel shows, at once and again after every change: `link`, `now`, `horizon_end` (24 h), and per appliance `id`, `name`, `kind`, `mode`, `state`, `reason`, `by`, `done_by`, `planned_start`, `planned_finish`, `window_start`, `window_end`, `start_deadline`, `started_at`, `last_finished`, `cost_eur`, `cost_now_eur`, `solar_share`, `profile` |
+| `zephyr_control/plan_preview` | ZEPHYR's proposal without fixing it (`appliance_id`, `earliest`, `done_by`, `runs`) → `start`, `finish`, `cost_eur`, `cost_now_eur`, `solar_share`, `reachable` |
+| `zephyr_control/plan` | plan (`appliance_id`, `earliest`, `done_by` as `HH:MM`, `runs`) |
+| `zephyr_control/start_now`, `zephyr_control/cancel` | `appliance_id` |
+
+The chosen start, the costs, the profile and the preview come from ZEPHYR (features `appliance_plan` and `appliance_preview`); a ZEPHYR without them gives `null` and the error `preview_unsupported`. Errors carry a `translation_key`.
+
 ## How it talks to ZEPHYR
 Only through ZEPHYR's contract: actions, events and entities, with a version number. Both can be updated on their own; when they do not fit, ZEPHYR Control says which one to update.
