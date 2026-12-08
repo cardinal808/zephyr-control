@@ -9,20 +9,40 @@
     "error": "Geen verbinding met ZEPHYR."
   },
   "loading": "Laden…",
+  "reloading": "ZEPHYR Control wordt opnieuw geladen…",
+  "not_loaded": "ZEPHYR Control is niet geladen. Kijk bij Instellingen → Apparaten en diensten.",
   "add": "Apparaat toevoegen: Instellingen → Apparaten en diensten → ZEPHYR Control",
   "empty": "Nog geen apparaten.",
+  "state": {
+    "idle": "Niets gepland",
+    "planned": "Gepland",
+    "waiting": "Wacht tot hij klaar is",
+    "starting": "Start",
+    "running": "Draait",
+    "done": "Klaar",
+    "failed": "Mislukt",
+    "shadow": "Zou nu starten (schaduw)"
+  },
+  "sub": {
+    "done_by": "Klaar om {time}",
+    "last_finished": "Laatst klaar {time}"
+  },
   "label": {
     "start": "Start",
     "planned_start": "Geplande start",
     "finish": "Klaar",
-    "started": "Gestart"
+    "started": "Gestart",
+    "window": "Mag draaien",
+    "window_value": "{from} – {to}",
+    "cost": "Kosten",
+    "cost_now": "Nu starten zou kosten",
+    "now": "nu"
   },
   "button": {
-    "plan": "Plannen",
-    "replan": "Opnieuw plannen",
+    "plan": "Plannen…",
+    "change": "Plan wijzigen",
     "start_now": "Nu starten",
-    "cancel": "Annuleren",
-    "failed": "Lukte niet: {error}"
+    "cancel": "Annuleren"
   },
   "shadow": "Schaduw: toont alleen, start niets.",
   "left": "Nog {minutes} min, daarna wordt de start overgeslagen.",
@@ -31,10 +51,29 @@
     "door_open": "De deur staat open. Doe hem dicht; Control start hem dan meteen.",
     "unavailable": "Het apparaat is niet bereikbaar.",
     "start_unavailable": "Het apparaat kan nu niet op afstand gestart worden.",
-    "start_refused": "Het apparaat weigerde de start; Control probeert het opnieuw.",
+    "start_refused": "Het apparaat weigerde de start.",
     "unconfirmed": "Gestart, maar Control zag nog geen vermogen of status.",
     "not_ready": "Het apparaat was niet op tijd klaar om te starten.",
     "too_late": "De start kwam te laat.",
     "not_running": "Het apparaat draaide niet na de start."
-  }
+  },
+  "dialog": {
+    "title": "{name} plannen",
+    "earliest": "Niet eerder dan",
+    "earliest_now": "nu",
+    "done_by": "Klaar om",
+    "runs": "Hoeveel keer",
+    "run_n": "{n} keer",
+    "learned": "geleerd: {what}",
+    "minutes": "{n} min",
+    "kwh": "{n} kWh",
+    "proposal": "Voorstel van ZEPHYR",
+    "asking": "ZEPHYR rekent…",
+    "solar": "{pct}% op zon",
+    "cheaper": "{amount} goedkoper dan nu starten",
+    "unreachable": "Niet haalbaar vóór {time}. ZEPHYR plant zo vroeg mogelijk.",
+    "cancel": "Annuleren",
+    "plan": "Plannen"
+  },
+  "failed": "Lukte niet: {error}"
 }
