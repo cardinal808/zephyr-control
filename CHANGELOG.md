@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.1.19 — Other EV chargers: car connected from a status sensor
+INVENTARIS-integraties-witgoed-laadpalen §5.
+- For a charger through another integration (Wallbox, Easee, Zaptec, Alfen, go-e, OCPP, …), *car connected* can now also be a status sensor: you pick which of its states mean a car is plugged in.
+- A charger whose integration works through a cloud service gets a warning in *Repairs*: the grid cannot be followed within seconds then. The panel API shows it as `cloud`.
+
 ### 0.1.18 — Haier, Candy, Hoover: through the generic adapter
 - The README explains how to drive hOn appliances (and other brands without their own adapter) with *Other integration*: a start button, switch or script, optional ready and door, and a power sensor. There is no separate hOn adapter, because the community hOn integrations differ and change.
 
