@@ -44,7 +44,8 @@ def _quarter(now: Any) -> Any:
 class Zephyr:
     """ZEPHYR with a plan of four quarters at € 0,30, € 0,20, € 0,25, € 0,40 and solar in the second."""
 
-    def __init__(self, hass: HomeAssistant, features: list[str]) -> None:
+    def __init__(self, hass: HomeAssistant, features: list[str], flat: float | None = None) -> None:
+        """``flat``: one price for every quarter (for the cost tests: no quarter boundary to worry about)."""
         self.calculated = "2026-12-08T12:00:00+00:00"
 
         async def get_api(call: ServiceCall) -> ServiceResponse:
@@ -52,9 +53,12 @@ class Zephyr:
 
         async def get_plan(call: ServiceCall) -> ServiceResponse:
             first = _quarter(dt_util.utcnow())
+            prices = ((0.30, 0.0), (0.20, 0.5), (0.25, 0.1), (0.40, 0.0))
+            if flat is not None:
+                prices = tuple((flat, 0.0) for _ in range(8))
             timeline = [
                 {"start": (first + timedelta(minutes=15 * i)).isoformat(), "buy": price, "solar": solar, "indicative": i == 3}
-                for i, (price, solar) in enumerate(((0.30, 0.0), (0.20, 0.5), (0.25, 0.1), (0.40, 0.0)))
+                for i, (price, solar) in enumerate(prices)
             ]
             return {"state": "ok", "calculated_at": self.calculated, "blocks": [], "timeline": timeline}
 
@@ -120,8 +124,7 @@ async def test_no_plan_no_timeline(hass: HomeAssistant, hass_ws_client: WebSocke
 async def test_a_run_in_the_log_with_its_cost_and_saving(
     hass: HomeAssistant, hass_ws_client: WebSocketGenerator, hass_storage: dict[str, Any], freezer: FrozenDateTimeFactory
 ) -> None:
-    freezer.move_to(_quarter(dt_util.utcnow()) + timedelta(minutes=1))
-    Zephyr(hass, ["get_plan", "plan_appliance", "clear_appliance", "appliance_start_event", "appliance_plan"])
+    Zephyr(hass, ["get_plan", "plan_appliance", "clear_appliance", "appliance_start_event", "appliance_plan"], flat=0.30)
     hass.states.async_set("switch.test_plug", "off")
     hass.states.async_set("sensor.test_plug_power", "0", {"unit_of_measurement": "W"})
     entry = await _setup(hass, [_washer()])
@@ -134,7 +137,7 @@ async def test_a_run_in_the_log_with_its_cost_and_saving(
     await hass.async_block_till_done()
     hass.states.async_set("sensor.test_plug_power", "2000", {"unit_of_measurement": "W"})
     await _later(hass, freezer, timedelta(seconds=15))  # confirmed: running
-    for _ in range(6):  # six minutes at 2 kW in the first quarter (€ 0,30)
+    for _ in range(6):  # six minutes at 2 kW (€ 0,30)
         await _later(hass, freezer, timedelta(seconds=60))
     hass.states.async_set("sensor.test_plug_power", "1", {"unit_of_measurement": "W"})
     for _ in range(12):
@@ -172,8 +175,7 @@ async def test_start_now_and_failures_in_the_log(
 async def test_charger_soc_and_charged_in_the_log(
     hass: HomeAssistant, hass_ws_client: WebSocketGenerator, freezer: FrozenDateTimeFactory
 ) -> None:
-    freezer.move_to(_quarter(dt_util.utcnow()) + timedelta(minutes=1))
-    Zephyr(hass, ["get_plan", "plan_appliance", "clear_appliance", "appliance_start_event"])
+    Zephyr(hass, ["get_plan", "plan_appliance", "clear_appliance", "appliance_start_event"], flat=0.30)
     hass.states.async_set("binary_sensor.test_car", "off")
     hass.states.async_set("switch.test_charge", "off")
     hass.states.async_set("sensor.test_charger_power", "0", {"unit_of_measurement": "W"})
