@@ -7,7 +7,11 @@ the user can change for this session. Per mode:
   before *ready by*; ZEPHYR places it in the cheapest quarters, within the grid room and together
   with the batteries (which do not feed the car, D7). Control charges in its blocks, at their power.
   It asks again every 15 minutes with what is still needed, and follows ``zephyr_plan_changed``.
-- **solar**: the same, with ``source: solar_only`` (following the live surplus is C5).
+- **solar** (C5): ZEPHYR is told the need with ``source: solar_only`` (so it plans the batteries
+  around it), and Control follows the live ``sensor.zephyr_solar_surplus``: the power the car draws
+  now plus the surplus, in whole amperes, at least the minimum. It starts once there is enough for a
+  minute and stops after two minutes below the minimum (clouds should not switch it on and off).
+  Without that sensor (an older ZEPHYR) it charges in ZEPHYR's solar blocks.
 - **now**: charge at full power until the car stops, ignoring the plan.
 - **off**: do not charge.
 
@@ -77,6 +81,13 @@ OFF_BEFORE_ON: Final = timedelta(seconds=60)
 FOREIGN_AFTER: Final = timedelta(seconds=15)
 """A change of the switch or current this long after Control's own write is someone else's."""
 HEADROOM: Final = "sensor.zephyr_grid_headroom"
+SURPLUS: Final = "sensor.zephyr_solar_surplus"
+SOLAR_START_AFTER: Final = timedelta(minutes=1)
+"""Enough surplus for the minimum current this long: start."""
+SOLAR_STOP_AFTER: Final = timedelta(minutes=2)
+"""Below the minimum this long: stop."""
+SOLAR_MARGIN_W: Final = 200
+"""Start only with this much more than the minimum, so a small dip does not stop it at once."""
 PLAN_CHANGED: Final = "zephyr_plan_changed"
 
 OTHER_CAPTAIN: Final = "other_captain"
@@ -84,6 +95,7 @@ EVCC_FOUND: Final = "evcc_found"
 NO_HEADROOM: Final = "no_headroom"
 GRID_LIMIT: Final = "grid_limit"
 NOT_REACHABLE: Final = "not_reachable"
+NO_SURPLUS: Final = "no_surplus"
 
 
 def _parse(value: Any) -> datetime | None:
@@ -190,6 +202,10 @@ class ChargerRunner:
         self.registered = False
         self._reported: tuple[str, str] | None = None
         self.cloud = False
+        self.surplus_w: float | None = None
+        self._solar_on = False
+        self._solar_since: datetime | None = None
+        self._solar_reason: str | None = None
         """The charger's integration works through a cloud service: the grid is followed slowly."""
         self._shown: dict[str, Any] | None = None
 
@@ -369,6 +385,8 @@ class ChargerRunner:
                 await self._plan(remaining)
         wanted = self._wanted_w(now, remaining)
         allowed = self._allowed_w(wanted)
+        if self._solar_reason is not None and self.reason is None:
+            self.reason = self._solar_reason
         await self._apply(allowed, now)
         if self.mode in (CHARGE_PLAN, CHARGE_SOLAR) and remaining <= 0.05:
             if session.finished_at is None:
@@ -454,6 +472,7 @@ class ChargerRunner:
         data: dict[str, Any] = {
             "load": self.load,
             "cloud": self.cloud,
+            "solar_surplus_w": self.surplus_w if self.mode == CHARGE_SOLAR else None,
             "energy_kwh": round(remaining, 3),
             "deadline": session.ready_by.isoformat(),
             "max_w": c.max_w,
@@ -502,17 +521,53 @@ class ChargerRunner:
 
     def _wanted_w(self, now: datetime, remaining: float) -> int:
         c = self.charger
+        self._solar_reason = None
         if self.mode == CHARGE_OFF:
             return 0
         if self.mode == CHARGE_NOW:
             return c.max_w
         if remaining <= 0.05 or self.session is None:
             return 0
+        if self.mode == CHARGE_SOLAR:
+            live = self._solar_w(now)
+            if live is not None:
+                return live
         for block in self.session.blocks:
             start, end = _parse(block.get("start")), _parse(block.get("end"))
             if start is not None and end is not None and start <= now < end:
                 return int(block.get("power_w") or c.max_w)
         return 0
+
+    def _solar_w(self, now: datetime) -> int | None:
+        """Follow the live surplus: what the car draws plus what is left over; None without the sensor."""
+        c = self.charger
+        surplus = self._sensor(SURPLUS) if self.link.has("grid_headroom") else None
+        self.surplus_w = surplus
+        if surplus is None:
+            self._solar_on, self._solar_since = False, None
+            return None
+        available = (self.adapter.power_w() or 0.0) + surplus
+        enough = available >= c.min_w + (0 if self._solar_on else SOLAR_MARGIN_W)
+        if enough == self._solar_on:
+            self._solar_since = None  # nothing to change
+        elif self._solar_since is None:
+            self._solar_since = now
+        elif now - self._solar_since >= (SOLAR_STOP_AFTER if self._solar_on else SOLAR_START_AFTER):
+            self._solar_on, self._solar_since = enough, None
+        if not self._solar_on:
+            self._solar_reason = NO_SURPLUS
+            return 0
+        # On: never below the minimum while it lasts (the stop waits two minutes).
+        return int(max(c.min_w, min(c.max_w, available)))
+
+    def _sensor(self, entity_id: str) -> float | None:
+        state = self.hass.states.get(entity_id)
+        if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            return None
+        try:
+            return float(state.state)
+        except ValueError:
+            return None
 
     def _allowed_w(self, wanted: int) -> int:
         """The grid first: what the car draws now plus ZEPHYR's room; without the room, the minimum."""
@@ -663,6 +718,7 @@ class ChargerRunner:
             "mode": self.mode,
             "load": self.load,
             "cloud": self.cloud,
+            "solar_surplus_w": self.surplus_w if self.mode == CHARGE_SOLAR else None,
             "reason": self.blocked or self.reason,
             "target_w": self.target_w,
             "power_w": self.adapter.power_w(),

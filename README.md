@@ -64,7 +64,7 @@ Each appliance gets a sensor *State* (idle, planned, waiting, starting, running,
 | Charging efficiency | grid kWh = kWh in the car / efficiency (default 90 %) |
 | Energy counter (total) | optional: with it Control registers the charger in ZEPHYR as a large consumer |
 
-**Charging** (select): *By plan* — ZEPHYR places the kWh still needed before *ready by* in the cheapest quarters, together with the batteries (which do not feed the car), and Control charges in those blocks at their power; it asks again every 15 minutes with what is still needed. *Solar only* — the same with solar left over only. *Charge now* — full power, plan ignored. *Don't charge*.
+**Charging** (select): *By plan* — ZEPHYR places the kWh still needed before *ready by* in the cheapest quarters, together with the batteries (which do not feed the car), and Control charges in those blocks at their power; it asks again every 15 minutes with what is still needed. *Solar only* — follows the live solar surplus (`sensor.zephyr_solar_surplus`): the power the car draws plus what is left over, in whole amperes, at least the minimum current; it starts after a minute with enough surplus and stops after two minutes below the minimum, so a cloud does not switch it on and off. ZEPHYR is told the need as *solar only*, so it plans the batteries around it. (An older ZEPHYR without that sensor: charging in ZEPHYR's solar blocks.) *Charge now* — full power, plan ignored. *Don't charge*.
 
 **The grid comes first:** the power is capped at what the car draws plus ZEPHYR's `sensor.zephyr_grid_headroom`, every 10 s and at once when the room drops below zero. Without that room (an older ZEPHYR, or it is unavailable) Control charges at the minimum only.
 
