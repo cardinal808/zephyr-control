@@ -1,6 +1,6 @@
 """Control's own panel in the sidebar (SPEC-zephyr-control C8).
 
-The built panel (one ES module, from ``frontend/`` in the repository) is served under
+The built panel (one ES module, from ``frontend/`` in the repository) and the sidebar icon are served under
 ``/zephyr_control_static``. The version is part of the module URL, so a browser loads the new
 panel after an update. Same pattern as ZEPHYR's panel (its ``panel.py``).
 """
@@ -18,8 +18,10 @@ from .const import DOMAIN
 PANEL_URL: Final = "zephyr-control"
 STATIC_URL: Final = "/zephyr_control_static"
 WEBCOMPONENT: Final = "zephyr-control-panel"
-SIDEBAR_TITLE: Final = "ZEPHYR Control"
-SIDEBAR_ICON: Final = "mdi:washing-machine"
+SIDEBAR_TITLE: Final = "Zephyr Control"
+SIDEBAR_ICON: Final = "zephyr_control:logo"
+ICONS_JS: Final = "zephyr-control-icons.js"
+"""Registers the own sidebar icon ``zephyr_control:logo`` (HA custom icon set); loads on every page."""
 FRONTEND_DIR: Final = Path(__file__).parent / "frontend"
 _DATA: Final = f"{DOMAIN}_panel"
 
@@ -39,6 +41,9 @@ async def async_register_panel(hass: HomeAssistant) -> bool:
         from homeassistant.components.http import StaticPathConfig
 
         await hass.http.async_register_static_paths([StaticPathConfig(STATIC_URL, str(FRONTEND_DIR), cache_headers=False)])
+        from homeassistant.components.frontend import add_extra_js_url
+
+        add_extra_js_url(hass, f"{STATIC_URL}/{ICONS_JS}?v={version}")
         data["static"] = True
     if not data["registered"]:
         from homeassistant.components import panel_custom

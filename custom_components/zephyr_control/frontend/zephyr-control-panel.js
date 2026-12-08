@@ -680,7 +680,7 @@ function q(e, t) {
 // src/i18n.ts
 var Le = {
 	nl: {
-		title: "ZEPHYR Control",
+		title: "Zephyr Control",
 		tabs: {
 			appliances: "Apparaten",
 			charger: "Laadpaal",
@@ -690,12 +690,12 @@ var Le = {
 			ok: "Verbonden met ZEPHYR",
 			missing: "ZEPHYR is niet geïnstalleerd of niet geladen.",
 			too_old: "ZEPHYR is te oud voor deze versie van Control. Werk ZEPHYR bij.",
-			unsupported: "Deze versie van Control kent de versie van ZEPHYR niet. Werk ZEPHYR Control bij.",
+			unsupported: "Deze versie van Control kent de versie van ZEPHYR niet. Werk Zephyr Control bij.",
 			error: "Geen verbinding met ZEPHYR."
 		},
 		loading: "Laden…",
-		reloading: "ZEPHYR Control wordt opnieuw geladen…",
-		not_loaded: "ZEPHYR Control is niet geladen. Kijk bij Instellingen → Apparaten en diensten.",
+		reloading: "Zephyr Control wordt opnieuw geladen…",
+		not_loaded: "Zephyr Control is niet geladen. Kijk bij Instellingen → Apparaten en diensten.",
 		add: "Apparaat toevoegen: Instellingen → Apparaten en diensten → ZEPHYR Control",
 		empty: "Nog geen apparaten.",
 		state: {
@@ -763,7 +763,7 @@ var Le = {
 		failed: "Lukte niet: {error}"
 	},
 	en: {
-		title: "ZEPHYR Control",
+		title: "Zephyr Control",
 		tabs: {
 			appliances: "Appliances",
 			charger: "Charger",
@@ -773,12 +773,12 @@ var Le = {
 			ok: "Connected to ZEPHYR",
 			missing: "ZEPHYR is not installed or not loaded.",
 			too_old: "ZEPHYR is too old for this version of Control. Update ZEPHYR.",
-			unsupported: "This version of Control does not know ZEPHYR's version. Update ZEPHYR Control.",
+			unsupported: "This version of Control does not know ZEPHYR's version. Update Zephyr Control.",
 			error: "No connection with ZEPHYR."
 		},
 		loading: "Loading…",
-		reloading: "ZEPHYR Control is reloading…",
-		not_loaded: "ZEPHYR Control is not loaded. Check Settings → Devices & services.",
+		reloading: "Zephyr Control is reloading…",
+		not_loaded: "Zephyr Control is not loaded. Check Settings → Devices & services.",
 		add: "Add an appliance: Settings → Devices & services → ZEPHYR Control",
 		empty: "No appliances yet.",
 		state: {
