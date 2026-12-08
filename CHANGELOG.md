@@ -1,0 +1,40 @@
+# Changelog
+
+## Unreleased
+
+### 0.1.6 — Releases with a version
+- After every merge the change notes become versions: the CHANGELOG and the version in `manifest.json` are updated and a release `v<version>` is created, with the notes of that merge. HACS shows the version instead of a commit.
+- Optional beta channel (repository variable `BETA_CHANNEL`), and a workflow to make a pre-release stable.
+
+### 0.1.5 — Data for the panel
+SPEC-zephyr-control C8 (OPDRACHT-control-api-panel).
+- Websocket API for the panel: `zephyr_control/subscribe` (everything at once and after every change), `plan_preview`, `plan` (with *not before*, *finished by* and the number of runs), `start_now`, `cancel`.
+- The planned start is now the start ZEPHYR chose, no longer the beginning of its window; the window is shown apart. Costs, the chosen start, the profile and the preview follow as soon as ZEPHYR offers them (features `appliance_plan`, `appliance_preview`); until then they are empty.
+- *Last finished* per appliance is kept over a restart.
+
+### 0.1.4 — Panel in the sidebar
+SPEC-zephyr-control C8 (first step), after the approved mock.
+- New panel *ZEPHYR Control* in the sidebar, light and dark, desktop and phone: per appliance its state, the planned start and finish, why it waits (remote start off, door open, …) with the minutes left, and the buttons Plan / Start now / Cancel. Costs, the 24-hour bar and the plan dialog follow with Control's websocket API.
+
+### 0.1.3 — Appliances start at ZEPHYR's planned moment
+SPEC-zephyr-control C3.
+- Washers, dryers and dishwashers start at the moment ZEPHYR plans (event `zephyr_appliance_start`), via Home Connect (the program chosen on the appliance), Miele (the Start button), a smart plug, or any other integration (a button, switch or script you pick).
+- Before the start Control waits until the appliance is ready (remote/mobile start on, door closed), at most *start at most later*; after the start it confirms with the power sensor or the status, within *confirm within*. Otherwise a notification.
+- One captain: an appliance that already runs at the planned start is left alone. Shadow mode only shows and logs.
+- Per appliance the buttons *Plan*, *Start now* and *Cancel*, a sensor *State*, and the event `zephyr_control_appliance`.
+- Adding a Home Connect or Miele appliance suggests the entities of its device.
+
+### 0.1.2 — Appliances in ZEPHYR Control
+SPEC-zephyr-control C2.
+- *Add appliance*: per washer, dryer or dishwasher the kind, how Control reaches it (Home Connect, Miele or a smart plug), the appliance in ZEPHYR it follows, a power sensor to confirm it runs, the goal (*finished by*), the limits and the mode (*Control* or *Shadow*).
+- One Control appliance per ZEPHYR appliance; kind and adapter stay fixed after adding (remove and add again to change them).
+- Adding, changing or removing an appliance reloads ZEPHYR Control.
+- The diagnostics list the appliances without names, entities or devices.
+- Starting the appliances follows in the next release (C3).
+
+### 0.1.1 — The link with ZEPHYR
+SPEC-zephyr-control C1.
+- ZEPHYR Control installs as its own integration (one per Home Assistant) and checks ZEPHYR's contract (`zephyr.get_api`): at the start, when ZEPHYR starts or is updated, and every 10 minutes.
+- A repair issue says what to do when ZEPHYR is missing, too old, or newer than this ZEPHYR Control knows.
+- The diagnostic sensor *ZEPHYR link* shows the state.
+
