@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.1.17 — The panel sees a new appliance at once
+OPDRACHT-control-api-refresh.
+- After adding, changing or removing an appliance or the EV charger, Control reloads and now sends the new set to every open `zephyr_control/subscribe` right away; before, the panel only got it at the next change.
+
 ### 0.1.16 — Panel shows a new or removed appliance right away
 SPEC-zephyr-control C8.
 - After adding, changing or removing an appliance in the panel, the list updates by itself; a refresh of the browser is no longer needed.
