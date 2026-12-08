@@ -109,3 +109,60 @@ EVENT_APPLIANCE_PLAN_CHANGED: Final = "zephyr_appliance_plan_changed"
 """ZEPHYR's event when the chosen start or the costs of a planned run change (feature appliance_plan)."""
 STORAGE_KEY: Final = f"{DOMAIN}.runs"
 STORAGE_VERSION: Final = 1
+CHARGER_STORAGE_KEY: Final = f"{DOMAIN}.charger"
+
+# The EV charger (C4): one subentry; Control follows ZEPHYR's plan for a flexible load.
+SUBENTRY_CHARGER: Final = "charger"
+PEBLAR: Final = "peblar"
+CHARGER_ADAPTERS: Final = (PEBLAR, GENERIC)
+"""Peblar (core, local) and generic (the user's own switch, current and connected entities)."""
+
+CONF_CHARGE_SWITCH: Final = "charge_switch"
+CONF_CURRENT: Final = "current_entity"
+"""A number (A) that sets the charging current; without it Control only switches on and off."""
+CONF_CONNECTED: Final = "connected_entity"
+"""Peblar: its State sensor. Generic: a binary_sensor that is on while a car is plugged in."""
+CONF_SESSION_ENERGY: Final = "session_energy_entity"
+CONF_ENERGY: Final = "energy_entity"
+"""The charger's lifetime kWh counter: with it Control registers the charger in ZEPHYR (register_load)."""
+CONF_SMART_MODE: Final = "smart_mode_entity"
+"""Peblar's Smart charging select: Control only steers while it is Default (one captain)."""
+CONF_PHASES: Final = "phases"
+CONF_MIN_A: Final = "min_current"
+CONF_MAX_A: Final = "max_current"
+CONF_SOC: Final = "soc_entity"
+CONF_BATTERY_KWH: Final = "battery_kwh"
+CONF_EFFICIENCY: Final = "efficiency"
+CONF_READY_BY: Final = "ready_by"
+CONF_TARGET_KWH: Final = "target_kwh"
+CONF_TARGET_SOC: Final = "target_soc"
+
+DEFAULT_PHASES: Final = 3
+DEFAULT_MIN_A: Final = 6
+DEFAULT_MAX_A: Final = 16
+DEFAULT_EFFICIENCY: Final = 90
+DEFAULT_READY_BY: Final = "07:00:00"
+DEFAULT_TARGET_KWH: Final = 20
+DEFAULT_TARGET_SOC: Final = 80
+VOLTAGE: Final = 230
+
+LOAD_EV: Final = "control_ev"
+"""The id of the charger's flexible load in ZEPHYR (plan_flexible; entities sensor.zephyr_control_ev_…)."""
+
+CHARGE_PLAN: Final = "plan"
+CHARGE_NOW: Final = "now"
+CHARGE_SOLAR: Final = "solar"
+CHARGE_OFF: Final = "off"
+CHARGE_MODES: Final = (CHARGE_PLAN, CHARGE_NOW, CHARGE_SOLAR, CHARGE_OFF)
+
+EV_IDLE: Final = "idle"
+"""No car plugged in."""
+EV_CONNECTED: Final = "connected"
+"""Plugged in, no charging planned now (waiting for a block, or the goal is reached)."""
+EV_CHARGING: Final = "charging"
+EV_DONE: Final = "done"
+EV_BLOCKED: Final = "blocked"
+"""Someone else steers the charger (its own smart mode, an app, EVCC): Control does nothing."""
+EV_STATES: Final = (EV_IDLE, EV_CONNECTED, EV_CHARGING, EV_DONE, EV_BLOCKED)
+EVENT_CONTROL_STATE: Final = "zephyr_control_state"
+"""Control's event for ZEPHYR (feature register_load): {load, state: running/paused/off/blocked, power_w, by}."""

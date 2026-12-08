@@ -1,0 +1,621 @@
+"""The EV charger follows ZEPHYR's plan (SPEC-zephyr-control C4).
+
+A **session** starts when a car is plugged in, with the default goal (ready by, kWh or %) that
+the user can change for this session. Per mode:
+
+- **plan**: Control asks ZEPHYR (``plan_flexible``, load ``control_ev``) for the kWh still needed
+  before *ready by*; ZEPHYR places it in the cheapest quarters, within the grid room and together
+  with the batteries (which do not feed the car, D7). Control charges in its blocks, at their power.
+  It asks again every 15 minutes with what is still needed, and follows ``zephyr_plan_changed``.
+- **solar**: the same, with ``source: solar_only`` (following the live surplus is C5).
+- **now**: charge at full power until the car stops, ignoring the plan.
+- **off**: do not charge.
+
+**The grid comes first:** every 10 s, and within a second of every change of
+``sensor.zephyr_grid_headroom``, the power is capped at what the car draws now plus the room ZEPHYR
+reports. Without that room (ZEPHYR gone, older, unavailable) Control charges at the minimum only.
+
+**One captain (D6):** while the charger follows its own smart charging (Peblar not *Default*), or
+someone else changed the switch or the current Control set, Control writes nothing until the user
+picks a mode again. Found EVCC: the first mode is *off*.
+
+**A car that does not resume** after a pause (some cars sleep): after 5 minutes with the charger
+on but no power, a notification, and the plan is asked again without pauses.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, field
+from datetime import datetime, time, timedelta
+from typing import Any, Final
+
+from homeassistant.components import persistent_notification
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
+from homeassistant.helpers.translation import async_get_translations
+from homeassistant.util import dt as dt_util
+
+from .charger_adapters import ChargerAdapter, charger_adapter_for
+from .chargers import Charger
+from .const import (
+    CHARGE_MODES,
+    CHARGE_NOW,
+    CHARGE_OFF,
+    CHARGE_PLAN,
+    CHARGE_SOLAR,
+    DOMAIN,
+    EV_BLOCKED,
+    EV_CHARGING,
+    EV_CONNECTED,
+    EV_DONE,
+    EV_IDLE,
+    EVENT_CONTROL_STATE,
+    LOAD_EV,
+    LOGGER,
+    SIGNAL_UPDATE,
+    ZEPHYR,
+)
+from .link import ZephyrLink
+
+LOOP: Final = timedelta(seconds=10)
+REPLAN: Final = timedelta(minutes=15)
+RESUME_WAIT: Final = timedelta(minutes=5)
+"""On, but no power for this long while charging is wanted: the car does not resume."""
+OFF_BEFORE_ON: Final = timedelta(seconds=60)
+"""After switching off, wait this long before switching on again (fewer starts and stops)."""
+FOREIGN_AFTER: Final = timedelta(seconds=15)
+"""A change of the switch or current this long after Control's own write is someone else's."""
+HEADROOM: Final = "sensor.zephyr_grid_headroom"
+PLAN_CHANGED: Final = "zephyr_plan_changed"
+
+OTHER_CAPTAIN: Final = "other_captain"
+EVCC_FOUND: Final = "evcc_found"
+NO_HEADROOM: Final = "no_headroom"
+GRID_LIMIT: Final = "grid_limit"
+NOT_REACHABLE: Final = "not_reachable"
+
+
+def _parse(value: Any) -> datetime | None:
+    if not value:
+        return None
+    parsed = dt_util.parse_datetime(str(value))
+    return dt_util.as_utc(parsed) if parsed is not None else None
+
+
+def _next(at: time, after: datetime | None = None) -> datetime:
+    base = dt_util.as_local(after) if after is not None else dt_util.now()
+    target = base.replace(hour=at.hour, minute=at.minute, second=0, microsecond=0)
+    if target <= base:
+        target += timedelta(days=1)
+    return target
+
+
+@dataclass
+class Session:
+    """One plug-in: its goal, what is planned and what is charged."""
+
+    connected_at: datetime
+    ready_by: datetime
+    target: float
+    """kWh to add (without a SOC sensor) or the % to reach (with one)."""
+    charged_kwh: float = 0.0
+    session_start_kwh: float | None = None
+    blocks: list[dict[str, Any]] = field(default_factory=list)
+    planned_kwh: float | None = None
+    cost: float | None = None
+    reachable: bool | None = None
+    planned_at: datetime | None = None
+    asked_kwh: float | None = None
+    continuous: bool = False
+    """The car did not resume after a pause: ask for one run without pauses."""
+    warned: list[str] = field(default_factory=list)
+
+    def as_store(self) -> dict[str, Any]:
+        data = asdict(self)
+        for key in ("connected_at", "ready_by", "planned_at"):
+            data[key] = data[key].isoformat() if data[key] else None
+        return data
+
+    @classmethod
+    def from_store(cls, data: dict[str, Any]) -> Session | None:
+        connected_at, ready_by = _parse(data.get("connected_at")), _parse(data.get("ready_by"))
+        if connected_at is None or ready_by is None:
+            return None
+        return cls(
+            connected_at=connected_at,
+            ready_by=ready_by,
+            target=float(data.get("target", 0)),
+            charged_kwh=float(data.get("charged_kwh", 0)),
+            session_start_kwh=data.get("session_start_kwh"),
+            continuous=bool(data.get("continuous")),
+            warned=list(data.get("warned") or []),
+        )
+
+
+class ChargerRunner:
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        link: ZephyrLink,
+        charger: Charger,
+        stored: dict[str, Any] | None = None,
+        save: Callable[[dict[str, Any]], None] | None = None,
+    ) -> None:
+        self.hass = hass
+        self.link = link
+        self.charger = charger
+        self.adapter: ChargerAdapter = charger_adapter_for(hass, charger)
+        stored = stored or {}
+        mode = stored.get("mode")
+        self.reason: str | None = None
+        if mode not in CHARGE_MODES:
+            mode = CHARGE_PLAN
+            if hass.config_entries.async_entries("evcc_intg"):
+                mode, self.reason = CHARGE_OFF, EVCC_FOUND  # D6: found EVCC, do not steer by default
+        self.mode: str = mode
+        self.session: Session | None = Session.from_store(stored["session"]) if stored.get("session") else None
+        self.state = EV_IDLE
+        self.blocked: str | None = None
+        self.target_w = 0
+        self._save = save
+        self._written_on: bool | None = None
+        self._written_amps: int | None = None
+        self._written_at: datetime | None = None
+        self._off_at: datetime | None = None
+        self._on_since: datetime | None = None
+        self._last_loop: datetime | None = None
+        self._listeners: list[Callable[[], None]] = []
+        self._busy = False
+        self.load = LOAD_EV
+        """The load's id in ZEPHYR: ours, or the user's own consumer with the same counter (register_load)."""
+        self.registered = False
+        self._reported: tuple[str, str] | None = None
+        self._shown: dict[str, Any] | None = None
+
+    # --- lifecycle -------------------------------------------------------------------------
+
+    @callback
+    def async_start(self) -> Callable[[], None]:
+        unsubs: list[CALLBACK_TYPE] = [
+            async_track_time_interval(self.hass, self._tick, LOOP),
+            async_track_state_change_event(self.hass, [HEADROOM], self._on_headroom),
+            self.hass.bus.async_listen(PLAN_CHANGED, self._on_plan_changed),
+            self.link.async_add_listener(self._on_link),
+        ]
+        self._on_link()
+        self.hass.async_create_task(self._loop(), f"{DOMAIN}: charger")
+
+        def stop() -> None:
+            for unsub in unsubs:
+                unsub()
+
+        return stop
+
+    @callback
+    def _on_link(self) -> None:
+        if not self.registered and self.charger.energy_entity and self.link.has("register_load"):
+            self.registered = True
+            self.hass.async_create_task(self._register(), f"{DOMAIN}: register the charger")
+
+    async def _register(self) -> None:
+        """Make the charger a large consumer of ZEPHYR (once per start; the same again changes nothing)."""
+        data: dict[str, Any] = {
+            "load": LOAD_EV,
+            "kind": "ev",
+            "energy_entity": self.charger.energy_entity,
+            "name": self.charger.name,
+        }
+        if self.charger.power_entity:
+            data["power_entity"] = self.charger.power_entity
+        try:
+            response = await self.hass.services.async_call(ZEPHYR, "register_load", data, blocking=True, return_response=True)
+        except HomeAssistantError as err:
+            LOGGER.warning("Registering the charger in ZEPHYR failed: %s", err)
+            return
+        load = response.get("load") if isinstance(response, dict) else None
+        if isinstance(load, str) and load:
+            self.load = load  # the user already had it as a consumer: use that id
+
+    @callback
+    def async_add_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
+        self._listeners.append(listener)
+        return lambda: self._listeners.remove(listener)
+
+    # --- the user --------------------------------------------------------------------------
+
+    async def async_set_mode(self, mode: str) -> None:
+        """A mode chosen by the user: also takes the helm back from another captain (D6)."""
+        if mode not in CHARGE_MODES:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="unknown_mode")
+        self.mode = mode
+        self.blocked = None
+        self.reason = None
+        self._written_on = self._written_amps = None
+        if self.session is not None:
+            self.session.planned_at = None  # ask again for the new mode
+            if mode in (CHARGE_NOW, CHARGE_OFF):
+                await self._clear_plan()
+        self._persist()
+        await self._loop()
+
+    async def async_set_goal(self, ready_by: time | None = None, target: float | None = None) -> None:
+        """Change the goal of this session (no car: nothing to change)."""
+        if self.session is None:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="no_session")
+        if ready_by is not None:
+            self.session.ready_by = dt_util.as_utc(_next(ready_by, after=self.session.connected_at))
+            if self.session.ready_by <= dt_util.utcnow():
+                self.session.ready_by = dt_util.as_utc(_next(ready_by))
+        if target is not None:
+            self.session.target = float(target)
+        self.session.planned_at = None
+        self._persist()
+        await self._loop()
+
+    # --- the loop --------------------------------------------------------------------------
+
+    async def _tick(self, _now: Any = None) -> None:
+        await self._loop()
+
+    @callback
+    def _on_headroom(self, event: Event[EventStateChangedData]) -> None:
+        # The grid comes first: react at once when the room shrinks below what is set.
+        new = event.data["new_state"]
+        try:
+            room = float(new.state) if new is not None else None
+        except ValueError:
+            room = None
+        if room is not None and room < 0:
+            self.hass.async_create_task(self._loop(), f"{DOMAIN}: grid room")
+
+    @callback
+    def _on_plan_changed(self, event: Event[Any]) -> None:
+        if event.data.get("load") != self.load or self.session is None:
+            return
+        self._read_plan(event.data)
+        self._update()
+
+    async def _loop(self) -> None:
+        if self._busy:
+            return
+        self._busy = True
+        try:
+            await self._step()
+        except Exception:  # a failing charger must never stop Home Assistant
+            LOGGER.exception("Driving the charger failed")
+        finally:
+            self._busy = False
+
+    async def _step(self) -> None:
+        now = dt_util.utcnow()
+        dt = (now - self._last_loop).total_seconds() if self._last_loop else 0.0
+        self._last_loop = now
+        connected = self.adapter.connected()
+        if connected is None:
+            return
+        if not connected:
+            if self.session is not None:
+                await self._end_session()
+            self._set(EV_IDLE)
+            return
+        if self.session is None:
+            self._start_session(now)
+        session = self.session
+        assert session is not None
+        self._count(session, dt)
+
+        # One captain: the charger's own smart mode, or someone else's hand on the switch or current.
+        foreign = self.adapter.foreign_steering() or self._foreign_hand()
+        if foreign is not None or self.blocked is not None:
+            self.blocked = self.blocked or foreign
+            self._set(EV_BLOCKED)
+            return
+
+        remaining = self.remaining_kwh()
+        if self.mode in (CHARGE_PLAN, CHARGE_SOLAR):
+            if remaining <= 0.05:
+                if session.blocks:
+                    await self._clear_plan()
+            elif self._replan_due(now, remaining):
+                await self._plan(remaining)
+        wanted = self._wanted_w(now, remaining)
+        allowed = self._allowed_w(wanted)
+        await self._apply(allowed, now)
+        if self.mode in (CHARGE_PLAN, CHARGE_SOLAR) and remaining <= 0.05:
+            self._set(EV_DONE)
+        else:
+            self._set(EV_CHARGING if self.adapter.charging() else EV_CONNECTED)
+        self._check_resume(now, wanted)
+
+    # --- session ----------------------------------------------------------------------------
+
+    def _start_session(self, now: datetime) -> None:
+        c = self.charger
+        self.session = Session(
+            connected_at=now,
+            ready_by=dt_util.as_utc(_next(c.ready_by)),
+            target=float(c.target_soc if c.uses_soc else c.target_kwh),
+            session_start_kwh=self.adapter.session_kwh(),
+        )
+        self._written_on = self._written_amps = None
+        if self.reason != EVCC_FOUND:
+            self.reason = None
+        self._persist()
+
+    async def _end_session(self) -> None:
+        if self.session is not None and self.session.blocks:
+            await self._clear_plan()
+        self.session = None
+        self.blocked = None
+        self.target_w = 0
+        self._written_on = self._written_amps = None
+        self._on_since = None
+        self._persist()
+
+    def _count(self, session: Session, dt: float) -> None:
+        """What the car got this session: the charger's session energy, otherwise power × time."""
+        kwh = self.adapter.session_kwh()
+        if kwh is not None:
+            start = session.session_start_kwh
+            # Peblar resets per session; a counter that does not: subtract where it stood at plug-in.
+            session.charged_kwh = max(0.0, kwh - start) if start is not None and kwh >= start and start > 0.05 else kwh
+            return
+        power = self.adapter.power_w()
+        if power is not None and 0 < dt < 120:
+            session.charged_kwh += power * dt / 3_600_000
+
+    def remaining_kwh(self) -> float:
+        """kWh still to take from the grid for the goal (with the charging efficiency)."""
+        session = self.session
+        if session is None:
+            return 0.0
+        c = self.charger
+        if c.uses_soc:
+            soc = self.adapter._number(c.soc_entity)
+            if soc is not None and c.battery_kwh:
+                return max(0.0, (session.target - soc) / 100 * c.battery_kwh / c.efficiency)
+        return max(0.0, session.target / c.efficiency - session.charged_kwh)
+
+    # --- plan ---------------------------------------------------------------------------------
+
+    def _replan_due(self, now: datetime, remaining: float) -> bool:
+        session = self.session
+        assert session is not None
+        if not self.link.has("plan_flexible"):
+            return False
+        if session.planned_at is None:
+            return True
+        if now - session.planned_at >= REPLAN:
+            return True
+        return session.asked_kwh is not None and abs(session.asked_kwh - remaining) >= 1.0
+
+    async def _plan(self, remaining: float) -> None:
+        session = self.session
+        assert session is not None
+        c = self.charger
+        data: dict[str, Any] = {
+            "load": self.load,
+            "energy_kwh": round(remaining, 3),
+            "deadline": session.ready_by.isoformat(),
+            "max_w": c.max_w,
+            "min_w": c.min_w,
+            "step_w": c.watts_per_amp,
+            "interruptible": not session.continuous,
+            "min_block_min": 30,
+            "source": "solar_only" if self.mode == CHARGE_SOLAR else "any",
+        }
+        session.planned_at = dt_util.utcnow()
+        session.asked_kwh = remaining
+        try:
+            response = await self.hass.services.async_call(ZEPHYR, "plan_flexible", data, blocking=True, return_response=True)
+        except HomeAssistantError as err:
+            LOGGER.warning("ZEPHYR could not plan the charger: %s", err)
+            self.reason = "plan_failed"
+            return
+        self._read_plan(response)
+        if session.reachable is False and NOT_REACHABLE not in session.warned:
+            session.warned.append(NOT_REACHABLE)
+            self.hass.async_create_task(self._notify(NOT_REACHABLE), f"{DOMAIN}: notify")
+        self._persist()
+
+    def _read_plan(self, data: Any) -> None:
+        session = self.session
+        if session is None or not isinstance(data, dict):
+            return
+        blocks = data.get("blocks") or []
+        session.blocks = [b for b in blocks if isinstance(b, dict)]
+        session.planned_kwh = data.get("kwh")
+        session.cost = data.get("cost")
+        session.reachable = data.get("reachable")
+
+    async def _clear_plan(self) -> None:
+        if self.session is not None:
+            self.session.blocks = []
+            self.session.planned_kwh = self.session.cost = self.session.reachable = None
+        if not self.link.has("plan_flexible"):
+            return
+        try:
+            await self.hass.services.async_call(ZEPHYR, "clear_flexible", {"load": self.load}, blocking=True)
+        except HomeAssistantError as err:
+            LOGGER.warning("Clearing the charger's plan in ZEPHYR failed: %s", err)
+
+    # --- power ------------------------------------------------------------------------------
+
+    def _wanted_w(self, now: datetime, remaining: float) -> int:
+        c = self.charger
+        if self.mode == CHARGE_OFF:
+            return 0
+        if self.mode == CHARGE_NOW:
+            return c.max_w
+        if remaining <= 0.05 or self.session is None:
+            return 0
+        for block in self.session.blocks:
+            start, end = _parse(block.get("start")), _parse(block.get("end"))
+            if start is not None and end is not None and start <= now < end:
+                return int(block.get("power_w") or c.max_w)
+        return 0
+
+    def _allowed_w(self, wanted: int) -> int:
+        """The grid first: what the car draws now plus ZEPHYR's room; without the room, the minimum."""
+        self.reason = self.reason if self.reason == EVCC_FOUND else None
+        if wanted <= 0:
+            return 0
+        room = self._headroom()
+        if room is None:
+            if wanted > self.charger.min_w:
+                self.reason = NO_HEADROOM
+            return min(wanted, self.charger.min_w)
+        drawing = self.adapter.power_w() or 0.0
+        allowed = int(drawing + room)
+        if allowed < wanted:
+            self.reason = GRID_LIMIT
+        return max(0, min(wanted, allowed))
+
+    def _headroom(self) -> float | None:
+        if not self.link.has("grid_headroom"):
+            return None
+        state = self.hass.states.get(HEADROOM)
+        if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            return None
+        try:
+            return float(state.state)
+        except ValueError:
+            return None
+
+    async def _apply(self, watts: int, now: datetime) -> None:
+        c = self.charger
+        on = watts >= c.min_w
+        if on and self._written_on is False and self._off_at is not None and now - self._off_at < OFF_BEFORE_ON:
+            on = False  # just switched off: wait a minute before starting again
+        amps = min(c.max_a, max(c.min_a, math.floor(watts / c.watts_per_amp))) if on else None
+        self.target_w = amps * c.watts_per_amp if amps is not None else 0
+        if amps is not None and c.current_entity is not None and amps != self._written_amps:
+            if self.adapter.current_a() != amps:
+                await self.adapter.async_set_current(amps)
+            self._written_amps, self._written_at = amps, now
+        if on != self._written_on:
+            if self.adapter.switch_on() != on:
+                await self.adapter.async_switch(on)
+            self._written_on, self._written_at = on, now
+            if on:
+                self._on_since = now
+            else:
+                self._off_at, self._on_since = now, None
+
+    def _foreign_hand(self) -> str | None:
+        """The switch or the current differs from what Control set, changed well after its write."""
+        if self._written_at is None:
+            return None
+        for entity_id, mine in ((self.charger.charge_switch, self._written_on), (self.charger.current_entity, self._written_amps)):
+            if entity_id is None or mine is None:
+                continue
+            state = self.hass.states.get(entity_id)
+            if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+                continue
+            value: Any = state.state == "on" if isinstance(mine, bool) else _float(state.state)
+            if value != mine and state.last_changed > self._written_at + FOREIGN_AFTER:
+                return OTHER_CAPTAIN
+        return None
+
+    def _check_resume(self, now: datetime, wanted: int) -> None:
+        session = self.session
+        if session is None or self._on_since is None or wanted <= 0:
+            return
+        if self.adapter.charging():
+            return
+        if now - self._on_since >= RESUME_WAIT and "not_resuming" not in session.warned:
+            session.warned.append("not_resuming")
+            session.continuous = True
+            session.planned_at = None  # ask again, without pauses
+            self.hass.async_create_task(self._notify("not_resuming"), f"{DOMAIN}: notify")
+            self._persist()
+
+    # --- output ------------------------------------------------------------------------------
+
+    @callback
+    def _set(self, state: str) -> None:
+        self.state = state
+        self._report()
+        shown = self.as_dict()
+        if shown != self._shown:  # the panel and the sensor only when something changed
+            self._shown = shown
+            self._update()
+
+    @callback
+    def _update(self) -> None:
+        for listener in list(self._listeners):
+            listener()
+        async_dispatcher_send(self.hass, SIGNAL_UPDATE)
+
+    @callback
+    def _report(self) -> None:
+        """Tell ZEPHYR what the charger does (feature register_load): a start by hand is no fault there."""
+        if not self.link.has("register_load"):
+            return
+        if self.state == EV_BLOCKED:
+            state, by = "blocked", "other" if self.blocked else "control"
+        elif self.state == EV_CHARGING:
+            state, by = "running", "control" if self.target_w > 0 or self.mode == CHARGE_NOW else "user"
+        elif self.state == EV_IDLE:
+            state, by = "off", "control"
+        else:
+            state, by = "paused", "control"
+        if (state, by) == self._reported:
+            return
+        self._reported = (state, by)
+        self.hass.bus.async_fire(EVENT_CONTROL_STATE, {"load": self.load, "state": state, "power_w": self.adapter.power_w(), "by": by})
+
+    def _persist(self) -> None:
+        if self._save is not None:
+            self._save({"mode": self.mode, "session": self.session.as_store() if self.session else None})
+
+    async def _notify(self, key: str) -> None:
+        texts = await async_get_translations(self.hass, self.hass.config.language, "exceptions", [DOMAIN])
+        template = texts.get(f"component.{DOMAIN}.exceptions.charger_{key}.message", key)
+        session = self.session
+        message = template.format(
+            name=self.charger.name,
+            ready_by=dt_util.as_local(session.ready_by).strftime("%H:%M") if session else "-",
+            kwh=f"{session.planned_kwh:.1f}" if session and session.planned_kwh is not None else "-",
+        )
+        title = texts.get(f"component.{DOMAIN}.exceptions.notification_title.message", "ZEPHYR Control")
+        persistent_notification.async_create(self.hass, message, title=title, notification_id=f"{DOMAIN}_{self.charger.id}_{key}")
+
+    def as_dict(self) -> dict[str, Any]:
+        """For the sensor, the panel and the diagnostics (no names or entities)."""
+        session = self.session
+
+        def iso(value: datetime | None) -> str | None:
+            return dt_util.as_local(value).isoformat() if value else None
+
+        return {
+            "state": self.state,
+            "mode": self.mode,
+            "load": self.load,
+            "reason": self.blocked or self.reason,
+            "target_w": self.target_w,
+            "power_w": self.adapter.power_w(),
+            "connected_at": iso(session.connected_at) if session else None,
+            "ready_by": iso(session.ready_by) if session else None,
+            "goal": session.target if session else None,
+            "goal_unit": "%" if self.charger.uses_soc else "kWh",
+            "charged_kwh": round(session.charged_kwh, 2) if session else None,
+            "remaining_kwh": round(self.remaining_kwh(), 2) if session else None,
+            "planned_kwh": session.planned_kwh if session else None,
+            "cost_eur": session.cost if session else None,
+            "reachable": session.reachable if session else None,
+            "blocks": session.blocks if session else [],
+            "continuous": session.continuous if session else False,
+        }
+
+
+def _float(value: str) -> float | None:
+    try:
+        return float(value)
+    except ValueError:
+        return None

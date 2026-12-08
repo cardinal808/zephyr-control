@@ -1,0 +1,169 @@
+"""The EV charger Control drives (SPEC-zephyr-control C4): one subentry in version 1 (D4).
+
+What it is (adapter and entities), what the installation allows (phases, minimum and maximum
+current), the car (an optional state-of-charge sensor, its battery and the charging efficiency)
+and the default goal of a session (ready by, kWh or %).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import time
+from typing import Any
+
+from homeassistant.config_entries import ConfigEntry, ConfigSubentry
+
+from .appliances import ApplianceConfigError
+from .const import (
+    CHARGER_ADAPTERS,
+    CONF_ADAPTER,
+    CONF_BATTERY_KWH,
+    CONF_CHARGE_SWITCH,
+    CONF_CONNECTED,
+    CONF_CURRENT,
+    CONF_DEVICE,
+    CONF_EFFICIENCY,
+    CONF_ENERGY,
+    CONF_MAX_A,
+    CONF_MIN_A,
+    CONF_PHASES,
+    CONF_POWER,
+    CONF_READY_BY,
+    CONF_SESSION_ENERGY,
+    CONF_SMART_MODE,
+    CONF_SOC,
+    CONF_TARGET_KWH,
+    CONF_TARGET_SOC,
+    DEFAULT_EFFICIENCY,
+    DEFAULT_MAX_A,
+    DEFAULT_MIN_A,
+    DEFAULT_PHASES,
+    DEFAULT_READY_BY,
+    DEFAULT_TARGET_KWH,
+    DEFAULT_TARGET_SOC,
+    LOGGER,
+    PEBLAR,
+    SUBENTRY_CHARGER,
+    VOLTAGE,
+)
+
+
+@dataclass(frozen=True)
+class Charger:
+    id: str
+    name: str
+    adapter: str
+    charge_switch: str
+    connected_entity: str
+    current_entity: str | None = None
+    power_entity: str | None = None
+    session_energy_entity: str | None = None
+    energy_entity: str | None = None
+    smart_mode_entity: str | None = None
+    device_id: str | None = None
+    phases: int = DEFAULT_PHASES
+    min_a: int = DEFAULT_MIN_A
+    max_a: int = DEFAULT_MAX_A
+    soc_entity: str | None = None
+    battery_kwh: float | None = None
+    efficiency: float = DEFAULT_EFFICIENCY / 100
+    ready_by: time = time(7, 0)
+    target_kwh: float = DEFAULT_TARGET_KWH
+    target_soc: int = DEFAULT_TARGET_SOC
+
+    @property
+    def watts_per_amp(self) -> int:
+        return self.phases * VOLTAGE
+
+    @property
+    def min_w(self) -> int:
+        return self.min_a * self.watts_per_amp
+
+    @property
+    def max_w(self) -> int:
+        return self.max_a * self.watts_per_amp
+
+    @property
+    def uses_soc(self) -> bool:
+        return self.soc_entity is not None and bool(self.battery_kwh)
+
+    @classmethod
+    def from_subentry(cls, subentry: ConfigSubentry) -> Charger:
+        return cls.from_data(subentry.subentry_id, subentry.title, dict(subentry.data))
+
+    @classmethod
+    def from_data(cls, charger_id: str, name: str, data: dict[str, Any]) -> Charger:
+        validate_charger(data)
+        battery = data.get(CONF_BATTERY_KWH)
+        return cls(
+            id=charger_id,
+            name=name,
+            adapter=data[CONF_ADAPTER],
+            charge_switch=data[CONF_CHARGE_SWITCH],
+            connected_entity=data[CONF_CONNECTED],
+            current_entity=data.get(CONF_CURRENT) or None,
+            power_entity=data.get(CONF_POWER) or None,
+            session_energy_entity=data.get(CONF_SESSION_ENERGY) or None,
+            energy_entity=data.get(CONF_ENERGY) or None,
+            smart_mode_entity=data.get(CONF_SMART_MODE) or None,
+            device_id=data.get(CONF_DEVICE) or None,
+            phases=int(data.get(CONF_PHASES, DEFAULT_PHASES)),
+            min_a=int(data.get(CONF_MIN_A, DEFAULT_MIN_A)),
+            max_a=int(data.get(CONF_MAX_A, DEFAULT_MAX_A)),
+            soc_entity=data.get(CONF_SOC) or None,
+            battery_kwh=float(battery) if battery else None,
+            efficiency=float(data.get(CONF_EFFICIENCY, DEFAULT_EFFICIENCY)) / 100,
+            ready_by=time.fromisoformat(data.get(CONF_READY_BY) or DEFAULT_READY_BY),
+            target_kwh=float(data.get(CONF_TARGET_KWH, DEFAULT_TARGET_KWH)),
+            target_soc=int(data.get(CONF_TARGET_SOC, DEFAULT_TARGET_SOC)),
+        )
+
+    def as_diagnostics(self) -> dict[str, Any]:
+        """What is set, never which entity or device (B18)."""
+        return {
+            "adapter": self.adapter,
+            "phases": self.phases,
+            "min_a": self.min_a,
+            "max_a": self.max_a,
+            "has_current": self.current_entity is not None,
+            "has_power": self.power_entity is not None,
+            "has_session_energy": self.session_energy_entity is not None,
+            "has_energy": self.energy_entity is not None,
+            "has_smart_mode": self.smart_mode_entity is not None,
+            "uses_soc": self.uses_soc,
+            "battery_kwh": self.battery_kwh,
+            "efficiency": self.efficiency,
+            "ready_by": self.ready_by.isoformat(),
+            "target_kwh": self.target_kwh,
+            "target_soc": self.target_soc,
+        }
+
+
+def validate_charger(data: dict[str, Any]) -> None:
+    """Raise ApplianceConfigError (translation key) when the settings cannot drive the charger."""
+    adapter = data.get(CONF_ADAPTER)
+    if adapter not in CHARGER_ADAPTERS:
+        raise ApplianceConfigError("unknown_adapter")
+    if adapter == PEBLAR and not data.get(CONF_DEVICE):
+        raise ApplianceConfigError("device_required")
+    if not data.get(CONF_CHARGE_SWITCH) or not data.get(CONF_CONNECTED):
+        raise ApplianceConfigError("charger_entities_required")
+    if int(data.get(CONF_PHASES, DEFAULT_PHASES)) not in (1, 3):
+        raise ApplianceConfigError("phases_1_or_3")
+    min_a, max_a = int(data.get(CONF_MIN_A, DEFAULT_MIN_A)), int(data.get(CONF_MAX_A, DEFAULT_MAX_A))
+    if not 6 <= min_a <= max_a <= 63:
+        raise ApplianceConfigError("current_range")
+    if data.get(CONF_SOC) and not data.get(CONF_BATTERY_KWH):
+        raise ApplianceConfigError("battery_required")
+
+
+def chargers_of(entry: ConfigEntry[Any]) -> dict[str, Charger]:
+    found: dict[str, Charger] = {}
+    for subentry in entry.subentries.values():
+        if subentry.subentry_type != SUBENTRY_CHARGER:
+            continue
+        try:
+            found[subentry.subentry_id] = Charger.from_subentry(subentry)
+        except (ApplianceConfigError, KeyError, TypeError, ValueError) as err:
+            LOGGER.warning("The charger's settings are not usable (%s); reconfigure it", err)
+    return found

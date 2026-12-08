@@ -8,7 +8,9 @@ the panel (C8, websocket_api.py).
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
@@ -18,12 +20,14 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .appliances import Appliance, appliances_of
-from .const import SIGNAL_UPDATE, STORAGE_KEY, STORAGE_VERSION
+from .charger_runner import ChargerRunner
+from .chargers import chargers_of
+from .const import CHARGER_STORAGE_KEY, SIGNAL_UPDATE, STORAGE_KEY, STORAGE_VERSION
 from .link import ZephyrLink
 from .runner import ApplianceRunner
 from .websocket_api import async_register_commands
 
-PLATFORMS: list[Platform] = [Platform.BUTTON, Platform.SENSOR]
+PLATFORMS: list[Platform] = [Platform.BUTTON, Platform.NUMBER, Platform.SELECT, Platform.SENSOR, Platform.TIME]
 
 
 @dataclass
@@ -32,6 +36,7 @@ class ControlRuntime:
     appliances: dict[str, Appliance]
     runners: dict[str, ApplianceRunner]
     store: Store[dict[str, dict[str, str]]]
+    chargers: dict[str, ChargerRunner]
 
 
 type ZephyrControlConfigEntry = ConfigEntry[ControlRuntime]
@@ -55,11 +60,25 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrControlConfigEntry
         sid: ApplianceRunner(hass, link, appliance, dt_util.parse_datetime(kept.get(sid, {}).get("last_finished", "")), finished)
         for sid, appliance in appliances.items()
     }
-    entry.runtime_data = ControlRuntime(link, appliances, runners, store)
+    # The EV charger (C4): its mode and the session over a restart.
+    charger_store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, CHARGER_STORAGE_KEY)
+    charger_kept = await charger_store.async_load() or {}
+
+    def saver(charger_id: str) -> Callable[[dict[str, Any]], None]:
+        def save(data: dict[str, Any]) -> None:
+            charger_kept[charger_id] = data
+            charger_store.async_delay_save(lambda: dict(charger_kept), 5)
+
+        return save
+
+    chargers = {sid: ChargerRunner(hass, link, charger, charger_kept.get(sid), saver(sid)) for sid, charger in chargers_of(entry).items()}
+    entry.runtime_data = ControlRuntime(link, appliances, runners, store, chargers)
     entry.async_on_unload(link.async_start())
     entry.async_on_unload(link.async_add_listener(lambda: async_dispatcher_send(hass, SIGNAL_UPDATE)))
     for runner in runners.values():
         entry.async_on_unload(runner.async_start())
+    for charger_runner in chargers.values():
+        entry.async_on_unload(charger_runner.async_start())
     # An appliance added, changed or removed (subentries) reloads Control with the new set.
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
