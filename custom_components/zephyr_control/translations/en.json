@@ -50,11 +50,7 @@
           "description": "An appliance ZEPHYR Control starts at the moment ZEPHYR plans (washer, dryer, dishwasher). Plan it in ZEPHYR as well (planned appliance).",
           "data": {
             "name": "Name",
-            "kind": {
-              "washer": "Washer",
-              "dryer": "Dryer",
-              "dishwasher": "Dishwasher"
-            },
+            "kind": "Kind",
             "adapter": "Via"
           },
           "data_description": {

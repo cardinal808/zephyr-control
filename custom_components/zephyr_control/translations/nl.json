@@ -50,11 +50,7 @@
           "description": "Een apparaat dat ZEPHYR Control start op het moment dat ZEPHYR plant (wasmachine, droger, vaatwasser). Zet het ook in ZEPHYR (gepland apparaat).",
           "data": {
             "name": "Naam",
-            "kind": {
-              "washer": "Wasmachine",
-              "dryer": "Droger",
-              "dishwasher": "Vaatwasser"
-            },
+            "kind": "Soort",
             "adapter": "Via"
           },
           "data_description": {
