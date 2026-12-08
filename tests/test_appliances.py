@@ -10,6 +10,7 @@ from homeassistant.config_entries import ConfigSubentryData
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.zephyr_control.appliances import Appliance, ApplianceConfigError, validate
@@ -71,23 +72,38 @@ async def test_a_plug_appliance_is_added(hass: HomeAssistant) -> None:
     assert appliance.limits.running_w == 20 and appliance.limits.confirm_within_min == 10 and appliance.limits.start_grace_min == 30
 
 
-async def test_a_brand_appliance_needs_its_device(hass: HomeAssistant) -> None:
+async def test_a_brand_appliance_picks_entities_of_its_device(hass: HomeAssistant) -> None:
     brand = MockConfigEntry(domain="home_connect")
     brand.add_to_hass(hass)
     device = dr.async_get(hass).async_get_or_create(config_entry_id=brand.entry_id, identifiers={("home_connect", "test")})
+    registry = er.async_get(hass)
+    ready = registry.async_get_or_create(
+        "binary_sensor", "home_connect", "test-remote_start", config_entry=brand, device_id=device.id, translation_key="remote_start"
+    )
+    status = registry.async_get_or_create(
+        "sensor", "home_connect", "test-operation_state", config_entry=brand, device_id=device.id, translation_key="operation_state"
+    )
     entry = _entry(hass)
     await _setup(hass, entry)
-    result = await _add(
-        hass,
-        entry,
-        {"name": "Vaatwasser", "kind": "dishwasher", "adapter": "home_connect"},
-        {"zephyr_appliance": "Vaatwasser", "device_id": device.id, "mode": "shadow"},
+    result = await hass.config_entries.subentries.async_init((entry.entry_id, SUBENTRY_APPLIANCE), context={"source": "user"})
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {"name": "Vaatwasser", "kind": "dishwasher", "adapter": "home_connect"}
+    )
+    assert result["step_id"] == "details"
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {"zephyr_appliance": "Vaatwasser", "device_id": device.id, "mode": "shadow"}
+    )
+    assert result["type"] is FlowResultType.FORM and result["step_id"] == "entities"
+    suggested = {str(k): k.description["suggested_value"] for k in result["data_schema"].schema if k.description}
+    assert suggested == {"ready_entity": ready.entity_id, "status_entity": status.entity_id}
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {"ready_entity": ready.entity_id, "status_entity": status.entity_id}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     (appliance,) = entry.runtime_data.appliances.values()
-    assert appliance.device_id == device.id and appliance.power_entity is None
-    assert not appliance.acts and not appliance.can_confirm
+    assert appliance.device_id == device.id and appliance.ready_entity == ready.entity_id and appliance.power_entity is None
+    assert not appliance.acts and appliance.can_confirm
 
 
 async def test_one_control_appliance_per_zephyr_appliance(hass: HomeAssistant) -> None:
@@ -144,6 +160,8 @@ async def test_an_unusable_appliance_is_skipped(hass: HomeAssistant) -> None:
         ({"zephyr_appliance": "  "}, "zephyr_appliance_required"),
         ({"power_entity": None}, "plug_entities_required"),
         ({"adapter": "miele"}, "device_required"),
+        ({"adapter": "miele", "device_id": "x"}, "start_entity_required"),
+        ({"adapter": "generic"}, "start_entity_required"),
         ({"mode": "maybe"}, "unknown_mode"),
         ({"running_w": 0}, "running_w_positive"),
     ],

@@ -1,4 +1,4 @@
-"""The link with ZEPHYR as a sensor: ok, missing, too old, unsupported or error."""
+"""The link with ZEPHYR as a sensor, and per appliance the state of its run (C3)."""
 
 from __future__ import annotations
 
@@ -11,14 +11,18 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import ZephyrControlConfigEntry
-from .const import DOMAIN
+from .const import APPLIANCE_STATES, DOMAIN
+from .entity import ApplianceEntity
 from .link import STATES
+from .runner import ApplianceRunner
 
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: ZephyrControlConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
     async_add_entities([ZephyrLinkSensor(entry)])
+    for subentry_id, runner in entry.runtime_data.runners.items():
+        async_add_entities([ApplianceStateSensor(runner)], config_subentry_id=subentry_id)
 
 
 class ZephyrLinkSensor(SensorEntity):
@@ -46,3 +50,27 @@ class ZephyrLinkSensor(SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         return {"api_version": self._link.api_version, "zephyr_version": self._link.zephyr_version, "features": list(self._link.features)}
+
+
+class ApplianceStateSensor(ApplianceEntity, SensorEntity):
+    """Idle, planned, waiting, starting, running, done, failed or shadow; with the why and the times."""
+
+    _attr_device_class = SensorDeviceClass.ENUM
+
+    def __init__(self, runner: ApplianceRunner) -> None:
+        super().__init__(runner, "appliance_state")
+        self._attr_options = list(APPLIANCE_STATES)
+
+    async def async_added_to_hass(self) -> None:
+        self.async_on_remove(self.runner.async_add_listener(self.async_write_ha_state))
+
+    @property
+    def native_value(self) -> str:
+        return self.runner.state
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        data = self.runner.as_dict()
+        data.pop("state")
+        data["mode"] = self.runner.appliance.mode
+        return data

@@ -4,7 +4,7 @@ Starts your appliances and drives your EV charger at the moments [ZEPHYR](https:
 
 **ZEPHYR plans, ZEPHYR Control carries out.** ZEPHYR knows the prices, the solar forecast, your batteries and your grid limits, and plans the batteries and your appliances in one calculation. ZEPHYR Control talks to the brands — washers, dryers, dishwashers, EV chargers, heat pumps — and starts or drives them at the planned moments.
 
-> **Status:** ZEPHYR Control checks the link with ZEPHYR and holds the appliances you set up. Starting them follows next; then the EV charger, solar surplus and the heat pump.
+> **Status:** ZEPHYR Control starts washers, dryers and dishwashers at the moment ZEPHYR plans. Next: more brands, then the EV charger, solar surplus and the heat pump.
 
 ## Requirements
 - Home Assistant 2026.1 or newer.
@@ -18,19 +18,28 @@ Starts your appliances and drives your EV charger at the moments [ZEPHYR](https:
 The diagnostic sensor *ZEPHYR link* shows whether ZEPHYR is found and fits. If not, a repair says what to do.
 
 ## Appliances
-*Settings → Devices & services → ZEPHYR Control → Add appliance*, one per appliance:
+*Settings → Devices & services → ZEPHYR Control → Add appliance*, one per appliance. Plan the same appliance in ZEPHYR as well (ZEPHYR → *Add appliance*).
 
-| Setting | |
-|---|---|
-| Kind | washer, dryer or dishwasher |
-| Via | Home Connect (Bosch, Siemens, Neff, Gaggenau), Miele, or a smart plug (switch + power sensor) |
-| Appliance in ZEPHYR | the name of the planned appliance in ZEPHYR; plan it there as well. One Control appliance per ZEPHYR appliance |
-| Device / switch / power sensor | the appliance in its brand integration, or the plug; a power sensor confirms that it really runs |
-| Finished by | the goal; empty = ZEPHYR's own window |
-| Mode | *Control* (start at the planned moment) or *Shadow* (only show and log what Control would do) |
-| Runs above, confirm within, start at most later | when a start counts as confirmed, and how long Control keeps trying when the appliance is not ready |
+| Via | Starts with | Ready when | Confirms with |
+|---|---|---|---|
+| **Home Connect** (Bosch, Siemens, Neff, Gaggenau) | `home_connect.start_selected_program`: the program chosen on the appliance | *Remote start* on, door closed | *Operation state* `run`, or a power sensor |
+| **Miele** | the appliance's *Start* button | *Mobile start* on, door closed, Start button available | a power sensor |
+| **Smart plug** | switching the plug on (the appliance must start by itself when it gets power) | the plug is reachable | the plug's power sensor |
+| **Other integration** (generic, HACS included) | a button, switch or script you pick | optional: a ready binary_sensor and a door | a running binary_sensor or a power sensor |
 
-Control only drives the appliances set up here and never overrules a start by you or the brand's app.
+For a brand, Control suggests the entities of the appliance's device; check them.
+
+**Settings per appliance:** the appliance in ZEPHYR it follows (one Control appliance per ZEPHYR appliance), *finished by* (the goal; empty = ZEPHYR's own window), the mode (*Control*, or *Shadow*: only show and log), *runs above* (W), *confirm within* (min) and *start at most later* (min).
+
+### How a run goes
+1. Load the appliance, choose the program on it and switch on remote start (Home Connect: *Remote start*; Miele: *Mobile start*).
+2. Press **Plan**: ZEPHYR picks the cheapest start, together with the batteries. Or plan from ZEPHYR itself.
+3. At the planned start ZEPHYR fires `zephyr_appliance_start`. Control checks every 30 s whether the appliance is ready, until *start at most later* has passed, then starts it and waits for the confirmation.
+4. If it is not ready in time, the start is refused, or it does not run: a notification.
+
+**Start now** starts it right away (and clears ZEPHYR's plan, so it does not start twice). **Cancel** clears the plan. Control never overrules a start by you or the brand's app: when the appliance already runs at the planned start, Control does nothing.
+
+Each appliance gets a sensor *State* (idle, planned, waiting, starting, running, done, failed, shadow) with the reason and times, and Control fires the event `zephyr_control_appliance` (`appliance`, `appliance_id`, `state`, `reason`, `by`) for your own automations.
 
 ## How it talks to ZEPHYR
 Only through ZEPHYR's contract: actions, events and entities, with a version number. Both can be updated on their own; when they do not fit, ZEPHYR Control says which one to update.

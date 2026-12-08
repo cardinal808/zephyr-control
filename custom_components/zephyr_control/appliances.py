@@ -24,18 +24,24 @@ from .const import (
     CONF_CONFIRM_MIN,
     CONF_DEVICE,
     CONF_DONE_BY,
+    CONF_DOOR,
     CONF_GRACE_MIN,
     CONF_KIND,
     CONF_MODE,
     CONF_POWER,
+    CONF_READY,
     CONF_RUNNING_W,
+    CONF_START,
+    CONF_STATUS,
     CONF_SWITCH,
     CONF_ZEPHYR_APPLIANCE,
     DEFAULT_CONFIRM_MIN,
     DEFAULT_GRACE_MIN,
     DEFAULT_RUNNING_W,
+    GENERIC,
     KINDS,
     LOGGER,
+    MIELE,
     MODE_CONTROL,
     MODES,
     PLUG,
@@ -71,6 +77,10 @@ class Appliance:
     device_id: str | None = None
     switch_entity: str | None = None
     power_entity: str | None = None
+    start_entity: str | None = None
+    ready_entity: str | None = None
+    door_entity: str | None = None
+    status_entity: str | None = None
     done_by: time | None = None
     """The goal: finished by this time (``done_before`` for ZEPHYR); none = ZEPHYR's own window."""
     mode: str = MODE_CONTROL
@@ -83,8 +93,8 @@ class Appliance:
 
     @property
     def can_confirm(self) -> bool:
-        """A power sensor tells whether the appliance really runs after a start."""
-        return self.power_entity is not None
+        """A power sensor or a status tells whether the appliance really runs after a start."""
+        return self.power_entity is not None or self.status_entity is not None
 
     def matches(self, zephyr_name: str | None, zephyr_id: str | None = None) -> bool:
         """Is this the appliance an event of ZEPHYR is about (name as ZEPHYR matches it, or its id)?"""
@@ -108,6 +118,10 @@ class Appliance:
             device_id=data.get(CONF_DEVICE) or None,
             switch_entity=data.get(CONF_SWITCH) or None,
             power_entity=data.get(CONF_POWER) or None,
+            start_entity=data.get(CONF_START) or None,
+            ready_entity=data.get(CONF_READY) or None,
+            door_entity=data.get(CONF_DOOR) or None,
+            status_entity=data.get(CONF_STATUS) or None,
             done_by=time.fromisoformat(done_by) if done_by else None,
             mode=data.get(CONF_MODE, MODE_CONTROL),
             limits=Limits(
@@ -126,6 +140,10 @@ class Appliance:
             "has_device": self.device_id is not None,
             "has_switch": self.switch_entity is not None,
             "has_power": self.power_entity is not None,
+            "has_start": self.start_entity is not None,
+            "has_ready": self.ready_entity is not None,
+            "has_door": self.door_entity is not None,
+            "has_status": self.status_entity is not None,
             "done_by": self.done_by.isoformat() if self.done_by else None,
             "limits": {
                 "running_w": self.limits.running_w,
@@ -148,6 +166,8 @@ def validate(data: dict[str, Any]) -> None:
         raise ApplianceConfigError("device_required")
     if adapter == PLUG and not (data.get(CONF_SWITCH) and data.get(CONF_POWER)):
         raise ApplianceConfigError("plug_entities_required")
+    if adapter in (MIELE, GENERIC) and not data.get(CONF_START):
+        raise ApplianceConfigError("start_entity_required")
     if data.get(CONF_MODE, MODE_CONTROL) not in MODES:
         raise ApplianceConfigError("unknown_mode")
     if float(data.get(CONF_RUNNING_W, DEFAULT_RUNNING_W)) <= 0:
