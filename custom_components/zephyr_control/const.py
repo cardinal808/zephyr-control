@@ -54,11 +54,12 @@ KINDS: Final = (WASHER, DRYER, DISHWASHER)
 HOME_CONNECT: Final = "home_connect"
 MIELE: Final = "miele"
 ELECTROLUX: Final = "electrolux"
+LG_THINQ: Final = "lg_thinq"
 PLUG: Final = "plug"
 GENERIC: Final = "generic"
-ADAPTERS: Final = (HOME_CONNECT, MIELE, ELECTROLUX, PLUG, GENERIC)
+ADAPTERS: Final = (HOME_CONNECT, MIELE, ELECTROLUX, LG_THINQ, PLUG, GENERIC)
 """How Control talks to the appliance: its brand integration, a smart plug (switch + power), or entities the user picks."""
-BRAND_ADAPTERS: Final = (HOME_CONNECT, MIELE, ELECTROLUX)
+BRAND_ADAPTERS: Final = (HOME_CONNECT, MIELE, ELECTROLUX, LG_THINQ)
 """Adapters that work through a device of the brand integration of the same name."""
 
 MODE_CONTROL: Final = "control"

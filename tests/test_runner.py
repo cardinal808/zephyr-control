@@ -361,3 +361,32 @@ async def test_electrolux_presses_its_start_button(hass: HomeAssistant, freezer:
     hass.states.async_set("sensor.test_power", "1800", {"unit_of_measurement": "W"})
     await _later(hass, freezer, timedelta(seconds=15))
     assert runner.state == "running"
+
+
+async def test_lg_presses_only_while_it_stands_still(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    Zephyr(hass)
+    hass.states.async_set("button.test_operation", "unknown")
+    hass.states.async_set("binary_sensor.test_remote_start", "on")
+    hass.states.async_set("sensor.test_power", "unavailable")
+    data = {
+        "kind": "washer",
+        "adapter": "lg_thinq",
+        "zephyr_appliance": "Wasmachine",
+        "device_id": "test-device",
+        "start_entity": "button.test_operation",
+        "ready_entity": "binary_sensor.test_remote_start",
+        "power_entity": "sensor.test_power",
+    }
+    runner = await _setup(hass, data)
+    press = async_mock_service(hass, "button", "press")
+    _fire(hass, "Wasmachine")
+    await hass.async_block_till_done()
+    # Its button starts and pauses: without knowing it stands still, Control does not press.
+    assert runner.reason == "running_unknown" and not press
+    hass.states.async_set("sensor.test_power", "1", {"unit_of_measurement": "W"})
+    await _later(hass, freezer, timedelta(seconds=30))
+    assert [c.data["entity_id"] for c in press] == ["button.test_operation"] and runner.state == "starting"
+    # Not confirmed: Control does not press again (that could pause it); it reports.
+    for _ in range(41):
+        await _later(hass, freezer, timedelta(seconds=15))
+    assert len(press) == 1 and runner.state == "failed" and runner.reason == "not_running"
