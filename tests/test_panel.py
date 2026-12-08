@@ -9,10 +9,11 @@ from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.zephyr_control.const import DOMAIN
-from custom_components.zephyr_control.panel import FRONTEND_DIR, PANEL_URL, STATIC_URL, WEBCOMPONENT
+from custom_components.zephyr_control.panel import FRONTEND_DIR, ICONS_JS, PANEL_URL, SIDEBAR_ICON, STATIC_URL, WEBCOMPONENT
 
 REGISTER = "homeassistant.components.panel_custom.async_register_panel"
 REMOVE = "homeassistant.components.frontend.async_remove_panel"
+EXTRA_JS = "homeassistant.components.frontend.add_extra_js_url"
 
 
 def _with_frontend(hass: HomeAssistant) -> MagicMock:
@@ -33,14 +34,19 @@ async def _setup(hass: HomeAssistant) -> MockConfigEntry:
 
 async def test_the_panel_registers_once(hass: HomeAssistant) -> None:
     http = _with_frontend(hass)
-    with patch(REGISTER, AsyncMock()) as register:
+    with patch(REGISTER, AsyncMock()) as register, patch(EXTRA_JS) as extra_js:
         entry = await _setup(hass)
         assert await hass.config_entries.async_reload(entry.entry_id)
         await hass.async_block_till_done()
     register.assert_awaited_once()
+    extra_js.assert_called_once()
+    assert extra_js.call_args.args[1].startswith(f"{STATIC_URL}/{ICONS_JS}?v=")
+    assert (FRONTEND_DIR / ICONS_JS).is_file()
     kwargs = register.await_args.kwargs
     assert kwargs["frontend_url_path"] == PANEL_URL
     assert kwargs["webcomponent_name"] == WEBCOMPONENT
+    assert kwargs["sidebar_title"] == "Zephyr Control"
+    assert kwargs["sidebar_icon"] == SIDEBAR_ICON == "zephyr_control:logo"
     assert kwargs["module_url"].startswith(f"{STATIC_URL}/{WEBCOMPONENT}.js?v=")
     http.async_register_static_paths.assert_awaited_once()
     assert (FRONTEND_DIR / f"{WEBCOMPONENT}.js").is_file(), "run 'npm run build' in frontend/"
@@ -54,7 +60,7 @@ async def test_no_panel_without_the_frontend(hass: HomeAssistant) -> None:
 
 async def test_the_panel_goes_when_control_is_disabled_or_removed(hass: HomeAssistant) -> None:
     _with_frontend(hass)
-    with patch(REGISTER, AsyncMock()), patch(REMOVE) as remove:
+    with patch(REGISTER, AsyncMock()), patch(EXTRA_JS), patch(REMOVE) as remove:
         entry = await _setup(hass)
         await hass.config_entries.async_set_disabled_by(entry.entry_id, ConfigEntryDisabler.USER)
         await hass.async_block_till_done()

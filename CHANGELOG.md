@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### 0.1.9 — Panel errors in the language of Home Assistant
+- Errors of the panel's commands (*ZEPHYR cannot plan right now*, *no proposal yet*, …) now come in the language of Home Assistant instead of always in English. The translation key stays, for the panel's own texts.
+
+### 0.1.8 — Own sidebar icon, name Zephyr Control
+SPEC-zephyr-control C8.
+- The panel has its own icon in the sidebar (wind, lightning bolt and sliders), coloured by Home Assistant like its other icons, and is called *Zephyr Control* in the sidebar and the panel.
+
 ### 0.1.7 — Panel: plan, costs and the dialog Plan
 SPEC-zephyr-control C8, OPDRACHT-control-api-panel.
 - The panel reads Control's websocket API: per appliance *ready by*, when it last finished, the chosen start or the window ZEPHYR may use, a 24-hour bar with the run and the goal, the costs and what starting now would cost (as soon as ZEPHYR delivers them), and the reason with the minutes left.
