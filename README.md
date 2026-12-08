@@ -4,7 +4,7 @@ Starts your appliances and drives your EV charger at the moments [ZEPHYR](https:
 
 **ZEPHYR plans, ZEPHYR Control carries out.** ZEPHYR knows the prices, the solar forecast, your batteries and your grid limits, and plans the batteries and your appliances in one calculation. ZEPHYR Control talks to the brands — washers, dryers, dishwashers, EV chargers, heat pumps — and starts or drives them at the planned moments.
 
-> **Status:** ZEPHYR Control starts washers, dryers and dishwashers at the moment ZEPHYR plans. Next: more brands, then the EV charger, solar surplus and the heat pump.
+> **Status:** ZEPHYR Control starts washers, dryers and dishwashers at the moment ZEPHYR plans. Peblar and other EV chargers follow ZEPHYR's plan. Next: more brands, solar surplus and the heat pump.
 
 ## Requirements
 - Home Assistant 2026.1 or newer.
@@ -41,12 +41,31 @@ For a brand, Control suggests the entities of the appliance's device; check them
 
 Each appliance gets a sensor *State* (idle, planned, waiting, starting, running, done, failed, shadow) with the reason and times, and Control fires the event `zephyr_control_appliance` (`appliance`, `appliance_id`, `state`, `reason`, `by`) for your own automations.
 
+## EV charger
+*Add EV charger* (one in this version): **Peblar** (local; Control suggests its entities) or **another integration** (a switch, optionally a current number in A, a binary sensor *car connected*, power and session energy).
+
+| Setting | |
+|---|---|
+| Phases, minimum and maximum current | what the installation allows; the power is current × 230 V × phases |
+| Ready by, kWh to add | the default goal of a session; per session to change (entities *Ready by*, *Goal*) |
+| Car battery (%), battery size, charge to | optional: with the car's state of charge the goal is a % |
+| Charging efficiency | grid kWh = kWh in the car / efficiency (default 90 %) |
+| Energy counter (total) | optional: with it Control registers the charger in ZEPHYR as a large consumer |
+
+**Charging** (select): *By plan* — ZEPHYR places the kWh still needed before *ready by* in the cheapest quarters, together with the batteries (which do not feed the car), and Control charges in those blocks at their power; it asks again every 15 minutes with what is still needed. *Solar only* — the same with solar left over only. *Charge now* — full power, plan ignored. *Don't charge*.
+
+**The grid comes first:** the power is capped at what the car draws plus ZEPHYR's `sensor.zephyr_grid_headroom`, every 10 s and at once when the room drops below zero. Without that room (an older ZEPHYR, or it is unavailable) Control charges at the minimum only.
+
+**One captain:** while Peblar's *Smart charging* is not *Default*, or someone else changes the switch or the current, Control writes nothing (state *Steered by another*) until you pick a charging mode again. With EVCC installed the first mode is *Don't charge*. A car that does not resume after a pause gets a notification, and the plan is asked again without pauses.
+
+The sensor *Charger* shows no car / connected / charging / done / steered by another, with the goal, what is charged and still needed, the planned blocks, the costs and why.
+
 ## Panel API (websocket)
 For ZEPHYR Control's own panel; your own cards can use it too.
 
 | Command | |
 |---|---|
-| `zephyr_control/subscribe` | everything the panel shows, at once and again after every change: `link`, `now`, `horizon_end` (24 h), and per appliance `id`, `name`, `kind`, `mode`, `state`, `reason`, `by`, `done_by`, `planned_start`, `planned_finish`, `window_start`, `window_end`, `start_deadline`, `started_at`, `last_finished`, `cost_eur`, `cost_now_eur`, `solar_share`, `profile` |
+| `zephyr_control/subscribe` | everything the panel shows, at once and again after every change: `link`, `now`, `horizon_end` (24 h), `chargers` (the EV charger: state, mode, goal, charged, blocks, costs, reason), and per appliance `id`, `name`, `kind`, `mode`, `state`, `reason`, `by`, `done_by`, `planned_start`, `planned_finish`, `window_start`, `window_end`, `start_deadline`, `started_at`, `last_finished`, `cost_eur`, `cost_now_eur`, `solar_share`, `profile` |
 | `zephyr_control/plan_preview` | ZEPHYR's proposal without fixing it (`appliance_id`, `earliest`, `done_by`, `runs`) → `start`, `finish`, `cost_eur`, `cost_now_eur`, `solar_share`, `reachable` |
 | `zephyr_control/plan` | plan (`appliance_id`, `earliest`, `done_by` as `HH:MM`, `runs`) |
 | `zephyr_control/start_now`, `zephyr_control/cancel` | `appliance_id` |

@@ -3,7 +3,7 @@
 The panel talks only to Control, never to ZEPHYR:
 
 - ``zephyr_control/subscribe``: everything the panel shows, at once and again after every change
-  (a run, the plan, the link, the set of appliances). Small enough to resend whole.
+  (a run, the plan, the link, the set of appliances, the EV charger). Small enough to resend whole.
 - ``zephyr_control/plan_preview``: ZEPHYR's proposal for the dialog *Plan*, without fixing it.
 - ``zephyr_control/plan``, ``start_now``, ``cancel``: the same as the buttons.
 
@@ -105,6 +105,7 @@ def snapshot(entry: ZephyrControlConfigEntry) -> dict[str, Any]:
         "now": now.isoformat(),
         "horizon_end": (now + HORIZON).isoformat(),
         "appliances": [_appliance(r) for r in runners],
+        "chargers": [{"id": c.charger.id, "name": c.charger.name, **c.as_dict()} for c in runtime.chargers.values()],
     }
 
 

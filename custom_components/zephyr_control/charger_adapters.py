@@ -1,0 +1,132 @@
+"""How Control reads and drives an EV charger (C4), from what the integration offers in HA.
+
+- **Peblar** (core, local; documented on home-assistant.io): switch *Charge* (start/pause), number
+  *Charge limit* (6 A … max, steps of 1 A), sensor *State* (charging, suspended, no_ev_connected,
+  error, fault, invalid), *Power*, *Session energy*, select *Smart charging*: Control only steers
+  while it is *Default* (otherwise the charger follows its own solar logic: one captain).
+- **Generic**: the user's switch, an optional current number (A), a binary_sensor that is on while
+  a car is plugged in, and optionally power and session energy. For any integration, HACS included.
+"""
+
+from __future__ import annotations
+
+from typing import Final
+
+from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN, UnitOfEnergy, UnitOfPower
+from homeassistant.core import HomeAssistant
+
+from .chargers import Charger
+from .const import PEBLAR
+
+PEBLAR_CONNECTED: Final = frozenset({"charging", "suspended"})
+PEBLAR_NOT_CONNECTED: Final = frozenset({"no_ev_connected"})
+PEBLAR_FAULT: Final = frozenset({"error", "fault", "invalid"})
+CHARGING_W: Final = 100
+"""Above this power the car charges."""
+
+FOREIGN_SMART_MODE: Final = "charger_smart_mode"
+"""The charger follows its own smart charging (solar, schedule): Control does not steer."""
+
+_GONE: Final = (None, STATE_UNAVAILABLE, STATE_UNKNOWN)
+
+
+class ChargerAdapter:
+    def __init__(self, hass: HomeAssistant, charger: Charger) -> None:
+        self.hass = hass
+        self.charger = charger
+
+    def _state(self, entity_id: str | None) -> str | None:
+        if entity_id is None:
+            return None
+        state = self.hass.states.get(entity_id)
+        return state.state if state is not None else None
+
+    def _number(self, entity_id: str | None, kilo: str | None = None) -> float | None:
+        if entity_id is None:
+            return None
+        state = self.hass.states.get(entity_id)
+        if state is None or state.state in _GONE:
+            return None
+        try:
+            value = float(state.state)
+        except ValueError:
+            return None
+        return value * 1000 if kilo and state.attributes.get("unit_of_measurement") == kilo else value
+
+    def connected(self) -> bool | None:
+        """Is a car plugged in? None: unknown (unavailable)."""
+        state = self._state(self.charger.connected_entity)
+        if state in _GONE:
+            return None
+        return state == STATE_ON
+
+    def fault(self) -> bool:
+        return False
+
+    def power_w(self) -> float | None:
+        return self._number(self.charger.power_entity, UnitOfPower.KILO_WATT)
+
+    def charging(self) -> bool | None:
+        power = self.power_w()
+        return None if power is None else power > CHARGING_W
+
+    def session_kwh(self) -> float | None:
+        wh = self._number(self.charger.session_energy_entity)
+        if wh is None:
+            return None
+        state = self.hass.states.get(self.charger.session_energy_entity or "")
+        unit = state.attributes.get("unit_of_measurement") if state else None
+        return wh / 1000 if unit == UnitOfEnergy.WATT_HOUR else wh
+
+    def switch_on(self) -> bool | None:
+        state = self._state(self.charger.charge_switch)
+        return None if state in _GONE else state == STATE_ON
+
+    def current_a(self) -> float | None:
+        return self._number(self.charger.current_entity)
+
+    def foreign_steering(self) -> str | None:
+        """Why someone else steers the charger right now, or None."""
+        return None
+
+    async def async_switch(self, on: bool) -> None:
+        await self.hass.services.async_call(
+            "switch", "turn_on" if on else "turn_off", {"entity_id": self.charger.charge_switch}, blocking=True
+        )
+
+    async def async_set_current(self, amps: int) -> None:
+        if self.charger.current_entity is None:
+            return
+        await self.hass.services.async_call("number", "set_value", {"entity_id": self.charger.current_entity, "value": amps}, blocking=True)
+
+
+class PeblarAdapter(ChargerAdapter):
+    def connected(self) -> bool | None:
+        state = self._state(self.charger.connected_entity)
+        if state in PEBLAR_CONNECTED or state in PEBLAR_FAULT:
+            return True
+        if state in PEBLAR_NOT_CONNECTED:
+            return False
+        return None
+
+    def fault(self) -> bool:
+        return self._state(self.charger.connected_entity) in PEBLAR_FAULT
+
+    def charging(self) -> bool | None:
+        state = self._state(self.charger.connected_entity)
+        if state == "charging":
+            return True
+        power = super().charging()
+        if power is not None:
+            return power
+        return False if state in PEBLAR_CONNECTED | PEBLAR_NOT_CONNECTED else None
+
+    def foreign_steering(self) -> str | None:
+        mode = self._state(self.charger.smart_mode_entity)
+        if mode in _GONE:
+            return None
+        return None if str(mode).lower() == "default" else FOREIGN_SMART_MODE
+
+
+def charger_adapter_for(hass: HomeAssistant, charger: Charger) -> ChargerAdapter:
+    return PeblarAdapter(hass, charger) if charger.adapter == PEBLAR else ChargerAdapter(hass, charger)

@@ -11,36 +11,62 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import selector
 
 from .appliances import ApplianceConfigError, validate, zephyr_name_taken
+from .chargers import validate_charger
 from .const import (
     ADAPTERS,
     BRAND_ADAPTERS,
+    CHARGER_ADAPTERS,
     CONF_ADAPTER,
+    CONF_BATTERY_KWH,
+    CONF_CHARGE_SWITCH,
     CONF_CONFIRM_MIN,
+    CONF_CONNECTED,
+    CONF_CURRENT,
     CONF_DEVICE,
     CONF_DONE_BY,
     CONF_DOOR,
+    CONF_EFFICIENCY,
+    CONF_ENERGY,
     CONF_GRACE_MIN,
     CONF_KIND,
+    CONF_MAX_A,
+    CONF_MIN_A,
     CONF_MODE,
     CONF_NAME,
+    CONF_PHASES,
     CONF_POWER,
     CONF_READY,
+    CONF_READY_BY,
     CONF_RUNNING_W,
+    CONF_SESSION_ENERGY,
+    CONF_SMART_MODE,
+    CONF_SOC,
     CONF_START,
     CONF_STATUS,
     CONF_SWITCH,
+    CONF_TARGET_KWH,
+    CONF_TARGET_SOC,
     CONF_ZEPHYR_APPLIANCE,
     DEFAULT_CONFIRM_MIN,
+    DEFAULT_EFFICIENCY,
     DEFAULT_GRACE_MIN,
+    DEFAULT_MAX_A,
+    DEFAULT_MIN_A,
+    DEFAULT_PHASES,
+    DEFAULT_READY_BY,
     DEFAULT_RUNNING_W,
+    DEFAULT_TARGET_KWH,
+    DEFAULT_TARGET_SOC,
     DOMAIN,
     HOME_CONNECT,
     KINDS,
     MIELE,
     MODE_CONTROL,
     MODES,
+    PEBLAR,
     PLUG,
     SUBENTRY_APPLIANCE,
+    SUBENTRY_CHARGER,
     WASHER,
 )
 
@@ -51,7 +77,7 @@ class ZephyrControlConfigFlow(ConfigFlow, domain=DOMAIN):
     @classmethod
     @callback
     def async_get_supported_subentry_types(cls, config_entry: ConfigEntry[Any]) -> dict[str, type[ConfigSubentryFlow]]:
-        return {SUBENTRY_APPLIANCE: ApplianceSubentryFlow}
+        return {SUBENTRY_APPLIANCE: ApplianceSubentryFlow, SUBENTRY_CHARGER: ChargerSubentryFlow}
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
@@ -286,3 +312,173 @@ class ApplianceSubentryFlow(ConfigSubentryFlow):
         except ApplianceConfigError as err:
             return {"base": str(err.args[0])}
         return self._check_name(data, except_id)
+
+
+# --- the EV charger (C4) -----------------------------------------------------------------------
+
+# Peblar's entities by words in their ids and translation keys (include, exclude): only a suggestion.
+_PEBLAR_HINTS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = {
+    CONF_CHARGE_SWITCH: ("switch", ("charge",), ("force", "phase", "lock", "solar")),
+    CONF_CURRENT: ("number", ("limit", "current"), ("solar", "threshold", "target")),
+    CONF_CONNECTED: ("sensor", ("cp_state", "state"), ("limit", "source", "phase", "uptime")),
+    CONF_POWER: ("sensor", ("power",), ("phase", "factor")),
+    CONF_SESSION_ENERGY: ("sensor", ("session",), ()),
+    CONF_ENERGY: ("sensor", ("lifetime", "energy_total", "total_energy"), ("session",)),
+    CONF_SMART_MODE: ("select", ("smart_charging", "smart", "charging_mode"), ()),
+}
+
+
+def _suggest_peblar(hass: HomeAssistant, device_id: str | None) -> dict[str, str]:
+    found: dict[str, str] = {}
+    if not device_id:
+        return found
+    entries = er.async_entries_for_device(er.async_get(hass), device_id)
+    for key, (domain, words, unless) in _PEBLAR_HINTS.items():
+        for e in entries:
+            text = f"{e.entity_id} {e.unique_id} {e.translation_key or ''}".lower()
+            if e.domain == domain and any(w in text for w in words) and not any(u in text for u in unless):
+                found[key] = e.entity_id
+                break
+    return found
+
+
+def _charger_entity_fields(hass: HomeAssistant, adapter: str, values: dict[str, Any]) -> dict[Any, Any]:
+    device = values.get(CONF_DEVICE)
+    if adapter == PEBLAR:
+
+        def own(domain: str) -> selector.EntitySelector:
+            return _entity([], include=_device_entities(hass, device, domain))
+
+        return {
+            _req(CONF_CHARGE_SWITCH, values): own("switch"),
+            _opt(CONF_CURRENT, values): own("number"),
+            _req(CONF_CONNECTED, values): own("sensor"),
+            _opt(CONF_POWER, values): own("sensor"),
+            _opt(CONF_SESSION_ENERGY, values): own("sensor"),
+            _opt(CONF_ENERGY, values): own("sensor"),
+            _opt(CONF_SMART_MODE, values): own("select"),
+        }
+    return {
+        _req(CONF_CHARGE_SWITCH, values): _entity(["switch"]),
+        _opt(CONF_CURRENT, values): _entity(["number", "input_number"]),
+        _req(CONF_CONNECTED, values): _entity(["binary_sensor"]),
+        _opt(CONF_POWER, values): _entity(["sensor"], "power"),
+        _opt(CONF_SESSION_ENERGY, values): _entity(["sensor"], "energy"),
+        _opt(CONF_ENERGY, values): _entity(["sensor"], "energy"),
+    }
+
+
+def _amps() -> selector.NumberSelector:
+    return selector.NumberSelector(
+        selector.NumberSelectorConfig(min=6, max=63, step=1, unit_of_measurement="A", mode=selector.NumberSelectorMode.BOX)
+    )
+
+
+def _charger_settings_fields(values: dict[str, Any]) -> dict[Any, Any]:
+    def box(minimum: float, maximum: float, step: float, unit: str) -> selector.NumberSelector:
+        return selector.NumberSelector(
+            selector.NumberSelectorConfig(
+                min=minimum, max=maximum, step=step, unit_of_measurement=unit, mode=selector.NumberSelectorMode.BOX
+            )
+        )
+
+    return {
+        vol.Required(CONF_PHASES, default=str(values.get(CONF_PHASES, DEFAULT_PHASES))): _select(("1", "3"), "phases"),
+        vol.Required(CONF_MIN_A, default=values.get(CONF_MIN_A, DEFAULT_MIN_A)): _amps(),
+        vol.Required(CONF_MAX_A, default=values.get(CONF_MAX_A, DEFAULT_MAX_A)): _amps(),
+        vol.Required(CONF_READY_BY, default=values.get(CONF_READY_BY, DEFAULT_READY_BY)): selector.TimeSelector(),
+        vol.Required(CONF_TARGET_KWH, default=values.get(CONF_TARGET_KWH, DEFAULT_TARGET_KWH)): box(1, 150, 1, "kWh"),
+        _opt(CONF_SOC, values): _entity(["sensor"], "battery"),
+        _opt(CONF_BATTERY_KWH, values): box(5, 200, 0.5, "kWh"),
+        vol.Required(CONF_TARGET_SOC, default=values.get(CONF_TARGET_SOC, DEFAULT_TARGET_SOC)): box(20, 100, 5, "%"),
+        vol.Required(CONF_EFFICIENCY, default=values.get(CONF_EFFICIENCY, DEFAULT_EFFICIENCY)): box(50, 100, 1, "%"),
+    }
+
+
+def _clean_charger(base: dict[str, Any], user_input: dict[str, Any]) -> dict[str, Any]:
+    data = {**base, **{k: v for k, v in user_input.items() if v not in (None, "")}}
+    for key in (CONF_PHASES, CONF_MIN_A, CONF_MAX_A, CONF_TARGET_SOC):
+        if key in data:
+            data[key] = int(data[key])
+    for key in (CONF_TARGET_KWH, CONF_BATTERY_KWH, CONF_EFFICIENCY):
+        if key in data:
+            data[key] = float(data[key])
+    return data
+
+
+class ChargerSubentryFlow(ConfigSubentryFlow):
+    """The EV charger (one in version 1, D4): how Control reaches it, then the installation, car and goal."""
+
+    def __init__(self) -> None:
+        self._base: dict[str, Any] = {}
+        self._name = ""
+
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        entry = self._get_entry()
+        if any(s.subentry_type == SUBENTRY_CHARGER for s in entry.subentries.values()):
+            return self.async_abort(reason="single_charger")
+        if user_input is not None:
+            self._name = str(user_input[CONF_NAME]).strip()
+            self._base = {CONF_ADAPTER: user_input[CONF_ADAPTER]}
+            if user_input[CONF_ADAPTER] == PEBLAR:
+                return await self.async_step_device()
+            return await self.async_step_entities()
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_NAME): selector.TextSelector(),
+                vol.Required(CONF_ADAPTER, default=PEBLAR): _select(CHARGER_ADAPTERS, "charger_adapter"),
+            }
+        )
+        return self.async_show_form(step_id="user", data_schema=schema)
+
+    async def async_step_device(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        if user_input is not None:
+            self._base[CONF_DEVICE] = user_input[CONF_DEVICE]
+            return await self.async_step_entities()
+        schema = vol.Schema({vol.Required(CONF_DEVICE): selector.DeviceSelector(selector.DeviceSelectorConfig(integration=PEBLAR))})
+        return self.async_show_form(step_id="device", data_schema=schema)
+
+    async def async_step_entities(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        adapter = self._base[CONF_ADAPTER]
+        values = {**_suggest_peblar(self.hass, self._base.get(CONF_DEVICE)), **self._base}
+        if user_input is not None:
+            self._base = _clean_charger(self._base, user_input)
+            return await self.async_step_settings()
+        return self.async_show_form(
+            step_id="entities",
+            data_schema=vol.Schema(_charger_entity_fields(self.hass, adapter, values)),
+            description_placeholders={"adapter": adapter},
+        )
+
+    async def async_step_settings(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        errors: dict[str, str] = {}
+        values: dict[str, Any] = dict(self._base)
+        if user_input is not None:
+            data = _clean_charger(self._base, user_input)
+            values = data
+            try:
+                validate_charger(data)
+            except ApplianceConfigError as err:
+                errors = {"base": str(err.args[0])}
+            else:
+                return self.async_create_entry(title=self._name, data=data)
+        return self.async_show_form(step_id="settings", data_schema=vol.Schema(_charger_settings_fields(values)), errors=errors)
+
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Everything but the adapter and the device (for those: remove and add again)."""
+        entry = self._get_entry()
+        subentry = self._get_reconfigure_subentry()
+        base = {k: subentry.data[k] for k in (CONF_ADAPTER, CONF_DEVICE) if k in subentry.data}
+        values: dict[str, Any] = dict(subentry.data)
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            data = _clean_charger(base, user_input)
+            values = data
+            try:
+                validate_charger(data)
+            except ApplianceConfigError as err:
+                errors = {"base": str(err.args[0])}
+            else:
+                return self.async_update_and_abort(entry, subentry, data=data)
+        fields = {**_charger_entity_fields(self.hass, base[CONF_ADAPTER], values), **_charger_settings_fields(values)}
+        return self.async_show_form(step_id="reconfigure", data_schema=vol.Schema(fields), errors=errors)

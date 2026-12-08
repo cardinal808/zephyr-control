@@ -34,6 +34,16 @@
           "failed": "Mislukt",
           "shadow": "Zou nu starten (schaduw)"
         }
+      },
+      "charger_state": {
+        "name": "Laadpaal",
+        "state": {
+          "idle": "Geen auto",
+          "connected": "Auto aangesloten",
+          "charging": "Laadt",
+          "done": "Klaar",
+          "blocked": "Wordt door een ander gestuurd"
+        }
       }
     },
     "button": {
@@ -45,6 +55,30 @@
       },
       "cancel": {
         "name": "Annuleren"
+      }
+    },
+    "select": {
+      "charge_mode": {
+        "name": "Laden",
+        "state": {
+          "plan": "Volgens plan",
+          "now": "Nu laden",
+          "solar": "Alleen zon",
+          "off": "Niet laden"
+        }
+      }
+    },
+    "time": {
+      "ready_by": {
+        "name": "Klaar om"
+      }
+    },
+    "number": {
+      "goal_kwh": {
+        "name": "Doel (kWh erbij)"
+      },
+      "goal_soc": {
+        "name": "Doel (laden tot)"
       }
     }
   },
@@ -181,6 +215,131 @@
       "abort": {
         "reconfigure_successful": "Het apparaat is gewijzigd."
       }
+    },
+    "charger": {
+      "initiate_flow": {
+        "user": "Laadpaal toevoegen"
+      },
+      "entry_type": "Laadpaal",
+      "step": {
+        "user": {
+          "title": "Laadpaal",
+          "data": {
+            "name": "Naam",
+            "adapter": "Via"
+          },
+          "data_description": {
+            "adapter": "Peblar (lokaal), of een andere integratie waarvan je de entiteiten kiest."
+          },
+          "description": "De laadpaal die ZEPHYR Control volgens het plan van ZEPHYR stuurt (één in deze versie)."
+        },
+        "device": {
+          "title": "Laadpaal",
+          "data": {
+            "device_id": "Laadpaal"
+          },
+          "data_description": {
+            "device_id": "De laadpaal in de Peblar-integratie."
+          }
+        },
+        "entities": {
+          "title": "Entiteiten van de laadpaal",
+          "data": {
+            "charge_switch": "Laden (schakelaar)",
+            "current_entity": "Laadstroom (A)",
+            "connected_entity": "Auto aangesloten",
+            "power_entity": "Vermogen",
+            "session_energy_entity": "Energie deze sessie",
+            "energy_entity": "Energieteller (totaal)",
+            "smart_mode_entity": "Slim laden"
+          },
+          "data_description": {
+            "charge_switch": "Start en pauzeert het laden.",
+            "current_entity": "Optioneel: zet de laadstroom. Zonder dit zet Control alleen aan en uit.",
+            "connected_entity": "Peblar: State. Anders: een binaire sensor die aan is zolang er een auto aangesloten is.",
+            "power_entity": "Voor de netruimte en om te zien dat de auto laadt.",
+            "session_energy_entity": "kWh van deze sessie.",
+            "energy_entity": "Hiermee meldt Control de laadpaal bij ZEPHYR aan als grote verbruiker.",
+            "smart_mode_entity": "Control stuurt alleen als dit op Default staat; anders volgt de laadpaal zijn eigen logica."
+          },
+          "description": "Control heeft de entiteiten van de laadpaal voorgesteld; controleer ze."
+        },
+        "settings": {
+          "title": "Installatie, auto en doel",
+          "data": {
+            "phases": "Fasen",
+            "min_current": "Minimale stroom",
+            "max_current": "Maximale stroom",
+            "ready_by": "Klaar om",
+            "target_kwh": "kWh erbij",
+            "soc_entity": "Accu van de auto (%)",
+            "battery_kwh": "Accu van de auto",
+            "target_soc": "Laden tot",
+            "efficiency": "Laadrendement"
+          },
+          "data_description": {
+            "max_current": "Wat de installatie toestaat (zekering, kabel, laadpaal).",
+            "ready_by": "Het standaarddoel van een sessie; per sessie aan te passen.",
+            "target_kwh": "Zonder accusensor: de standaard kWh per sessie.",
+            "soc_entity": "Optioneel: de laadstand van de auto, uit zijn eigen integratie.",
+            "target_soc": "Met een accusensor: het standaard % per sessie."
+          }
+        },
+        "reconfigure": {
+          "title": "Laadpaal wijzigen",
+          "data": {
+            "charge_switch": "Laden (schakelaar)",
+            "current_entity": "Laadstroom (A)",
+            "connected_entity": "Auto aangesloten",
+            "power_entity": "Vermogen",
+            "session_energy_entity": "Energie deze sessie",
+            "energy_entity": "Energieteller (totaal)",
+            "smart_mode_entity": "Slim laden",
+            "phases": "Fasen",
+            "min_current": "Minimale stroom",
+            "max_current": "Maximale stroom",
+            "ready_by": "Klaar om",
+            "target_kwh": "kWh erbij",
+            "soc_entity": "Accu van de auto (%)",
+            "battery_kwh": "Accu van de auto",
+            "target_soc": "Laden tot",
+            "efficiency": "Laadrendement"
+          },
+          "data_description": {
+            "charge_switch": "Start en pauzeert het laden.",
+            "current_entity": "Optioneel: zet de laadstroom. Zonder dit zet Control alleen aan en uit.",
+            "connected_entity": "Peblar: State. Anders: een binaire sensor die aan is zolang er een auto aangesloten is.",
+            "power_entity": "Voor de netruimte en om te zien dat de auto laadt.",
+            "session_energy_entity": "kWh van deze sessie.",
+            "energy_entity": "Hiermee meldt Control de laadpaal bij ZEPHYR aan als grote verbruiker.",
+            "smart_mode_entity": "Control stuurt alleen als dit op Default staat; anders volgt de laadpaal zijn eigen logica.",
+            "max_current": "Wat de installatie toestaat (zekering, kabel, laadpaal).",
+            "ready_by": "Het standaarddoel van een sessie; per sessie aan te passen.",
+            "target_kwh": "Zonder accusensor: de standaard kWh per sessie.",
+            "soc_entity": "Optioneel: de laadstand van de auto, uit zijn eigen integratie.",
+            "target_soc": "Met een accusensor: het standaard % per sessie."
+          }
+        }
+      },
+      "error": {
+        "unknown_kind": "Onbekende soort.",
+        "unknown_adapter": "Onbekende adapter.",
+        "zephyr_appliance_required": "Vul de naam van het apparaat in ZEPHYR in.",
+        "device_required": "Kies het apparaat.",
+        "plug_entities_required": "Kies de schakelaar en de vermogenssensor van de stekker.",
+        "unknown_mode": "Onbekende stand.",
+        "running_w_positive": "Het vermogen moet boven 0 W liggen.",
+        "zephyr_appliance_taken": "Een ander apparaat in Control volgt dit ZEPHYR-apparaat al.",
+        "start_entity_required": "Kies wat het apparaat start.",
+        "charger_entities_required": "Kies de schakelaar en wat zegt dat er een auto aangesloten is.",
+        "phases_1_or_3": "Kies 1 of 3 fasen.",
+        "current_range": "Minimale en maximale stroom: 6–63 A, het minimum niet boven het maximum.",
+        "battery_required": "Vul bij een accusensor ook de grootte van de accu in."
+      },
+      "abort": {
+        "single_charger": "Deze versie stuurt één laadpaal; die is al ingesteld.",
+        "reconfigure_successful": "Het apparaat is gewijzigd."
+      }
     }
   },
   "selector": {
@@ -203,6 +362,18 @@
       "options": {
         "control": "Sturen",
         "shadow": "Schaduw (alleen tonen)"
+      }
+    },
+    "charger_adapter": {
+      "options": {
+        "peblar": "Peblar",
+        "generic": "Andere integratie (kies de entiteiten)"
+      }
+    },
+    "phases": {
+      "options": {
+        "1": "1 fase",
+        "3": "3 fasen"
       }
     }
   },
@@ -248,6 +419,18 @@
     },
     "preview_unsupported": {
       "message": "Deze ZEPHYR kan nog geen voorstel tonen; plan zonder voorbeeld."
+    },
+    "unknown_mode": {
+      "message": "Onbekende laadstand."
+    },
+    "no_session": {
+      "message": "Er is geen auto aangesloten: het doel hoort bij een sessie."
+    },
+    "charger_not_reachable": {
+      "message": "{name}: ZEPHYR haalt het hele doel niet vóór {ready_by}; gepland {kwh} kWh."
+    },
+    "charger_not_resuming": {
+      "message": "{name}: de auto laadt na een pauze niet verder. Control vraagt nu één run zonder pauzes."
     }
   }
 }

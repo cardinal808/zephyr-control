@@ -1,0 +1,404 @@
+"""The EV charger follows ZEPHYR's plan (C4): a Peblar stood in for by its entities, ZEPHYR by its contract."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from typing import Any
+
+from freezegun.api import FrozenDateTimeFactory
+from homeassistant.components import persistent_notification
+from homeassistant.config_entries import ConfigSubentryData
+from homeassistant.core import Event, HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse, callback
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
+from pytest_homeassistant_custom_component.typing import WebSocketGenerator
+
+from custom_components.zephyr_control.charger_runner import ChargerRunner
+from custom_components.zephyr_control.const import DOMAIN, SUBENTRY_CHARGER
+
+V1 = ["get_plan", "plan_appliance", "clear_appliance", "appliance_start_event", "plan_flexible", "plan_changed_event"]
+ALL = [*V1, "grid_headroom", "register_load"]
+CID = "01TESTCHARGER"
+PEBLAR: dict[str, Any] = {
+    "adapter": "peblar",
+    "device_id": "test-device",
+    "charge_switch": "switch.test_charge",
+    "current_entity": "number.test_charge_limit",
+    "connected_entity": "sensor.test_state",
+    "power_entity": "sensor.test_power",
+    "session_energy_entity": "sensor.test_session_energy",
+    "smart_mode_entity": "select.test_smart_charging",
+    "phases": 3,
+    "min_current": 6,
+    "max_current": 16,
+    "ready_by": "07:00:00",
+    "target_kwh": 18,
+    "efficiency": 90,
+}
+
+
+class Zephyr:
+    """ZEPHYR by its contract: plan_flexible answers one block from now for two hours."""
+
+    def __init__(self, hass: HomeAssistant, features: list[str], power_w: int = 6900, known_load: str | None = None) -> None:
+        self.requests: list[dict[str, Any]] = []
+        self.cleared: list[str] = []
+        self.registered: list[dict[str, Any]] = []
+        self.power_w = power_w
+
+        async def get_api(call: ServiceCall) -> ServiceResponse:
+            return {"api_version": 1, "zephyr_version": "0.8.400", "features": features}
+
+        async def get_plan(call: ServiceCall) -> ServiceResponse:
+            return {"state": None, "blocks": [], "timeline": []}
+
+        async def plan_flexible(call: ServiceCall) -> ServiceResponse:
+            self.requests.append(dict(call.data))
+            now = dt_util.utcnow()
+            block = {
+                "start": (now - timedelta(minutes=1)).isoformat(),
+                "end": (now + timedelta(hours=2)).isoformat(),
+                "power_w": self.power_w,
+            }
+            return {
+                "load": call.data["load"],
+                "blocks": [block],
+                "kwh": call.data["energy_kwh"],
+                "need_kwh": call.data["energy_kwh"],
+                "cost": 2.1,
+                "reachable": True,
+            }
+
+        async def clear_flexible(call: ServiceCall) -> None:
+            self.cleared.append(call.data["load"])
+
+        async def register_load(call: ServiceCall) -> ServiceResponse:
+            self.registered.append(dict(call.data))
+            return {"load": known_load or call.data["load"], "known": known_load is not None, "changed": True, "reload": True}
+
+        for name, handler, response in (
+            ("get_api", get_api, SupportsResponse.ONLY),
+            ("get_plan", get_plan, SupportsResponse.ONLY),
+            ("plan_flexible", plan_flexible, SupportsResponse.ONLY),
+            ("register_load", register_load, SupportsResponse.ONLY),
+        ):
+            hass.services.async_register("zephyr", name, handler, supports_response=response)
+        hass.services.async_register("zephyr", "clear_flexible", clear_flexible)
+
+
+class Peblar:
+    """The charger's entities; the switch and the current follow what is written, like the real one."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self.hass = hass
+        self.writes: list[tuple[str, Any]] = []
+        hass.states.async_set("sensor.test_state", "no_ev_connected")
+        hass.states.async_set("switch.test_charge", "off")
+        hass.states.async_set("number.test_charge_limit", "16")
+        hass.states.async_set("sensor.test_power", "0", {"unit_of_measurement": "W"})
+        hass.states.async_set("sensor.test_session_energy", "0", {"unit_of_measurement": "kWh"})
+        hass.states.async_set("select.test_smart_charging", "default")
+
+    def register(self) -> None:
+        """After Control's setup (its own platforms register these domains too)."""
+
+        async def switch(call: ServiceCall) -> None:
+            on = call.service == "turn_on"
+            self.writes.append(("switch", on))
+            self.hass.states.async_set("switch.test_charge", "on" if on else "off")
+
+        async def current(call: ServiceCall) -> None:
+            self.writes.append(("current", call.data["value"]))
+            self.hass.states.async_set("number.test_charge_limit", str(call.data["value"]))
+
+        self.hass.services.async_register("switch", "turn_on", switch)
+        self.hass.services.async_register("switch", "turn_off", switch)
+        self.hass.services.async_register("number", "set_value", current)
+
+    def plug_in(self, charging_w: float = 0) -> None:
+        self.hass.states.async_set("sensor.test_state", "charging" if charging_w else "suspended")
+        self.hass.states.async_set("sensor.test_power", str(charging_w), {"unit_of_measurement": "W"})
+
+
+async def _setup(hass: HomeAssistant, data: dict[str, Any] | None = None) -> ChargerRunner:
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="ZEPHYR Control",
+        subentries_data=[
+            ConfigSubentryData(data=data or PEBLAR, subentry_type=SUBENTRY_CHARGER, title="Laadpaal", unique_id=None, subentry_id=CID)
+        ],
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry.runtime_data.chargers[CID]
+
+
+async def _tick(hass: HomeAssistant, freezer: FrozenDateTimeFactory, seconds: float = 10) -> None:
+    freezer.tick(timedelta(seconds=seconds))
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+
+
+async def test_a_session_follows_zephyrs_plan(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    zephyr = Zephyr(hass, ALL)
+    peblar = Peblar(hass)
+    hass.states.async_set("sensor.zephyr_grid_headroom", "9000")
+    runner = await _setup(hass)
+    peblar.register()
+    assert runner.state == "idle" and runner.mode == "plan"
+
+    peblar.plug_in()
+    await _tick(hass, freezer)
+    (request,) = zephyr.requests
+    assert request["load"] == "control_ev" and request["energy_kwh"] == 20.0  # 18 kWh at 90 %
+    assert (request["min_w"], request["max_w"], request["step_w"]) == (4140, 11040, 690)
+    assert request["interruptible"] is True and request["source"] == "any"
+    deadline = dt_util.as_local(dt_util.parse_datetime(request["deadline"]))  # type: ignore[arg-type]
+    assert (deadline.hour, deadline.minute) == (7, 0)
+    assert peblar.writes == [("current", 10), ("switch", True)]  # 6900 W / 690 W per A
+    assert runner.target_w == 6900
+
+    peblar.plug_in(charging_w=6900)
+    await _tick(hass, freezer)
+    assert runner.state == "charging"
+
+    # The car got its kWh: the plan goes, the charger stops.
+    hass.states.async_set("sensor.test_session_energy", "20.1", {"unit_of_measurement": "kWh"})
+    await _tick(hass, freezer)
+    assert zephyr.cleared == ["control_ev"] and ("switch", False) in peblar.writes and runner.state == "done"
+
+    # Unplugged: the session ends.
+    hass.states.async_set("sensor.test_state", "no_ev_connected")
+    await _tick(hass, freezer)
+    assert runner.state == "idle" and runner.session is None
+
+
+async def test_the_grid_comes_first(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    Zephyr(hass, ALL)
+    peblar = Peblar(hass)
+    hass.states.async_set("sensor.zephyr_grid_headroom", "5000")
+    runner = await _setup(hass)
+    peblar.register()
+    peblar.plug_in(charging_w=6900)
+    await _tick(hass, freezer)
+    assert runner.target_w == 6900
+
+    # The house needs more: ZEPHYR reports less room; Control follows at once, without waiting for its loop.
+    hass.states.async_set("sensor.zephyr_grid_headroom", "-1500")
+    await hass.async_block_till_done()
+    assert peblar.writes[-1] == ("current", 7) and runner.as_dict()["reason"] == "grid_limit"  # 5400 W
+
+    hass.states.async_set("sensor.zephyr_grid_headroom", "-5000")
+    await hass.async_block_till_done()
+    assert peblar.writes[-1] == ("switch", False)  # below 6 A: off
+
+
+async def test_without_room_only_the_minimum(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    Zephyr(hass, V1)  # an older ZEPHYR: no grid room
+    peblar = Peblar(hass)
+    runner = await _setup(hass)
+    peblar.register()
+    peblar.plug_in()
+    await _tick(hass, freezer)
+    assert peblar.writes == [("current", 6), ("switch", True)] and runner.as_dict()["reason"] == "no_headroom"
+
+
+async def test_one_captain(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    Zephyr(hass, ALL)
+    peblar = Peblar(hass)
+    hass.states.async_set("sensor.zephyr_grid_headroom", "9000")
+    runner = await _setup(hass)
+    peblar.register()
+    peblar.plug_in()
+    await _tick(hass, freezer)
+    written = len(peblar.writes)
+
+    # Someone sets the current in the app, well after Control's write: Control lets go.
+    await _tick(hass, freezer, 30)
+    hass.states.async_set("number.test_charge_limit", "16")
+    await _tick(hass, freezer)
+    assert runner.state == "blocked" and runner.as_dict()["reason"] == "other_captain"
+    await _tick(hass, freezer)
+    assert len(peblar.writes) == written
+
+    # The user picks a mode again: Control takes the helm.
+    await hass.services.async_call(
+        "select", "select_option", {"entity_id": _entity(hass, "select", "charge_mode"), "option": "plan"}, blocking=True
+    )
+    assert runner.state != "blocked" and peblar.writes[-1] == ("current", 10)
+
+    # The charger's own smart charging: Control writes nothing.
+    hass.states.async_set("select.test_smart_charging", "pure_solar")
+    await _tick(hass, freezer)
+    assert runner.state == "blocked" and runner.as_dict()["reason"] == "charger_smart_mode"
+
+
+async def test_modes_now_and_off(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    zephyr = Zephyr(hass, ALL)
+    peblar = Peblar(hass)
+    hass.states.async_set("sensor.zephyr_grid_headroom", "20000")
+    runner = await _setup(hass)
+    peblar.register()
+    peblar.plug_in()
+    await _tick(hass, freezer)
+    await runner.async_set_mode("now")
+    assert peblar.writes[-1] == ("current", 16) and zephyr.cleared == ["control_ev"]
+    await runner.async_set_mode("off")
+    assert peblar.writes[-1] == ("switch", False)
+    await runner.async_set_mode("solar")
+    await _tick(hass, freezer, 61)  # a minute after switching off
+    assert zephyr.requests[-1]["source"] == "solar_only" and peblar.writes[-1] == ("switch", True)
+
+
+async def test_a_car_that_does_not_resume(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    zephyr = Zephyr(hass, ALL)
+    peblar = Peblar(hass)
+    hass.states.async_set("sensor.zephyr_grid_headroom", "9000")
+    runner = await _setup(hass)
+    peblar.register()
+    peblar.plug_in()  # suspended, no power
+    for _ in range(32):  # 5 minutes, then the plan is asked again
+        await _tick(hass, freezer)
+    assert runner.session is not None and runner.session.continuous
+    assert zephyr.requests[-1]["interruptible"] is False
+    found = persistent_notification._async_get_or_create_notifications(hass)
+    assert any("does not resume" in n["message"] for n in found.values())
+
+
+async def test_registered_in_zephyr_and_state_reported(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    zephyr = Zephyr(hass, ALL, known_load="ev")
+    peblar = Peblar(hass)
+    hass.states.async_set("sensor.zephyr_grid_headroom", "9000")
+    states: list[tuple[str, str]] = []
+
+    @callback
+    def record(event: Event[Any]) -> None:
+        states.append((event.data["load"], event.data["state"]))
+
+    hass.bus.async_listen("zephyr_control_state", record)
+    runner = await _setup(hass, {**PEBLAR, "energy_entity": "sensor.test_lifetime"})
+    peblar.register()
+    assert zephyr.registered == [
+        {
+            "load": "control_ev",
+            "kind": "ev",
+            "energy_entity": "sensor.test_lifetime",
+            "name": "Laadpaal",
+            "power_entity": "sensor.test_power",
+        }
+    ]
+    assert runner.load == "ev"  # the user already had it as a consumer: that id
+    peblar.plug_in(charging_w=6900)
+    await _tick(hass, freezer)
+    assert zephyr.requests[-1]["load"] == "ev"
+    assert states[-1] == ("ev", "running")
+
+
+async def test_evcc_found_means_off(hass: HomeAssistant) -> None:
+    MockConfigEntry(domain="evcc_intg").add_to_hass(hass)
+    Zephyr(hass, ALL)
+    Peblar(hass)
+    runner = await _setup(hass)
+    assert runner.mode == "off" and runner.as_dict()["reason"] == "evcc_found"
+
+
+async def test_soc_goal(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    zephyr = Zephyr(hass, ALL)
+    peblar = Peblar(hass)
+    hass.states.async_set("sensor.zephyr_grid_headroom", "9000")
+    hass.states.async_set("sensor.test_car_soc", "40", {"unit_of_measurement": "%"})
+    runner = await _setup(hass, {**PEBLAR, "soc_entity": "sensor.test_car_soc", "battery_kwh": 60, "target_soc": 80})
+    peblar.register()
+    peblar.plug_in()
+    await _tick(hass, freezer)
+    assert round(zephyr.requests[-1]["energy_kwh"], 2) == 26.67  # (80 − 40) % of 60 kWh at 90 %
+    # (The stand-in charger owns number.set_value here; the goal entity calls this.)
+    assert _entity(hass, "number", "goal_soc")
+    await runner.async_set_goal(target=70)
+    assert runner.session is not None and runner.session.target == 70
+    assert round(zephyr.requests[-1]["energy_kwh"], 2) == 20.0
+
+
+async def test_session_kept_over_a_restart(hass: HomeAssistant, hass_storage: dict[str, Any], freezer: FrozenDateTimeFactory) -> None:
+    connected = (dt_util.utcnow() - timedelta(hours=1)).isoformat()
+    ready = (dt_util.utcnow() + timedelta(hours=5)).isoformat()
+    hass_storage["zephyr_control.charger"] = {
+        "version": 1,
+        "minor_version": 1,
+        "key": "zephyr_control.charger",
+        "data": {CID: {"mode": "solar", "session": {"connected_at": connected, "ready_by": ready, "target": 10}}},
+    }
+    Zephyr(hass, ALL)
+    peblar = Peblar(hass)
+    peblar.plug_in()
+    runner = await _setup(hass)
+    assert runner.mode == "solar" and runner.session is not None and runner.session.target == 10
+
+
+async def test_add_a_peblar_and_only_one(hass: HomeAssistant) -> None:
+    brand = MockConfigEntry(domain="peblar")
+    brand.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(config_entry_id=brand.entry_id, identifiers={("peblar", "test")})
+    registry = er.async_get(hass)
+    made = {
+        key: registry.async_get_or_create(
+            domain, "peblar", f"test-{uid}", config_entry=brand, device_id=device.id, translation_key=uid
+        ).entity_id
+        for key, domain, uid in (
+            ("charge_switch", "switch", "charge"),
+            ("force", "switch", "force_single_phase"),
+            ("current_entity", "number", "charge_current_limit"),
+            ("connected_entity", "sensor", "cp_state"),
+            ("power_entity", "sensor", "power_total"),
+            ("session_energy_entity", "sensor", "energy_session"),
+            ("energy_entity", "sensor", "energy_total"),
+            ("smart_mode_entity", "select", "smart_charging"),
+        )
+    }
+    entry = MockConfigEntry(domain=DOMAIN, title="ZEPHYR Control")
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    flows = hass.config_entries.subentries
+    result = await flows.async_init((entry.entry_id, SUBENTRY_CHARGER), context={"source": "user"})
+    result = await flows.async_configure(result["flow_id"], {"name": "Laadpaal", "adapter": "peblar"})
+    assert result["step_id"] == "device"
+    result = await flows.async_configure(result["flow_id"], {"device_id": device.id})
+    assert result["step_id"] == "entities"
+    suggested = {str(k): k.description["suggested_value"] for k in result["data_schema"].schema if k.description}
+    made.pop("force")
+    assert suggested == made
+    result = await flows.async_configure(result["flow_id"], suggested)
+    assert result["step_id"] == "settings"
+    result = await flows.async_configure(
+        result["flow_id"],
+        {"phases": "1", "min_current": 6, "max_current": 32, "ready_by": "07:30:00", "target_kwh": 15, "target_soc": 80, "efficiency": 92},
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    (runner,) = entry.runtime_data.chargers.values()
+    assert runner.charger.phases == 1 and runner.charger.max_w == 32 * 230
+
+    result = await flows.async_init((entry.entry_id, SUBENTRY_CHARGER), context={"source": "user"})
+    assert result["type"] is FlowResultType.ABORT and result["reason"] == "single_charger"
+
+
+async def test_the_panel_gets_the_charger(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> None:
+    Zephyr(hass, ALL)
+    Peblar(hass)
+    await _setup(hass)
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "zephyr_control/subscribe"})
+    await client.receive_json()
+    (charger,) = (await client.receive_json())["event"]["chargers"]
+    assert charger["id"] == CID and charger["state"] == "idle" and charger["mode"] == "plan" and charger["goal_unit"] == "kWh"
+
+
+def _entity(hass: HomeAssistant, domain: str, key: str) -> str:
+    entity_id = er.async_get(hass).async_get_entity_id(domain, DOMAIN, f"{CID}_{key}")
+    assert entity_id is not None
+    return entity_id

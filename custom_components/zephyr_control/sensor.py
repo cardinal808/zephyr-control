@@ -11,8 +11,9 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import ZephyrControlConfigEntry
-from .const import APPLIANCE_STATES, DOMAIN
-from .entity import ApplianceEntity
+from .charger_runner import ChargerRunner
+from .const import APPLIANCE_STATES, DOMAIN, EV_STATES
+from .entity import ApplianceEntity, ChargerEntity
 from .link import STATES
 from .runner import ApplianceRunner
 
@@ -23,6 +24,8 @@ async def async_setup_entry(
     async_add_entities([ZephyrLinkSensor(entry)])
     for subentry_id, runner in entry.runtime_data.runners.items():
         async_add_entities([ApplianceStateSensor(runner)], config_subentry_id=subentry_id)
+    for subentry_id, charger in entry.runtime_data.chargers.items():
+        async_add_entities([ChargerStateSensor(charger)], config_subentry_id=subentry_id)
 
 
 class ZephyrLinkSensor(SensorEntity):
@@ -73,4 +76,24 @@ class ApplianceStateSensor(ApplianceEntity, SensorEntity):
         data = self.runner.as_dict()
         data.pop("state")
         data["mode"] = self.runner.appliance.mode
+        return data
+
+
+class ChargerStateSensor(ChargerEntity, SensorEntity):
+    """No car, connected, charging, done or blocked; with the goal, the plan and why."""
+
+    _attr_device_class = SensorDeviceClass.ENUM
+
+    def __init__(self, runner: ChargerRunner) -> None:
+        super().__init__(runner, "charger_state")
+        self._attr_options = list(EV_STATES)
+
+    @property
+    def native_value(self) -> str:
+        return self.runner.state
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        data = self.runner.as_dict()
+        data.pop("state")
         return data
