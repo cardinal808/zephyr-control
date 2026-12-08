@@ -354,6 +354,7 @@
       "options": {
         "home_connect": "Home Connect (Bosch, Siemens, Neff, Gaggenau)",
         "miele": "Miele",
+        "electrolux": "Electrolux, AEG",
         "plug": "Smart plug",
         "generic": "Other integration (pick the entities)"
       }

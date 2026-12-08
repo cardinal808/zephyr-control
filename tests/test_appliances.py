@@ -185,3 +185,32 @@ async def test_removing_an_appliance_reloads(hass: HomeAssistant) -> None:
     assert hass.config_entries.async_remove_subentry(entry, subentry_id)
     await hass.async_block_till_done()
     assert entry.runtime_data.appliances == {}
+
+
+async def test_an_electrolux_appliance_gets_its_entities_suggested(hass: HomeAssistant) -> None:
+    brand = MockConfigEntry(domain="electrolux")
+    brand.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(config_entry_id=brand.entry_id, identifiers={("electrolux", "test")})
+    registry = er.async_get(hass)
+    for domain, uid in (
+        ("button", "appliance_pause"),
+        ("button", "appliance_start"),
+        ("binary_sensor", "door_state"),
+        ("sensor", "appliance_state"),
+    ):
+        registry.async_get_or_create(domain, "electrolux", f"test-{uid}", config_entry=brand, device_id=device.id, translation_key=uid)
+    entry = _entry(hass)
+    await _setup(hass, entry)
+    flows = hass.config_entries.subentries
+    result = await flows.async_init((entry.entry_id, SUBENTRY_APPLIANCE), context={"source": "user"})
+    result = await flows.async_configure(result["flow_id"], {"name": "Wasmachine", "kind": "washer", "adapter": "electrolux"})
+    result = await flows.async_configure(result["flow_id"], {"zephyr_appliance": "Wasmachine", "device_id": device.id})
+    assert result["step_id"] == "entities"
+    suggested = {str(k): k.description["suggested_value"] for k in result["data_schema"].schema if k.description}
+    # The start button, not pause; the door.
+    assert suggested == {
+        "start_entity": "button.electrolux_test_appliance_start",
+        "door_entity": "binary_sensor.electrolux_test_door_state",
+    }
+    result = await flows.async_configure(result["flow_id"], suggested)
+    assert result["type"] is FlowResultType.CREATE_ENTRY

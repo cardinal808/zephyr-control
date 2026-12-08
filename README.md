@@ -24,6 +24,7 @@ The diagnostic sensor *ZEPHYR link* shows whether ZEPHYR is found and fits. If n
 |---|---|---|---|
 | **Home Connect** (Bosch, Siemens, Neff, Gaggenau) | `home_connect.start_selected_program`: the program chosen on the appliance | *Remote start* on, door closed | *Operation state* `run`, or a power sensor |
 | **Miele** | the appliance's *Start* button | *Mobile start* on, door closed, Start button available | a power sensor |
+| **Electrolux** (Electrolux, AEG) | the appliance's *Appliance start* button (switch on remote control on the appliance) | door closed, start button available; a refused start is tried again | a power sensor |
 | **Smart plug** | switching the plug on (the appliance must start by itself when it gets power) | the plug is reachable | the plug's power sensor |
 | **Other integration** (generic, HACS included) | a button, switch or script you pick | optional: a ready binary_sensor and a door | a running binary_sensor or a power sensor |
 
