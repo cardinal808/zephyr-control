@@ -31,6 +31,14 @@ The diagnostic sensor *ZEPHYR link* shows whether ZEPHYR is found and fits. If n
 
 For a brand, Control suggests the entities of the appliance's device; check them.
 
+### Haier, Candy, Hoover (hOn) and other integrations
+There is no hOn adapter: the hOn integrations for Home Assistant are community forks that differ (and change) in their entities and actions. Use **Other integration (generic)**:
+- **Start**: the start button or switch of your hOn integration, or a script that starts the program (for example with that integration's own start action);
+- **Ready** (optional): a binary sensor that is on when remote start is allowed, and the door;
+- **Status**: a binary sensor that is on while it runs, or a **power sensor** (a smart plug under the appliance works well).
+
+The same works for any other brand without its own adapter.
+
 **Settings per appliance:** the appliance in ZEPHYR it follows (one Control appliance per ZEPHYR appliance), *finished by* (the goal; empty = ZEPHYR's own window), the mode (*Control*, or *Shadow*: only show and log), *runs above* (W), *confirm within* (min) and *start at most later* (min).
 
 ### How a run goes
