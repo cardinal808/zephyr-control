@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.1.10 — Settings in the panel
+SPEC-zephyr-control C8, after the approved mock.
+- New tab *Settings*: the appliances with Change and Remove (with a question first), Add appliance, and the connection with ZEPHYR with both versions. Adding and changing run Control's own steps (what, details, the entities found) in the panel's style; only an administrator can use them.
+- An empty *Appliances* tab shows a button to add the first appliance instead of a pointer to Devices & services.
+
 ### 0.1.9 — Panel errors in the language of Home Assistant
 - Errors of the panel's commands (*ZEPHYR cannot plan right now*, *no proposal yet*, …) now come in the language of Home Assistant instead of always in English. The translation key stays, for the panel's own texts.
 
