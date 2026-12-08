@@ -38,6 +38,7 @@ from .const import (
     DEFAULT_CONFIRM_MIN,
     DEFAULT_GRACE_MIN,
     DEFAULT_RUNNING_W,
+    ELECTROLUX,
     GENERIC,
     KINDS,
     LOGGER,
@@ -166,7 +167,7 @@ def validate(data: dict[str, Any]) -> None:
         raise ApplianceConfigError("device_required")
     if adapter == PLUG and not (data.get(CONF_SWITCH) and data.get(CONF_POWER)):
         raise ApplianceConfigError("plug_entities_required")
-    if adapter in (MIELE, GENERIC) and not data.get(CONF_START):
+    if adapter in (MIELE, ELECTROLUX, GENERIC) and not data.get(CONF_START):
         raise ApplianceConfigError("start_entity_required")
     if data.get(CONF_MODE, MODE_CONTROL) not in MODES:
         raise ApplianceConfigError("unknown_mode")

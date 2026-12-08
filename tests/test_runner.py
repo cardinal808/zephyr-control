@@ -331,3 +331,33 @@ async def test_diagnostics_include_the_run(hass: HomeAssistant) -> None:
     diag = await async_get_config_entry_diagnostics(hass, entry)
     assert diag["appliances"][0]["run"]["state"] == "idle"
     assert runner.appliance.name not in repr(diag)
+
+
+async def test_electrolux_presses_its_start_button(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    Zephyr(hass)
+    hass.states.async_set("button.test_appliance_start", "unavailable")
+    hass.states.async_set("binary_sensor.test_door", "on")  # open
+    hass.states.async_set("sensor.test_power", "0", {"unit_of_measurement": "W"})
+    data = {
+        "kind": "dishwasher",
+        "adapter": "electrolux",
+        "zephyr_appliance": "Vaatwasser",
+        "device_id": "test-device",
+        "start_entity": "button.test_appliance_start",
+        "door_entity": "binary_sensor.test_door",
+        "power_entity": "sensor.test_power",
+    }
+    runner = await _setup(hass, data, "Vaatwasser")
+    press = async_mock_service(hass, "button", "press")
+    _fire(hass, "Vaatwasser")
+    await hass.async_block_till_done()
+    assert runner.reason == "door_open" and not press
+    hass.states.async_set("binary_sensor.test_door", "off")
+    await _later(hass, freezer, timedelta(seconds=30))
+    assert runner.reason == "start_unavailable" and not press
+    hass.states.async_set("button.test_appliance_start", "unknown")
+    await _later(hass, freezer, timedelta(seconds=30))
+    assert [c.data["entity_id"] for c in press] == ["button.test_appliance_start"] and runner.state == "starting"
+    hass.states.async_set("sensor.test_power", "1800", {"unit_of_measurement": "W"})
+    await _later(hass, freezer, timedelta(seconds=15))
+    assert runner.state == "running"
