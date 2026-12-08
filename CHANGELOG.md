@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.1.20 — Own icon and logo
+- Zephyr Control has its own icon and logo in Home Assistant and HACS (wind, lightning bolt and sliders in ZEPHYR's colours), with a logo for the dark theme.
+
 ### 0.1.19 — Other EV chargers: car connected from a status sensor
 INVENTARIS-integraties-witgoed-laadpalen §5.
 - For a charger through another integration (Wallbox, Easee, Zaptec, Alfen, go-e, OCPP, …), *car connected* can now also be a status sensor: you pick which of its states mean a car is plugged in.
