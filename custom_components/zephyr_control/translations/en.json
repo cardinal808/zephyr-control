@@ -431,6 +431,9 @@
     },
     "charger_not_resuming": {
       "message": "{name}: the car does not resume charging after a pause. Control now asks for one run without pauses."
+    },
+    "unknown_charger": {
+      "message": "This EV charger is not set up in ZEPHYR Control."
     }
   }
 }

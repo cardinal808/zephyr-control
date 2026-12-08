@@ -114,10 +114,12 @@ class Session:
     continuous: bool = False
     """The car did not resume after a pause: ask for one run without pauses."""
     warned: list[str] = field(default_factory=list)
+    finished_at: datetime | None = None
+    """When the goal was reached (for *last session*)."""
 
     def as_store(self) -> dict[str, Any]:
         data = asdict(self)
-        for key in ("connected_at", "ready_by", "planned_at"):
+        for key in ("connected_at", "ready_by", "planned_at", "finished_at"):
             data[key] = data[key].isoformat() if data[key] else None
         return data
 
@@ -134,6 +136,7 @@ class Session:
             session_start_kwh=data.get("session_start_kwh"),
             continuous=bool(data.get("continuous")),
             warned=list(data.get("warned") or []),
+            finished_at=_parse(data.get("finished_at")),
         )
 
 
@@ -159,6 +162,11 @@ class ChargerRunner:
                 mode, self.reason = CHARGE_OFF, EVCC_FOUND  # D6: found EVCC, do not steer by default
         self.mode: str = mode
         self.session: Session | None = Session.from_store(stored["session"]) if stored.get("session") else None
+        last = stored.get("last_session") or {}
+        self.last_session: dict[str, Any] | None = (
+            {"energy_kwh": float(last["energy_kwh"]), "finished_at": _parse(last.get("finished_at"))} if "energy_kwh" in last else None
+        )
+        """The last session: kWh charged and when it finished (goal reached, otherwise unplugged)."""
         self.state = EV_IDLE
         self.blocked: str | None = None
         self.target_w = 0
@@ -327,6 +335,9 @@ class ChargerRunner:
         allowed = self._allowed_w(wanted)
         await self._apply(allowed, now)
         if self.mode in (CHARGE_PLAN, CHARGE_SOLAR) and remaining <= 0.05:
+            if session.finished_at is None:
+                session.finished_at = now
+                self._persist()
             self._set(EV_DONE)
         else:
             self._set(EV_CHARGING if self.adapter.charging() else EV_CONNECTED)
@@ -351,6 +362,11 @@ class ChargerRunner:
         # Always clear: after a restart the blocks are not known here, but ZEPHYR still has the request.
         if self.session is not None and self.mode in (CHARGE_PLAN, CHARGE_SOLAR):
             await self._clear_plan()
+        if self.session is not None:
+            self.last_session = {
+                "energy_kwh": round(self.session.charged_kwh, 2),
+                "finished_at": self.session.finished_at or dt_util.utcnow(),
+            }
         self.session = None
         self.blocked = None
         self.target_w = 0
@@ -573,7 +589,18 @@ class ChargerRunner:
 
     def _persist(self) -> None:
         if self._save is not None:
-            self._save({"mode": self.mode, "session": self.session.as_store() if self.session else None})
+            last = self.last_session
+            self._save(
+                {
+                    "mode": self.mode,
+                    "session": self.session.as_store() if self.session else None,
+                    "last_session": (
+                        {"energy_kwh": last["energy_kwh"], "finished_at": last["finished_at"].isoformat() if last["finished_at"] else None}
+                        if last
+                        else None
+                    ),
+                }
+            )
 
     async def _notify(self, key: str) -> None:
         texts = await async_get_translations(self.hass, self.hass.config.language, "exceptions", [DOMAIN])
@@ -612,6 +639,12 @@ class ChargerRunner:
             "reachable": session.reachable if session else None,
             "blocks": session.blocks if session else [],
             "continuous": session.continuous if session else False,
+            "default_ready_by": self.charger.ready_by.strftime("%H:%M"),
+            "last_session": (
+                {"energy_kwh": self.last_session["energy_kwh"], "finished_at": iso(self.last_session["finished_at"])}
+                if self.last_session
+                else None
+            ),
         }
 
 

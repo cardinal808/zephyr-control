@@ -34,6 +34,7 @@ from .const import DOMAIN, SIGNAL_UPDATE
 
 if TYPE_CHECKING:
     from . import ZephyrControlConfigEntry
+    from .charger_runner import ChargerRunner
     from .runner import ApplianceRunner
 
 HORIZON: Final = timedelta(hours=24)
@@ -46,7 +47,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
     if hass.data.get(_REGISTERED):
         return
     hass.data[_REGISTERED] = True
-    for command in (ws_subscribe, ws_plan_preview, ws_plan, ws_start_now, ws_cancel):
+    for command in (ws_subscribe, ws_plan_preview, ws_plan, ws_start_now, ws_cancel, ws_charger_mode, ws_charger_goal):
         async_register_command(hass, command)
 
 
@@ -213,3 +214,51 @@ async def ws_start_now(hass: HomeAssistant, connection: ActiveConnection, msg: d
 @async_response
 async def ws_cancel(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
     await _run(hass, connection, msg, lambda r: r.async_cancel())
+
+
+# --- the EV charger (C4, OPDRACHT-control-api-laadpaal) -------------------------------------------
+
+
+async def _run_charger(
+    hass: HomeAssistant,
+    connection: ActiveConnection,
+    msg: dict[str, Any],
+    action: Callable[[ChargerRunner], Awaitable[Any]],
+) -> None:
+    entry = _entry(hass)
+    if entry is None:
+        await _send_error(hass, connection, msg["id"], "not_loaded", "ZEPHYR Control is not loaded")
+        return
+    runner = entry.runtime_data.chargers.get(msg["charger_id"])
+    if runner is None:
+        await _send_error(hass, connection, msg["id"], "unknown_charger", "Unknown charger")
+        return
+    try:
+        await action(runner)
+    except HomeAssistantError as err:
+        if err.translation_domain == DOMAIN and err.translation_key:
+            await _send_error(hass, connection, msg["id"], err.translation_key, str(err), err.translation_placeholders)
+        else:
+            connection.send_error(msg["id"], "failed", str(err))
+        return
+    connection.send_result(msg["id"])
+
+
+@websocket_command({vol.Required("type"): f"{DOMAIN}/charger_mode", vol.Required("charger_id"): str, vol.Required("mode"): str})
+@async_response
+async def ws_charger_mode(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    await _run_charger(hass, connection, msg, lambda r: r.async_set_mode(msg["mode"]))
+
+
+@websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/charger_goal",
+        vol.Required("charger_id"): str,
+        vol.Optional("ready_by"): vol.Any(None, _TIME),
+        vol.Optional("goal"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=200))),
+    }
+)
+@async_response
+async def ws_charger_goal(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """*Ready by* and the goal together: one new plan for both."""
+    await _run_charger(hass, connection, msg, lambda r: r.async_set_goal(ready_by=_time(msg.get("ready_by")), target=msg.get("goal")))

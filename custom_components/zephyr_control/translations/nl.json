@@ -431,6 +431,9 @@
     },
     "charger_not_resuming": {
       "message": "{name}: de auto laadt na een pauze niet verder. Control vraagt nu één run zonder pauzes."
+    },
+    "unknown_charger": {
+      "message": "Deze laadpaal staat niet in ZEPHYR Control."
     }
   }
 }
