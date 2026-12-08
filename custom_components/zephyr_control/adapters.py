@@ -8,6 +8,10 @@ entities, as documented on home-assistant.io), never its code.
   *Operation state* ``run`` (or ``delayedstart``) or the power sensor.
 - **Miele**: presses the appliance's *Start* button; ready = *Mobile start* on, the door closed and
   the Start button available; runs = the power sensor.
+- **Electrolux** (Electrolux, AEG): presses the appliance's *Appliance start* button; ready = the
+  door closed and the button available (the documentation names no values for its remote-control
+  and state sensors, so Control does not read them: a refused start is tried again until *start at
+  most later*); runs = the power sensor.
 - **Smart plug**: switches the plug on (the appliance starts by itself when it gets power); runs =
   the power sensor.
 - **Generic**: the user's own entities (a button, switch or script to start; optionally a ready
@@ -22,7 +26,7 @@ from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UN
 from homeassistant.core import HomeAssistant
 
 from .appliances import Appliance
-from .const import GENERIC, HOME_CONNECT, MIELE, PLUG
+from .const import ELECTROLUX, GENERIC, HOME_CONNECT, MIELE, PLUG
 
 NOT_READY_UNAVAILABLE: Final = "unavailable"
 NOT_READY_REMOTE_START_OFF: Final = "remote_start_off"
@@ -124,6 +128,10 @@ class MieleAdapter(Adapter):
         await self.hass.services.async_call("button", "press", {"entity_id": self.appliance.start_entity}, blocking=True)
 
 
+class ElectroluxAdapter(MieleAdapter):
+    """Like Miele: a start button that the integration offers while the appliance accepts a start."""
+
+
 class PlugAdapter(Adapter):
     def readiness(self) -> str | None:
         reason = super().readiness()
@@ -165,6 +173,7 @@ class GenericAdapter(Adapter):
 ADAPTER_CLASSES: Final[dict[str, type[Adapter]]] = {
     HOME_CONNECT: HomeConnectAdapter,
     MIELE: MieleAdapter,
+    ELECTROLUX: ElectroluxAdapter,
     PLUG: PlugAdapter,
     GENERIC: GenericAdapter,
 }

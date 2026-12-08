@@ -58,6 +58,7 @@ from .const import (
     DEFAULT_TARGET_KWH,
     DEFAULT_TARGET_SOC,
     DOMAIN,
+    ELECTROLUX,
     HOME_CONNECT,
     KINDS,
     MIELE,
@@ -108,6 +109,10 @@ _HINTS: dict[str, dict[str, tuple[str, tuple[str, ...]]]] = {
     MIELE: {
         CONF_START: ("button", ("start",)),
         CONF_READY: ("binary_sensor", ("mobile_start",)),
+        CONF_DOOR: ("binary_sensor", ("door",)),
+    },
+    ELECTROLUX: {
+        CONF_START: ("button", ("appliance_start", "start")),
         CONF_DOOR: ("binary_sensor", ("door",)),
     },
 }
@@ -181,6 +186,12 @@ def _entity_fields(hass: HomeAssistant, adapter: str, values: dict[str, Any]) ->
         return {
             _req(CONF_START, values): _entity([], include=_device_entities(hass, device, "button")),
             _opt(CONF_READY, values): _entity([], include=_device_entities(hass, device, "binary_sensor")),
+            _opt(CONF_DOOR, values): _entity([], include=_device_entities(hass, device, "binary_sensor")),
+            **power,
+        }
+    if adapter == ELECTROLUX:
+        return {
+            _req(CONF_START, values): _entity([], include=_device_entities(hass, device, "button")),
             _opt(CONF_DOOR, values): _entity([], include=_device_entities(hass, device, "binary_sensor")),
             **power,
         }
