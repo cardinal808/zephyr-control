@@ -94,6 +94,10 @@
     "zephyr_unsupported": {
       "title": "Update ZEPHYR Control",
       "description": "ZEPHYR (version {zephyr_version}) uses version {api_version} of its contract; this ZEPHYR Control knows version {supported}. Update ZEPHYR Control in HACS."
+    },
+    "charger_cloud": {
+      "title": "{name} is reached through the cloud",
+      "description": "The integration of {name} works through a cloud service and updates slowly. ZEPHYR Control cannot follow the room on the grid within seconds then: the main fuse is protected less quickly. A charger with a local integration (or OCPP) reacts at once."
     }
   },
   "config_subentries": {
@@ -257,7 +261,7 @@
           "data_description": {
             "charge_switch": "Starts and pauses charging.",
             "current_entity": "Optional: sets the current. Without it Control only switches on and off.",
-            "connected_entity": "Peblar: State. Other: a binary sensor that is on while a car is plugged in.",
+            "connected_entity": "Peblar: State. Other: a binary sensor that is on while a car is plugged in, or a status sensor (the next step asks which of its states mean connected).",
             "power_entity": "For the grid room and to see that the car charges.",
             "session_energy_entity": "kWh of this session.",
             "energy_entity": "With it Control registers the charger in ZEPHYR as a large consumer.",
@@ -304,12 +308,13 @@
             "soc_entity": "Car battery (%)",
             "battery_kwh": "Car battery size",
             "target_soc": "Charge to",
-            "efficiency": "Charging efficiency"
+            "efficiency": "Charging efficiency",
+            "connected_states": "States for car connected"
           },
           "data_description": {
             "charge_switch": "Starts and pauses charging.",
             "current_entity": "Optional: sets the current. Without it Control only switches on and off.",
-            "connected_entity": "Peblar: State. Other: a binary sensor that is on while a car is plugged in.",
+            "connected_entity": "Peblar: State. Other: a binary sensor that is on while a car is plugged in, or a status sensor (the next step asks which of its states mean connected).",
             "power_entity": "For the grid room and to see that the car charges.",
             "session_energy_entity": "kWh of this session.",
             "energy_entity": "With it Control registers the charger in ZEPHYR as a large consumer.",
@@ -318,7 +323,18 @@
             "ready_by": "The default goal of a session; you can change it per session.",
             "target_kwh": "Without a battery sensor: the default kWh per session.",
             "soc_entity": "Optional: the car's state of charge, from its own integration.",
-            "target_soc": "With a battery sensor: the default % per session."
+            "target_soc": "With a battery sensor: the default % per session.",
+            "connected_states": "All other states count as no car."
+          }
+        },
+        "connected_states": {
+          "title": "Which states mean: car connected?",
+          "description": "The sensor shows now: {now}. Pick every state that means a car is plugged in (charging, paused, waiting, …); you can also type a state.",
+          "data": {
+            "connected_states": "States for car connected"
+          },
+          "data_description": {
+            "connected_states": "All other states count as no car."
           }
         }
       },
@@ -335,7 +351,8 @@
         "charger_entities_required": "Choose the switch and what tells that a car is connected.",
         "phases_1_or_3": "Choose 1 or 3 phases.",
         "current_range": "Minimum and maximum current: 6–63 A, minimum not above maximum.",
-        "battery_required": "With a battery sensor also fill in the battery size."
+        "battery_required": "With a battery sensor also fill in the battery size.",
+        "connected_states_required": "Pick at least one state that means a car is connected."
       },
       "abort": {
         "single_charger": "This version drives one EV charger; it is already set up.",
