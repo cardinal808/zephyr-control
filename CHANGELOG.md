@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.1.16 — Panel shows a new or removed appliance right away
+SPEC-zephyr-control C8.
+- After adding, changing or removing an appliance in the panel, the list updates by itself; a refresh of the browser is no longer needed.
+
 ### 0.1.15 — LG ThinQ appliances
 INVENTARIS-integraties-witgoed-laadpalen §3.
 - Washers, dryers and dishwashers of the LG ThinQ integration: Control presses *Operation* at the planned moment when remote start is on and the door is closed.
