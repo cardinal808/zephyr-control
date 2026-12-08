@@ -19,12 +19,13 @@ does not start it a second time. In shadow mode Control checks and logs, but wri
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from typing import Any, Final
 
 from homeassistant.components import persistent_notification
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
@@ -35,9 +36,11 @@ from .const import (
     BY_CONTROL,
     BY_OTHER,
     DOMAIN,
+    EVENT_APPLIANCE_PLAN_CHANGED,
     EVENT_APPLIANCE_START,
     EVENT_CONTROL_APPLIANCE,
     LOGGER,
+    SIGNAL_UPDATE,
     STATE_DONE,
     STATE_FAILED,
     STATE_IDLE,
@@ -63,6 +66,30 @@ FAIL_NOT_RUNNING: Final = "not_running"
 FAIL_START_REFUSED: Final = "start_refused"
 
 
+def _number(value: Any) -> float | None:
+    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def _first_run(response: Any) -> dict[str, Any]:
+    planned = response.get("planned") if isinstance(response, dict) else None
+    return planned[0] if isinstance(planned, list) and planned and isinstance(planned[0], dict) else {}
+
+
+def _iso_local(value: datetime | None) -> str | None:
+    return dt_util.as_local(value).isoformat() if value else None
+
+
+def _next(at: time | None, after: datetime | None = None) -> datetime | None:
+    """The next moment it is *at* o'clock (local), after *after* (default now)."""
+    if at is None:
+        return None
+    base = dt_util.as_local(after) if after is not None else dt_util.now()
+    target = base.replace(hour=at.hour, minute=at.minute, second=0, microsecond=0)
+    if target <= base:
+        target += timedelta(days=1)
+    return target
+
+
 def _parse(value: Any) -> datetime | None:
     if not value:
         return None
@@ -73,7 +100,14 @@ def _parse(value: Any) -> datetime | None:
 class ApplianceRunner:
     """The state of one appliance and the timer that moves it on."""
 
-    def __init__(self, hass: HomeAssistant, link: ZephyrLink, appliance: Appliance) -> None:
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        link: ZephyrLink,
+        appliance: Appliance,
+        last_finished: datetime | None = None,
+        on_finished: Callable[[ApplianceRunner], None] | None = None,
+    ) -> None:
         self.hass = hass
         self.link = link
         self.appliance = appliance
@@ -82,7 +116,15 @@ class ApplianceRunner:
         self.reason: str | None = None
         self.by: str | None = None
         self.planned_start: datetime | None = None
+        """The start ZEPHYR chose (``best_start``, or the fixed start); None while ZEPHYR does not tell it."""
         self.planned_finish: datetime | None = None
+        self.window_start: datetime | None = None
+        """The window ZEPHYR may place the run in (``plan_appliance``'s answer)."""
+        self.window_end: datetime | None = None
+        self.plan: dict[str, Any] = {}
+        """ZEPHYR's figures for the planned run when its contract has them: cost, cost_now, saving, solar_share, kwh, minutes."""
+        self.last_finished = last_finished
+        self._on_finished = on_finished
         self.deadline: datetime | None = None
         self.started_at: datetime | None = None
         self._confirm_by: datetime | None = None
@@ -94,10 +136,14 @@ class ApplianceRunner:
 
     @callback
     def async_start(self) -> Callable[[], None]:
-        unsub = self.hass.bus.async_listen(EVENT_APPLIANCE_START, self._on_zephyr_start)
+        unsubs = [
+            self.hass.bus.async_listen(EVENT_APPLIANCE_START, self._on_zephyr_start),
+            self.hass.bus.async_listen(EVENT_APPLIANCE_PLAN_CHANGED, self._on_plan_changed),
+        ]
 
         def stop() -> None:
-            unsub()
+            for unsub in unsubs:
+                unsub()
             self._cancel_timer()
 
         return stop
@@ -109,25 +155,72 @@ class ApplianceRunner:
 
     # --- actions (buttons) -----------------------------------------------------------------
 
-    async def async_plan(self) -> None:
-        """Ask ZEPHYR for the best start, with the goal *finished by* when set."""
+    async def async_plan(self, earliest: time | None = None, done_by: time | None = None, runs: int = 1) -> None:
+        """Ask ZEPHYR for the best start: not before *earliest*, finished by *done_by* (default: the appliance's goal)."""
+        response = await self._call_plan(earliest, done_by, runs, preview=False)
+        self._cancel_timer()
+        self._read_plan(response)
+        self._set(STATE_PLANNED, reason=None, by=None)
+
+    async def async_preview(self, earliest: time | None = None, done_by: time | None = None, runs: int = 1) -> dict[str, Any]:
+        """ZEPHYR's proposal without fixing it (feature appliance_preview)."""
+        if not self.link.has("appliance_preview"):
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="preview_unsupported")
+        response = await self._call_plan(earliest, done_by, runs, preview=True)
+        run = _first_run(response)
+        return {
+            "start": _iso_local(_parse(run.get("best_start") or run.get("fixed_start"))),
+            "finish": _iso_local(_parse(run.get("finish"))),
+            "cost_eur": _number(run.get("cost")),
+            "cost_now_eur": _number(run.get("cost_now")),
+            "solar_share": _number(run.get("solar_share")),
+            "reachable": run.get("reachable", bool(run.get("best_start") or run.get("fixed_start"))),
+        }
+
+    async def _call_plan(self, earliest: time | None, done_by: time | None, runs: int, *, preview: bool) -> Any:
         if not self.link.has("plan_appliance"):
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="zephyr_not_ready")
         data: dict[str, Any] = {"appliance": self.appliance.zephyr_appliance}
-        done_before = self._next_done_by()
+        if runs != 1:
+            data["runs"] = runs
+        start_after = _next(earliest) if earliest is not None else None
+        if start_after is not None:
+            data["start_after"] = start_after.isoformat()
+        done_before = _next(done_by or self.appliance.done_by, after=start_after)
         if done_before is not None:
             data["done_before"] = done_before.isoformat()
+        if preview:
+            data["preview"] = True
         try:
-            response = await self.hass.services.async_call(ZEPHYR, "plan_appliance", data, blocking=True, return_response=True)
+            return await self.hass.services.async_call(ZEPHYR, "plan_appliance", data, blocking=True, return_response=True)
         except HomeAssistantError as err:
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key="plan_failed", translation_placeholders={"error": str(err)}
             ) from err
-        planned = (response or {}).get("planned") if isinstance(response, dict) else None
-        first = planned[0] if isinstance(planned, list) and planned and isinstance(planned[0], dict) else {}
-        self._cancel_timer()
-        self.planned_start = _parse(first.get("fixed_start") or first.get("window_start"))
-        self.planned_finish = _parse(first.get("window_end"))
+
+    def _read_plan(self, response: Any) -> None:
+        """The run from ZEPHYR's answer or event: the window always, the chosen start and the figures when given."""
+        run = _first_run(response)
+        self.window_start = _parse(run.get("window_start"))
+        self.window_end = _parse(run.get("window_end"))
+        self.planned_start = _parse(run.get("best_start") or run.get("fixed_start"))
+        self.planned_finish = _parse(run.get("finish"))
+        if self.planned_finish is None and self.planned_start is not None and _number(run.get("minutes")):
+            self.planned_finish = self.planned_start + timedelta(minutes=float(run["minutes"]))
+        self.plan = {k: _number(run.get(k)) for k in ("cost", "cost_now", "saving", "solar_share", "kwh", "minutes") if k in run}
+
+    @callback
+    def _on_plan_changed(self, event: Event[Any]) -> None:
+        if not self.appliance.matches(event.data.get("appliance"), event.data.get("appliance_id")):
+            return
+        if self.state not in (STATE_IDLE, STATE_PLANNED):
+            return
+        if not event.data.get("planned"):
+            self.planned_start = self.planned_finish = self.window_start = self.window_end = None
+            self.plan = {}
+            self._set(STATE_IDLE, reason=None, by=None)
+            return
+        self._read_plan(event.data)
         self._set(STATE_PLANNED, reason=None, by=None)
 
     async def async_start_now(self) -> None:
@@ -139,7 +232,8 @@ class ApplianceRunner:
         """Clear the plan in ZEPHYR and stop waiting; a running appliance is left alone."""
         await self._clear_zephyr()
         self._cancel_timer()
-        self.planned_start = self.planned_finish = self.deadline = None
+        self.planned_start = self.planned_finish = self.window_start = self.window_end = self.deadline = None
+        self.plan = {}
         self._set(STATE_IDLE, reason=None, by=None)
 
     async def _clear_zephyr(self) -> None:
@@ -250,6 +344,9 @@ class ApplianceRunner:
         elif self._stopped_since is None:
             self._stopped_since = now
         elif now - self._stopped_since >= DONE_AFTER:
+            self.last_finished = self._stopped_since
+            if self._on_finished is not None:
+                self._on_finished(self)
             self._set(STATE_DONE, reason=None, by=self.by)
             return
         self._schedule(WATCH_POLL)
@@ -276,6 +373,7 @@ class ApplianceRunner:
         )
         for listener in list(self._listeners):
             listener()
+        async_dispatcher_send(self.hass, SIGNAL_UPDATE)
 
     @callback
     def _fail(self, failure: str, detail: str | None = None) -> None:
@@ -306,16 +404,6 @@ class ApplianceRunner:
     def _notification_id(self) -> str:
         return f"{DOMAIN}_{self.appliance.id}"
 
-    def _next_done_by(self) -> datetime | None:
-        done_by = self.appliance.done_by
-        if done_by is None:
-            return None
-        now = dt_util.now()
-        target = now.replace(hour=done_by.hour, minute=done_by.minute, second=0, microsecond=0)
-        if target <= now:
-            target += timedelta(days=1)
-        return target
-
     def as_dict(self) -> dict[str, Any]:
         """For the sensor and the diagnostics (no names or entities)."""
 
@@ -328,6 +416,9 @@ class ApplianceRunner:
             "by": self.by,
             "planned_start": iso(self.planned_start),
             "planned_finish": iso(self.planned_finish),
+            "window_start": iso(self.window_start),
+            "window_end": iso(self.window_end),
             "deadline": iso(self.deadline),
             "started_at": iso(self.started_at),
+            "last_finished": iso(self.last_finished),
         }

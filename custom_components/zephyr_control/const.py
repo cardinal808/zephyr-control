@@ -101,3 +101,11 @@ APPLIANCE_STATES: Final = (
 BY_CONTROL: Final = "control"
 BY_OTHER: Final = "other"
 """Someone else (the user, the brand's app) started it: Control does nothing (one captain)."""
+
+# The panel (C8): Control's websocket API and the signal that something changed.
+SIGNAL_UPDATE: Final = f"{DOMAIN}_update"
+"""Dispatcher signal: a run, the link or the set of appliances changed (the panel's subscription resends)."""
+EVENT_APPLIANCE_PLAN_CHANGED: Final = "zephyr_appliance_plan_changed"
+"""ZEPHYR's event when the chosen start or the costs of a planned run change (feature appliance_plan)."""
+STORAGE_KEY: Final = f"{DOMAIN}.runs"
+STORAGE_VERSION: Final = 1

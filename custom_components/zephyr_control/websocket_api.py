@@ -1,0 +1,201 @@
+"""Control's websocket API for its panel (SPEC-zephyr-control C8, OPDRACHT-control-api-panel).
+
+The panel talks only to Control, never to ZEPHYR:
+
+- ``zephyr_control/subscribe``: everything the panel shows, at once and again after every change
+  (a run, the plan, the link, the set of appliances). Small enough to resend whole.
+- ``zephyr_control/plan_preview``: ZEPHYR's proposal for the dialog *Plan*, without fixing it.
+- ``zephyr_control/plan``, ``start_now``, ``cancel``: the same as the buttons.
+
+Costs, the chosen start, the profile and the preview come from ZEPHYR's contract; while ZEPHYR does
+not offer them they are null and the preview answers ``preview_unsupported`` (Control never estimates).
+Errors carry a translation key, so the panel can show them in the user's language.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Awaitable, Callable
+from datetime import datetime, time, timedelta
+from typing import TYPE_CHECKING, Any, Final
+
+import voluptuous as vol
+from homeassistant.components.websocket_api import async_register_command
+from homeassistant.components.websocket_api.connection import ActiveConnection
+from homeassistant.components.websocket_api.decorators import async_response, websocket_command
+from homeassistant.components.websocket_api.messages import event_message
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.util import dt as dt_util
+
+from .const import DOMAIN, SIGNAL_UPDATE
+
+if TYPE_CHECKING:
+    from . import ZephyrControlConfigEntry
+    from .runner import ApplianceRunner
+
+HORIZON: Final = timedelta(hours=24)
+_REGISTERED: Final = f"{DOMAIN}_websocket"
+
+
+@callback
+def async_register_commands(hass: HomeAssistant) -> None:
+    """Once per Home Assistant run (a reload of the entry keeps them)."""
+    if hass.data.get(_REGISTERED):
+        return
+    hass.data[_REGISTERED] = True
+    for command in (ws_subscribe, ws_plan_preview, ws_plan, ws_start_now, ws_cancel):
+        async_register_command(hass, command)
+
+
+def _entry(hass: HomeAssistant) -> ZephyrControlConfigEntry | None:
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        if entry.state is ConfigEntryState.LOADED:
+            return entry
+    return None
+
+
+def _iso(value: datetime | None) -> str | None:
+    return dt_util.as_local(value).isoformat() if value else None
+
+
+def _appliance(runner: ApplianceRunner) -> dict[str, Any]:
+    a = runner.appliance
+    plan = runner.plan
+    has_profile = plan.get("kwh") is not None or plan.get("minutes") is not None
+    return {
+        "id": a.id,
+        "name": a.name,
+        "kind": a.kind,
+        "mode": a.mode,
+        "state": runner.state,
+        "reason": runner.reason,
+        "by": runner.by,
+        "done_by": a.done_by.strftime("%H:%M") if a.done_by else None,
+        "planned_start": _iso(runner.planned_start),
+        "planned_finish": _iso(runner.planned_finish),
+        "window_start": _iso(runner.window_start),
+        "window_end": _iso(runner.window_end),
+        "start_deadline": _iso(runner.deadline) if runner.state in ("waiting", "failed") else None,
+        "started_at": _iso(runner.started_at),
+        "last_finished": _iso(runner.last_finished),
+        "cost_eur": plan.get("cost"),
+        "cost_now_eur": plan.get("cost_now"),
+        "solar_share": plan.get("solar_share"),
+        "profile": (
+            {
+                "duration_min": round(plan["minutes"]) if plan.get("minutes") is not None else None,
+                "energy_kwh": plan.get("kwh"),
+            }
+            if has_profile
+            else None
+        ),
+    }
+
+
+def snapshot(entry: ZephyrControlConfigEntry) -> dict[str, Any]:
+    """Everything the panel shows."""
+    runtime = entry.runtime_data
+    now = dt_util.now()
+    runners = sorted(runtime.runners.values(), key=lambda r: r.appliance.name.lower())
+    return {
+        "link": {"state": runtime.link.state, "zephyr_version": runtime.link.zephyr_version},
+        "now": now.isoformat(),
+        "horizon_end": (now + HORIZON).isoformat(),
+        "appliances": [_appliance(r) for r in runners],
+    }
+
+
+def _not_loaded(connection: ActiveConnection, msg_id: int) -> None:
+    connection.send_error(msg_id, "not_loaded", "ZEPHYR Control is not loaded", translation_key="not_loaded", translation_domain=DOMAIN)
+
+
+@websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe"})
+@callback
+def ws_subscribe(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    if _entry(hass) is None:
+        _not_loaded(connection, msg["id"])
+        return
+
+    @callback
+    def send() -> None:
+        entry = _entry(hass)
+        if entry is not None:
+            connection.send_message(event_message(msg["id"], snapshot(entry)))
+
+    connection.subscriptions[msg["id"]] = async_dispatcher_connect(hass, SIGNAL_UPDATE, send)
+    connection.send_result(msg["id"])
+    send()
+
+
+_TIME: Final = vol.All(str, vol.Match(r"^\d{1,2}:\d{2}(:\d{2})?$"))
+_PLAN_FIELDS: Final[dict[str | vol.Marker, Any]] = {
+    vol.Required("appliance_id"): str,
+    vol.Optional("earliest"): vol.Any(None, _TIME),
+    vol.Optional("done_by"): vol.Any(None, _TIME),
+    vol.Optional("runs", default=1): vol.All(int, vol.Range(min=1, max=5)),
+}
+
+
+def _time(value: str | None) -> time | None:
+    if not value:
+        return None
+    parts = [int(p) for p in value.split(":")]
+    return time(parts[0], parts[1])
+
+
+async def _run(
+    hass: HomeAssistant,
+    connection: ActiveConnection,
+    msg: dict[str, Any],
+    action: Callable[[ApplianceRunner], Awaitable[Any]],
+) -> None:
+    """Find the appliance, do the action, and answer: its result, or an error the panel can translate."""
+    entry = _entry(hass)
+    if entry is None:
+        _not_loaded(connection, msg["id"])
+        return
+    runner = entry.runtime_data.runners.get(msg["appliance_id"])
+    if runner is None:
+        connection.send_error(
+            msg["id"], "unknown_appliance", "Unknown appliance", translation_key="unknown_appliance", translation_domain=DOMAIN
+        )
+        return
+    try:
+        result = await action(runner)
+    except HomeAssistantError as err:
+        connection.send_error(
+            msg["id"],
+            err.translation_key or "failed",
+            str(err),
+            translation_key=err.translation_key,
+            translation_domain=err.translation_domain,
+            translation_placeholders=err.translation_placeholders,
+        )
+        return
+    connection.send_result(msg["id"], result)
+
+
+@websocket_command({vol.Required("type"): f"{DOMAIN}/plan_preview", **_PLAN_FIELDS})
+@async_response
+async def ws_plan_preview(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    await _run(hass, connection, msg, lambda r: r.async_preview(_time(msg.get("earliest")), _time(msg.get("done_by")), msg["runs"]))
+
+
+@websocket_command({vol.Required("type"): f"{DOMAIN}/plan", **_PLAN_FIELDS})
+@async_response
+async def ws_plan(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    await _run(hass, connection, msg, lambda r: r.async_plan(_time(msg.get("earliest")), _time(msg.get("done_by")), msg["runs"]))
+
+
+@websocket_command({vol.Required("type"): f"{DOMAIN}/start_now", vol.Required("appliance_id"): str})
+@async_response
+async def ws_start_now(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    await _run(hass, connection, msg, lambda r: r.async_start_now())
+
+
+@websocket_command({vol.Required("type"): f"{DOMAIN}/cancel", vol.Required("appliance_id"): str})
+@async_response
+async def ws_cancel(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    await _run(hass, connection, msg, lambda r: r.async_cancel())

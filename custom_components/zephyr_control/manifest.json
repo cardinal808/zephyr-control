@@ -1,7 +1,7 @@
 {
   "domain": "zephyr_control",
   "name": "ZEPHYR Control",
-  "after_dependencies": ["zephyr", "frontend", "http", "panel_custom"],
+  "after_dependencies": ["zephyr", "frontend", "http", "panel_custom", "websocket_api"],
   "codeowners": ["@cardinal808"],
   "config_flow": true,
   "documentation": "https://github.com/cardinal808/zephyr-control",
