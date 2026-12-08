@@ -11,10 +11,12 @@ import { errorCode, errorText, type ApplianceView, type Snapshot } from "./api";
 import { barOf } from "./bar";
 import { element } from "./define";
 import "./dialog";
+import "./settings";
 import { clock, euro, hhmm } from "./format";
 import { language, t, type Lang } from "./i18n";
 import { theme } from "./theme";
 import type { Hass } from "./types";
+import { LOGO } from "./logo";
 
 /** Retry after "not_loaded": quickly during a reload, slowly after (like the ZEPHYR panel). */
 const RELOAD_GRACE_MS = 60_000;
@@ -43,6 +45,9 @@ function icon(kind: string | null): TemplateResult {
   </svg>`;
 }
 
+const GEAR = html`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></svg>`;
+const PLUS = html`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>`;
+
 function stat(label: string, value: string, muted = false): TemplateResult {
   return html`<div class="stat">
     <span class="muted small">${label}</span
@@ -54,12 +59,15 @@ function stat(label: string, value: string, muted = false): TemplateResult {
 export class ZephyrControlPanel extends LitElement {
   @property({ attribute: false }) hass?: Hass;
   @property({ type: Boolean }) narrow = false;
+  @property({ attribute: false }) panel?: { config?: { version?: string } };
 
   @state() private data: Snapshot | null = null;
   @state() private status: "loading" | "ok" | "reloading" | "not_loaded" = "loading";
   @state() private busy = "";
   @state() private error: { id: string; text: string } | null = null;
   @state() private planning: string | null = null;
+  @state() private tab: "appliances" | "settings" = "appliances";
+  @state() private adding = false;
 
   private unsub?: () => Promise<void> | void;
   private subscribing = false;
@@ -135,11 +143,24 @@ export class ZephyrControlPanel extends LitElement {
         ></ha-menu-button>
         <h1>${t(lang, "title")}</h1>
         <nav>
-          <span class="tab on">${t(lang, "tabs.appliances")}</span>
+          <button
+            class="tab ${this.tab === "appliances" ? "on" : ""}"
+            aria-pressed=${this.tab === "appliances" ? "true" : "false"}
+            @click=${() => (this.tab = "appliances")}
+          >
+            ${t(lang, "tabs.appliances")}
+          </button>
           <span class="tab off"
             >${t(lang, "tabs.charger")}
             <small>${t(lang, "tabs.later")}</small></span
           >
+          <button
+            class="tab ${this.tab === "settings" ? "on" : ""}"
+            aria-pressed=${this.tab === "settings" ? "true" : "false"}
+            @click=${() => (this.tab = "settings")}
+          >
+            ${GEAR}${t(lang, "tabs.settings")}
+          </button>
         </nav>
         ${link === "ok"
           ? html`<span class="link" title=${t(lang, "link.ok")}
@@ -148,7 +169,24 @@ export class ZephyrControlPanel extends LitElement {
             >`
           : nothing}
       </header>
-      <main>${this.body(lang)}</main>
+      <main>
+        ${this.tab === "settings"
+          ? html`<zephyr-control-settings
+              .hass=${this.hass}
+              .language=${lang}
+              .data=${this.data}
+              .controlVersion=${this.panel?.config?.version ?? null}
+              .adding=${this.adding}
+              ?dark=${Boolean(this.hass?.themes?.darkMode)}
+              @dialog-closed=${() => {
+                if (this.adding) {
+                  this.adding = false;
+                  this.tab = "appliances";
+                }
+              }}
+            ></zephyr-control-settings>`
+          : this.body(lang)}
+      </main>
       ${planning
         ? html`<zephyr-control-plan-dialog
             .hass=${this.hass}
@@ -182,26 +220,30 @@ export class ZephyrControlPanel extends LitElement {
         ? html`<div class="note bad">${t(lang, `link.${d.link.state}`)}</div>`
         : nothing}
       ${d.appliances.map((a) => this.card(lang, d, a))}
-      <div class="add">
-        <svg
-          width="22"
-          height="22"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          aria-hidden="true"
-        >
-          <path d="M12 5v14M5 12h14" />
-        </svg>
-        <span
-          >${d.appliances.length ? nothing : html`${t(lang, "empty")} `}${t(
-            lang,
-            "add",
-          )}</span
-        >
-      </div>
+      ${d.appliances.length ? nothing : this.empty(lang)}
     `;
+  }
+
+  private empty(lang: Lang): TemplateResult {
+    const admin = Boolean(this.hass?.user?.is_admin);
+    return html`<div class="empty">
+      <svg width="72" height="72" viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="currentColor" fill-rule="evenodd" d=${LOGO} />
+      </svg>
+      <h2>${t(lang, "empty_title")}</h2>
+      <p>${t(lang, "empty_text")}</p>
+      ${admin
+        ? html`<button
+            class="main"
+            @click=${() => {
+              this.adding = true;
+              this.tab = "settings";
+            }}
+          >
+            ${PLUS}${t(lang, "settings.add")}
+          </button>`
+        : html`<p class="muted">${t(lang, "empty_ask_admin")}</p>`}
+    </div>`;
   }
 
   private card(lang: Lang, d: Snapshot, a: ApplianceView): TemplateResult {
@@ -386,11 +428,23 @@ export class ZephyrControlPanel extends LitElement {
         margin-left: 16px;
       }
       .tab {
-        padding: 8px 14px;
+        padding: 0 14px;
         border-radius: 999px;
+        border: 0;
+        background: none;
+        color: var(--z-muted);
+        font: inherit;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 36px;
+      }
+      button.tab {
+        cursor: pointer;
       }
       .tab.on {
         background: var(--z-track);
+        color: var(--z-text);
         font-weight: 600;
       }
       .tab.off {
@@ -581,14 +635,29 @@ export class ZephyrControlPanel extends LitElement {
         opacity: 0.6;
         cursor: default;
       }
-      .add {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 14px 18px;
-        border: 1px dashed var(--z-border);
-        border-radius: 12px;
+      .empty {
+        display: grid;
+        justify-items: center;
+        gap: 16px;
+        padding: 32px 16px;
+        text-align: center;
+        color: var(--z-empty);
+      }
+      .empty h2 {
+        flex: none;
+        margin: 0;
+        color: var(--z-text);
+        font: 600 22px var(--z-font-head);
+      }
+      .empty p {
+        margin: 0;
+        max-width: 460px;
         color: var(--z-muted);
+      }
+      .empty button.main {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
       }
       @media (max-width: 600px) {
         nav {

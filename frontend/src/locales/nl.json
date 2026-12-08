@@ -1,6 +1,11 @@
 {
   "title": "Zephyr Control",
-  "tabs": { "appliances": "Apparaten", "charger": "Laadpaal", "later": "(later)" },
+  "tabs": {
+    "appliances": "Apparaten",
+    "charger": "Laadpaal",
+    "later": "(later)",
+    "settings": "Instellingen"
+  },
   "link": {
     "ok": "Verbonden met ZEPHYR",
     "missing": "ZEPHYR is niet geïnstalleerd of niet geladen.",
@@ -11,8 +16,6 @@
   "loading": "Laden…",
   "reloading": "Zephyr Control wordt opnieuw geladen…",
   "not_loaded": "Zephyr Control is niet geladen. Kijk bij Instellingen → Apparaten en diensten.",
-  "add": "Apparaat toevoegen: Instellingen → Apparaten en diensten → ZEPHYR Control",
-  "empty": "Nog geen apparaten.",
   "state": {
     "idle": "Niets gepland",
     "planned": "Gepland",
@@ -75,5 +78,99 @@
     "cancel": "Annuleren",
     "plan": "Plannen"
   },
-  "failed": "Lukte niet: {error}"
+  "failed": "Lukte niet: {error}",
+  "empty_title": "Nog geen apparaten",
+  "empty_text": "Voeg je wasmachine, droger of vaatwasser toe. Zephyr Control start hem dan op het moment dat ZEPHYR plant.",
+  "empty_ask_admin": "Vraag een beheerder om een apparaat toe te voegen.",
+  "settings": {
+    "appliances": "Apparaten",
+    "add": "Apparaat toevoegen",
+    "change": "Wijzigen",
+    "remove": "Verwijderen",
+    "remove_ask": "{name} verwijderen? Control start hem dan niet meer.",
+    "remove_yes": "Verwijderen",
+    "remove_no": "Niet verwijderen",
+    "shadow": "Schaduw",
+    "ready_by": "klaar om {time}",
+    "link": "Verbinding met ZEPHYR",
+    "link_state": "Stand",
+    "link_ok": "Verbonden",
+    "zephyr": "ZEPHYR",
+    "control": "Zephyr Control",
+    "admin_only": "Alleen een beheerder kan apparaten toevoegen of wijzigen."
+  },
+  "kind": {
+    "washer": "Wasmachine",
+    "dryer": "Droger",
+    "dishwasher": "Vaatwasser"
+  },
+  "flow": {
+    "step": "Stap {n} van {total}",
+    "title": {
+      "user": "Apparaat toevoegen",
+      "details": "{name} koppelen",
+      "entities": "Gevonden bij {name}",
+      "reconfigure": "{name} wijzigen"
+    },
+    "entities_note": "Control zocht deze entiteiten bij het apparaat. Kijk of ze kloppen.",
+    "advanced": "Geavanceerd",
+    "choose": "Kies…",
+    "none": "(geen)",
+    "cancel": "Annuleren",
+    "next": "Volgende",
+    "add": "Toevoegen",
+    "save": "Opslaan",
+    "field": {
+      "name": "Naam",
+      "kind": "Soort",
+      "adapter": "Via",
+      "device_id": "Apparaat ({adapter})",
+      "zephyr_appliance": "Apparaat in ZEPHYR",
+      "done_by": "Klaar om",
+      "mode": "Stand",
+      "running_w": "Draait boven",
+      "confirm_within": "Bevestigen binnen",
+      "start_grace": "Max. later starten",
+      "switch_entity": "Schakelaar (stekker)",
+      "power_entity": "Vermogenssensor",
+      "start_entity": "Start",
+      "ready_entity": "Op afstand starten",
+      "door_entity": "Deur",
+      "status_entity": "Status"
+    },
+    "hint": {
+      "adapter": "De integratie van het merk in Home Assistant, of een slimme stekker.",
+      "zephyr_appliance": "De naam van het geplande apparaat in ZEPHYR dat Control start.",
+      "done_by": "Leeg = het venster van dit apparaat in ZEPHYR.",
+      "mode": "Schaduw: alleen tonen wat Control zou doen."
+    },
+    "option": {
+      "kind": {
+        "washer": "Wasmachine",
+        "dryer": "Droger",
+        "dishwasher": "Vaatwasser"
+      },
+      "adapter": {
+        "home_connect": "Home Connect",
+        "miele": "Miele",
+        "plug": "Slimme stekker",
+        "generic": "Anders"
+      },
+      "mode": {
+        "control": "Sturen",
+        "shadow": "Schaduw"
+      }
+    },
+    "error": {
+      "zephyr_appliance_required": "Vul de naam van het apparaat in ZEPHYR in.",
+      "zephyr_appliance_taken": "Een ander apparaat in Control volgt dit ZEPHYR-apparaat al.",
+      "device_required": "Kies het apparaat.",
+      "plug_entities_required": "Kies de schakelaar en de vermogenssensor van de stekker.",
+      "start_entity_required": "Kies wat het apparaat start.",
+      "running_w_positive": "Het vermogen moet boven 0 W liggen.",
+      "unknown_kind": "Onbekende soort.",
+      "unknown_adapter": "Onbekende adapter.",
+      "unknown_mode": "Onbekende stand."
+    }
+  }
 }
