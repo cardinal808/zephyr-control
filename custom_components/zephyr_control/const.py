@@ -172,3 +172,39 @@ EV_BLOCKED: Final = "blocked"
 EV_STATES: Final = (EV_IDLE, EV_CONNECTED, EV_CHARGING, EV_DONE, EV_BLOCKED)
 EVENT_CONTROL_STATE: Final = "zephyr_control_state"
 """Control's event for ZEPHYR (feature register_load): {load, state: running/paused/off/blocked, power_w, by}."""
+
+# Heating and cooling (C6a, ONTWERP-C6-warmtepomp-airco): boost a climate entity in ZEPHYR's blocks.
+SUBENTRY_CLIMATE: Final = "climate"
+AIRCO: Final = "airco"
+HEAT_PUMP: Final = "heat_pump"
+CLIMATE_KINDS: Final = (AIRCO, HEAT_PUMP)
+CONF_CLIMATE: Final = "climate_entity"
+CONF_OFFSET: Final = "offset"
+CONF_MAX_HEAT: Final = "max_heat"
+CONF_MIN_COOL: Final = "min_cool"
+CONF_BOOST_KWH: Final = "boost_kwh"
+CONF_POWER_W: Final = "power_w"
+CONF_EARLIEST: Final = "earliest"
+DEFAULT_OFFSET: Final = 1.5
+DEFAULT_MAX_HEAT: Final = 23.0
+DEFAULT_MIN_COOL: Final = 22.0
+DEFAULT_BOOST_KWH: Final = 1.5
+DEFAULT_POWER_W: Final = 1500
+DEFAULT_CLIMATE_READY_BY: Final = "17:00:00"
+
+BOOST_PLAN: Final = "plan"
+BOOST_SOLAR: Final = "solar"
+BOOST_SHADOW: Final = "shadow"
+BOOST_OFF: Final = "off"
+BOOST_MODES: Final = (BOOST_PLAN, BOOST_SOLAR, BOOST_SHADOW, BOOST_OFF)
+
+CL_IDLE: Final = "idle"
+"""Nothing to boost now (no block, or the device is off or in another mode)."""
+CL_PLANNED: Final = "planned"
+CL_BOOSTING: Final = "boosting"
+CL_BLOCKED: Final = "blocked"
+"""Someone changed the setpoint or mode during a boost: no boosting until tomorrow (H4)."""
+CL_SHADOW: Final = "shadow"
+CL_OFF: Final = "off"
+CLIMATE_STATES: Final = (CL_IDLE, CL_PLANNED, CL_BOOSTING, CL_BLOCKED, CL_SHADOW, CL_OFF)
+CLIMATE_STORAGE_KEY: Final = f"{DOMAIN}.climate"
