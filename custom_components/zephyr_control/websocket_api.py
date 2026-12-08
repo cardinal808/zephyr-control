@@ -9,7 +9,7 @@ The panel talks only to Control, never to ZEPHYR:
 
 Costs, the chosen start, the profile and the preview come from ZEPHYR's contract; while ZEPHYR does
 not offer them they are null and the preview answers ``preview_unsupported`` (Control never estimates).
-Errors carry a translation key, so the panel can show them in the user's language.
+Errors carry a translation key, and their message is already in the language of Home Assistant.
 """
 
 from __future__ import annotations
@@ -27,6 +27,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, SIGNAL_UPDATE
@@ -107,15 +108,33 @@ def snapshot(entry: ZephyrControlConfigEntry) -> dict[str, Any]:
     }
 
 
-def _not_loaded(connection: ActiveConnection, msg_id: int) -> None:
-    connection.send_error(msg_id, "not_loaded", "ZEPHYR Control is not loaded", translation_key="not_loaded", translation_domain=DOMAIN)
+async def _send_error(
+    hass: HomeAssistant,
+    connection: ActiveConnection,
+    msg_id: int,
+    key: str,
+    fallback: str,
+    placeholders: dict[str, str] | None = None,
+) -> None:
+    """An error with Control's translation key and the message in the language of Home Assistant."""
+    texts = await async_get_translations(hass, hass.config.language, "exceptions", [DOMAIN])
+    template = texts.get(f"component.{DOMAIN}.exceptions.{key}.message")
+    try:
+        message = template.format(**(placeholders or {})) if template else fallback
+    except (KeyError, IndexError, ValueError):
+        message = fallback
+    connection.send_error(msg_id, key, message, translation_key=key, translation_domain=DOMAIN, translation_placeholders=placeholders)
+
+
+def _not_loaded(hass: HomeAssistant, connection: ActiveConnection, msg_id: int) -> None:
+    hass.async_create_task(_send_error(hass, connection, msg_id, "not_loaded", "ZEPHYR Control is not loaded"))
 
 
 @websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe"})
 @callback
 def ws_subscribe(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
     if _entry(hass) is None:
-        _not_loaded(connection, msg["id"])
+        _not_loaded(hass, connection, msg["id"])
         return
 
     @callback
@@ -154,25 +173,19 @@ async def _run(
     """Find the appliance, do the action, and answer: its result, or an error the panel can translate."""
     entry = _entry(hass)
     if entry is None:
-        _not_loaded(connection, msg["id"])
+        await _send_error(hass, connection, msg["id"], "not_loaded", "ZEPHYR Control is not loaded")
         return
     runner = entry.runtime_data.runners.get(msg["appliance_id"])
     if runner is None:
-        connection.send_error(
-            msg["id"], "unknown_appliance", "Unknown appliance", translation_key="unknown_appliance", translation_domain=DOMAIN
-        )
+        await _send_error(hass, connection, msg["id"], "unknown_appliance", "Unknown appliance")
         return
     try:
         result = await action(runner)
     except HomeAssistantError as err:
-        connection.send_error(
-            msg["id"],
-            err.translation_key or "failed",
-            str(err),
-            translation_key=err.translation_key,
-            translation_domain=err.translation_domain,
-            translation_placeholders=err.translation_placeholders,
-        )
+        if err.translation_domain == DOMAIN and err.translation_key:
+            await _send_error(hass, connection, msg["id"], err.translation_key, str(err), err.translation_placeholders)
+        else:
+            connection.send_error(msg["id"], "failed", str(err))
         return
     connection.send_result(msg["id"], result)
 
