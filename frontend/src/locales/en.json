@@ -1,6 +1,11 @@
 {
   "title": "Zephyr Control",
-  "tabs": { "appliances": "Appliances", "charger": "Charger", "later": "(later)" },
+  "tabs": {
+    "appliances": "Appliances",
+    "charger": "Charger",
+    "later": "(later)",
+    "settings": "Settings"
+  },
   "link": {
     "ok": "Connected to ZEPHYR",
     "missing": "ZEPHYR is not installed or not loaded.",
@@ -11,8 +16,6 @@
   "loading": "Loading…",
   "reloading": "Zephyr Control is reloading…",
   "not_loaded": "Zephyr Control is not loaded. Check Settings → Devices & services.",
-  "add": "Add an appliance: Settings → Devices & services → ZEPHYR Control",
-  "empty": "No appliances yet.",
   "state": {
     "idle": "Nothing planned",
     "planned": "Planned",
@@ -75,5 +78,99 @@
     "cancel": "Cancel",
     "plan": "Plan"
   },
-  "failed": "Did not work: {error}"
+  "failed": "Did not work: {error}",
+  "empty_title": "No appliances yet",
+  "empty_text": "Add your washer, dryer or dishwasher. Zephyr Control then starts it when ZEPHYR plans.",
+  "empty_ask_admin": "Ask an administrator to add an appliance.",
+  "settings": {
+    "appliances": "Appliances",
+    "add": "Add appliance",
+    "change": "Change",
+    "remove": "Remove",
+    "remove_ask": "Remove {name}? Control will no longer start it.",
+    "remove_yes": "Remove",
+    "remove_no": "Keep",
+    "shadow": "Shadow",
+    "ready_by": "ready by {time}",
+    "link": "Connection with ZEPHYR",
+    "link_state": "State",
+    "link_ok": "Connected",
+    "zephyr": "ZEPHYR",
+    "control": "Zephyr Control",
+    "admin_only": "Only an administrator can add or change appliances."
+  },
+  "kind": {
+    "washer": "Washer",
+    "dryer": "Dryer",
+    "dishwasher": "Dishwasher"
+  },
+  "flow": {
+    "step": "Step {n} of {total}",
+    "title": {
+      "user": "Add appliance",
+      "details": "Connect {name}",
+      "entities": "Found on {name}",
+      "reconfigure": "Change {name}"
+    },
+    "entities_note": "Control looked up these entities on the appliance. Check that they are right.",
+    "advanced": "Advanced",
+    "choose": "Choose…",
+    "none": "(none)",
+    "cancel": "Cancel",
+    "next": "Next",
+    "add": "Add",
+    "save": "Save",
+    "field": {
+      "name": "Name",
+      "kind": "Kind",
+      "adapter": "Via",
+      "device_id": "Device ({adapter})",
+      "zephyr_appliance": "Appliance in ZEPHYR",
+      "done_by": "Ready by",
+      "mode": "Mode",
+      "running_w": "Running above",
+      "confirm_within": "Confirm within",
+      "start_grace": "Start at most later by",
+      "switch_entity": "Switch (plug)",
+      "power_entity": "Power sensor",
+      "start_entity": "Start",
+      "ready_entity": "Remote start",
+      "door_entity": "Door",
+      "status_entity": "Status"
+    },
+    "hint": {
+      "adapter": "The brand's integration in Home Assistant, or a smart plug.",
+      "zephyr_appliance": "The name of the planned appliance in ZEPHYR that Control starts.",
+      "done_by": "Empty = this appliance's window in ZEPHYR.",
+      "mode": "Shadow: only show what Control would do."
+    },
+    "option": {
+      "kind": {
+        "washer": "Washer",
+        "dryer": "Dryer",
+        "dishwasher": "Dishwasher"
+      },
+      "adapter": {
+        "home_connect": "Home Connect",
+        "miele": "Miele",
+        "plug": "Smart plug",
+        "generic": "Other"
+      },
+      "mode": {
+        "control": "Control",
+        "shadow": "Shadow"
+      }
+    },
+    "error": {
+      "zephyr_appliance_required": "Enter the name of the appliance in ZEPHYR.",
+      "zephyr_appliance_taken": "Another appliance in Control already follows this ZEPHYR appliance.",
+      "device_required": "Choose the device.",
+      "plug_entities_required": "Choose the plug's switch and power sensor.",
+      "start_entity_required": "Choose what starts the appliance.",
+      "running_w_positive": "The power must be above 0 W.",
+      "unknown_kind": "Unknown kind.",
+      "unknown_adapter": "Unknown adapter.",
+      "unknown_mode": "Unknown mode."
+    }
+  }
 }

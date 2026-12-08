@@ -18,6 +18,7 @@ export interface HassDevice {
   name?: string | null;
   name_by_user?: string | null;
   model?: string | null;
+  config_entries?: string[];
 }
 
 export interface Hass {
@@ -28,6 +29,8 @@ export interface Hass {
   entities?: Record<string, HassEntityEntry>;
   devices?: Record<string, HassDevice>;
   formatEntityState?: (state: HassEntityState) => string;
+  user?: { is_admin?: boolean };
+  callApi?: <T>(method: string, path: string, data?: Record<string, unknown>) => Promise<T>;
   callWS?: <T>(msg: Record<string, unknown>) => Promise<T>;
   connection?: {
     subscribeMessage: <T>(

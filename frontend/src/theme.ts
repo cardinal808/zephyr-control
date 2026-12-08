@@ -19,6 +19,7 @@ export const theme = css`
     --z-accent: #1f5fc4;
     --z-on-accent: #ffffff;
     --z-goal: #c62828;
+    --z-empty: #a7b0b8;
     --z-good-bg: #ddf2ec;
     --z-good-text: #0b5a4b;
     --z-bad-bg: #fbdcdc;
@@ -42,6 +43,7 @@ export const theme = css`
     --z-accent: #668eb8;
     --z-on-accent: #0f1211;
     --z-goal: #ff7a7a;
+    --z-empty: #56607a;
     --z-good-bg: #163b33;
     --z-good-text: #9fe3cf;
     --z-bad-bg: #3d1a1a;
