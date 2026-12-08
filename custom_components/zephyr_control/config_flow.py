@@ -7,6 +7,7 @@ from typing import Any
 import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, ConfigSubentryFlow, SubentryFlowResult
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import selector
 
@@ -72,6 +73,7 @@ from .const import (
     SUBENTRY_APPLIANCE,
     SUBENTRY_CHARGER,
     WASHER,
+    ZEPHYR,
 )
 
 
@@ -145,9 +147,20 @@ def _entity(domains: list[str], device_class: str | None = None, include: list[s
     return selector.EntitySelector(config)
 
 
-def _common_fields(values: dict[str, Any]) -> dict[Any, Any]:
+def _zephyr_field(values: dict[str, Any], choices: list[selector.SelectOptionDict] | None) -> Any:
+    """The ZEPHYR appliance: a list from ZEPHYR (feature list_appliances, stored by id), else its name typed."""
+    current = str(values.get(CONF_ZEPHYR_APPLIANCE, ""))
+    if not choices:
+        return selector.TextSelector()
+    if current and current not in [c["value"] for c in choices]:
+        # Set up before the list existed (a name) or gone from ZEPHYR: keep it choosable.
+        choices = [*choices, selector.SelectOptionDict(value=current, label=current)]
+    return selector.SelectSelector(selector.SelectSelectorConfig(options=choices, mode=selector.SelectSelectorMode.DROPDOWN))
+
+
+def _common_fields(values: dict[str, Any], choices: list[selector.SelectOptionDict] | None = None) -> dict[Any, Any]:
     return {
-        vol.Required(CONF_ZEPHYR_APPLIANCE, default=values.get(CONF_ZEPHYR_APPLIANCE, "")): selector.TextSelector(),
+        vol.Required(CONF_ZEPHYR_APPLIANCE, default=values.get(CONF_ZEPHYR_APPLIANCE, "")): _zephyr_field(values, choices),
         _opt(CONF_DONE_BY, values): selector.TimeSelector(),
         vol.Required(CONF_MODE, default=values.get(CONF_MODE, MODE_CONTROL)): _select(MODES, "mode"),
         vol.Required(CONF_RUNNING_W, default=values.get(CONF_RUNNING_W, DEFAULT_RUNNING_W)): selector.NumberSelector(
@@ -224,6 +237,14 @@ def _entity_fields(hass: HomeAssistant, adapter: str, values: dict[str, Any]) ->
     }
 
 
+def _matching(choices: list[selector.SelectOptionDict], name: str) -> str:
+    """The ZEPHYR appliance with the same name as the one being added, else the first."""
+    for choice in choices:
+        if choice["label"].strip().lower() == name.strip().lower():
+            return choice["value"]
+    return choices[0]["value"]
+
+
 def _clean(base: dict[str, Any], user_input: dict[str, Any]) -> dict[str, Any]:
     data = {**base, **{k: v for k, v in user_input.items() if v not in (None, "")}}
     data[CONF_ZEPHYR_APPLIANCE] = str(data.get(CONF_ZEPHYR_APPLIANCE, "")).strip()
@@ -274,7 +295,10 @@ class ApplianceSubentryFlow(ConfigSubentryFlow):
                 errors = self._check(data, except_id=None)
                 if not errors:
                     return self.async_create_entry(title=self._name, data=data)
-        fields = _common_fields(values)
+        choices = await self._zephyr_choices()
+        if choices and user_input is None:
+            values[CONF_ZEPHYR_APPLIANCE] = _matching(choices, self._name)
+        fields = _common_fields(values, choices)
         if brand:
             fields = {
                 vol.Required(CONF_DEVICE, default=values.get(CONF_DEVICE, vol.UNDEFINED)): selector.DeviceSelector(
@@ -320,10 +344,29 @@ class ApplianceSubentryFlow(ConfigSubentryFlow):
             errors = self._check(data, except_id=subentry.subentry_id)
             if not errors:
                 return self.async_update_and_abort(entry, subentry, data=data)
-        fields = {**_common_fields(values), **_entity_fields(self.hass, adapter, values)}
+        fields = {**_common_fields(values, await self._zephyr_choices()), **_entity_fields(self.hass, adapter, values)}
         return self.async_show_form(
             step_id="reconfigure", data_schema=vol.Schema(fields), errors=errors, description_placeholders={"adapter": adapter}
         )
+
+    async def _zephyr_choices(self) -> list[selector.SelectOptionDict] | None:
+        """ZEPHYR's planned appliances (feature list_appliances), or None to type the name."""
+        runtime = getattr(self._get_entry(), "runtime_data", None)
+        if runtime is None or not runtime.link.has("list_appliances"):
+            return None
+        try:
+            response = await self.hass.services.async_call(ZEPHYR, "get_appliances", {}, blocking=True, return_response=True)
+        except HomeAssistantError:
+            return None
+        listed = response.get("appliances") if isinstance(response, dict) else None
+        if not isinstance(listed, list):
+            return None
+        choices = [
+            selector.SelectOptionDict(value=str(a["appliance_id"]), label=str(a.get("name") or a["appliance_id"]))
+            for a in listed
+            if isinstance(a, dict) and a.get("appliance_id")
+        ]
+        return choices or None
 
     def _check_name(self, data: dict[str, Any], except_id: str | None) -> dict[str, str]:
         if not data.get(CONF_ZEPHYR_APPLIANCE):

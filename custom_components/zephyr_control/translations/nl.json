@@ -138,7 +138,7 @@
             "status_entity": "Status"
           },
           "data_description": {
-            "zephyr_appliance": "De naam van het geplande apparaat in ZEPHYR (ZEPHYR → Apparaat toevoegen). Control start dit apparaat als de geplande start van ZEPHYR komt.",
+            "zephyr_appliance": "Het geplande apparaat in ZEPHYR (ZEPHYR → Apparaat toevoegen): kies het uit de lijst (bij een oudere ZEPHYR: typ de naam). Control start het als de geplande start van ZEPHYR komt.",
             "device_id": "Het apparaat in de integratie van het merk ({adapter}).",
             "switch_entity": "De stekker die het apparaat aanzet. Het apparaat moet vanzelf starten als het stroom krijgt.",
             "power_entity": "Om te bevestigen dat het apparaat na een start echt draait. Optioneel bij een merk-integratie.",
@@ -171,7 +171,7 @@
             "status_entity": "Status"
           },
           "data_description": {
-            "zephyr_appliance": "De naam van het geplande apparaat in ZEPHYR (ZEPHYR → Apparaat toevoegen). Control start dit apparaat als de geplande start van ZEPHYR komt.",
+            "zephyr_appliance": "Het geplande apparaat in ZEPHYR (ZEPHYR → Apparaat toevoegen): kies het uit de lijst (bij een oudere ZEPHYR: typ de naam). Control start het als de geplande start van ZEPHYR komt.",
             "device_id": "Het apparaat in de integratie van het merk ({adapter}).",
             "switch_entity": "De stekker die het apparaat aanzet. Het apparaat moet vanzelf starten als het stroom krijgt.",
             "power_entity": "Om te bevestigen dat het apparaat na een start echt draait. Optioneel bij een merk-integratie.",

@@ -39,7 +39,7 @@ There is no hOn adapter: the hOn integrations for Home Assistant are community f
 
 The same works for any other brand without its own adapter.
 
-**Settings per appliance:** the appliance in ZEPHYR it follows (one Control appliance per ZEPHYR appliance), *finished by* (the goal; empty = ZEPHYR's own window), the mode (*Control*, or *Shadow*: only show and log), *runs above* (W), *confirm within* (min) and *start at most later* (min).
+**Settings per appliance:** the appliance in ZEPHYR it follows — picked from ZEPHYR's list and kept by its id, so renaming it in ZEPHYR does not break the link (an older ZEPHYR: type its name); one Control appliance per ZEPHYR appliance — *finished by* (the goal; empty = ZEPHYR's own window), the mode (*Control*, or *Shadow*: only show and log), *runs above* (W), *confirm within* (min) and *start at most later* (min).
 
 ### How a run goes
 1. Load the appliance, choose the program on it and switch on remote start (Home Connect: *Remote start*; Miele: *Mobile start*).
