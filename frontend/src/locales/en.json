@@ -3,7 +3,8 @@
   "tabs": {
     "appliances": "Appliances",
     "charger": "Charger",
-    "settings": "Settings"
+    "settings": "Settings",
+    "overview": "Overview"
   },
   "link": {
     "ok": "Connected to ZEPHYR",
@@ -228,6 +229,60 @@
       "replan": "ZEPHYR plans again after saving.",
       "cancel": "Cancel",
       "save": "Save"
+    }
+  },
+  "overview": {
+    "next24": "Next 24 hours",
+    "band_hint": "background: electricity price and solar",
+    "best_hint": "nothing planned: these are the best moments",
+    "cheapest": "Cheapest",
+    "most_sun": "Most sun",
+    "up_to": "up to {kw} kW",
+    "nothing_planned": "nothing planned",
+    "legend": {
+      "cheap": "cheap",
+      "dear": "expensive",
+      "sun": "solar",
+      "running": "running",
+      "planned": "planned",
+      "window": "may run",
+      "solar": "charging on solar",
+      "ready_by": "ready by"
+    },
+    "appliances": "Appliances",
+    "plan_tonight": "Plan everything for tonight",
+    "now": "Now",
+    "next": "Next",
+    "nothing": "Nothing",
+    "nothing_runs": "nothing is running",
+    "running_left": "running, {time} left",
+    "ready_at": "ready {time}",
+    "from": "from {time}",
+    "saved_today": "Saved today",
+    "today": "Today",
+    "vs_now": "vs. starting right away",
+    "started_at": "started {time}",
+    "left": "{time} left",
+    "hm": "{h} h {m} min",
+    "m": "{m} min",
+    "saved": "Saved",
+    "soc_to": "battery {from}% → {to}%",
+    "still": "{energy} to go",
+    "to_charger": "To the charger"
+  },
+  "log": {
+    "title": "Log",
+    "today_cost": "today {amount}",
+    "today_saved": "saved {amount}",
+    "started": "{name} started",
+    "done": "{name} done",
+    "failed": "{name} failed",
+    "charged": "{name} done, {energy}",
+    "skipped": "{name} skipped",
+    "by": {
+      "plan": "by plan",
+      "user": "by you",
+      "other": "by someone else"
     }
   }
 }

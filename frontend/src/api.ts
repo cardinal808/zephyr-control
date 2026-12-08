@@ -20,6 +20,8 @@ export interface ApplianceView {
   cost_now_eur: number | null;
   solar_share: number | null;
   profile: { duration_min: number | null; energy_kwh: number | null } | null;
+  /** OPDRACHT-control-api-overview §2; absent until Control delivers it. */
+  power_w?: number | null;
 }
 
 export interface Snapshot {
@@ -29,6 +31,27 @@ export interface Snapshot {
   appliances: ApplianceView[];
   /** The EV charger (C4); at most one in version 1. Absent with an older Control. */
   chargers?: ChargerView[];
+  /** OPDRACHT-control-api-overview §1: price and solar per quarter, now → horizon_end. */
+  timeline?: TimelineQuarter[];
+  /** §4: the last 24 hours, newest first, and today's totals. */
+  log?: LogEntry[];
+  today?: { cost_eur: number | null; saved_eur: number | null } | null;
+}
+
+export interface TimelineQuarter {
+  start: string;
+  price: number | null;
+  solar_kw: number | null;
+  indicative?: boolean;
+}
+
+export interface LogEntry {
+  at: string;
+  id: string;
+  event: "started" | "done" | "failed" | "charged" | "skipped" | string;
+  by: string | null;
+  cost_eur: number | null;
+  energy_kwh: number | null;
 }
 
 export interface PlanRequest {
@@ -93,4 +116,7 @@ export interface ChargerView {
   /** OPDRACHT-control-api-laadpaal §3–4; absent until Control delivers them. */
   last_session?: { energy_kwh: number | null; finished_at: string | null } | null;
   default_ready_by?: string | null;
+  /** OPDRACHT-control-api-overview §3: the car's battery in %. */
+  soc?: number | null;
+  soc_target?: number | null;
 }
