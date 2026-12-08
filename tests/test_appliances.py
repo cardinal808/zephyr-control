@@ -215,3 +215,43 @@ async def test_an_electrolux_appliance_gets_its_entities_suggested(hass: HomeAss
     }
     result = await flows.async_configure(result["flow_id"], suggested)
     assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
+async def test_pick_the_zephyr_appliance_from_its_list(hass: HomeAssistant) -> None:
+    from homeassistant.core import ServiceCall, ServiceResponse, SupportsResponse
+
+    async def get_api(call: ServiceCall) -> ServiceResponse:
+        features = ["get_plan", "plan_appliance", "clear_appliance", "appliance_start_event", "list_appliances"]
+        return {"api_version": 1, "zephyr_version": "0.8.394", "features": features}
+
+    async def get_plan(call: ServiceCall) -> ServiceResponse:
+        return {"state": None, "blocks": [], "timeline": []}
+
+    async def get_appliances(call: ServiceCall) -> ServiceResponse:
+        return {
+            "appliances": [
+                {"appliance_id": "z-dish", "name": "Vaatwasser", "kind": "dishwasher"},
+                {"appliance_id": "z-wash", "name": "Wasmachine", "kind": "washer"},
+            ]
+        }
+
+    for name, handler in (("get_api", get_api), ("get_plan", get_plan), ("get_appliances", get_appliances)):
+        hass.services.async_register("zephyr", name, handler, supports_response=SupportsResponse.ONLY)
+    entry = _entry(hass)
+    await _setup(hass, entry)
+    flows = hass.config_entries.subentries
+    result = await flows.async_init((entry.entry_id, SUBENTRY_APPLIANCE), context={"source": "user"})
+    result = await flows.async_configure(result["flow_id"], {"name": "wasmachine", "kind": "washer", "adapter": "plug"})
+    field = next(v for k, v in result["data_schema"].schema.items() if str(k) == "zephyr_appliance")
+    assert [o["label"] for o in field.config["options"]] == ["Vaatwasser", "Wasmachine"]
+    default = next(k for k in result["data_schema"].schema if str(k) == "zephyr_appliance").default()
+    assert default == "z-wash"  # the one with the same name
+    result = await flows.async_configure(
+        result["flow_id"], {"zephyr_appliance": "z-wash", "switch_entity": "switch.test_plug", "power_entity": "sensor.test_plug_power"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    (appliance,) = entry.runtime_data.appliances.values()
+    assert appliance.zephyr_appliance == "z-wash"
+    # ZEPHYR's events carry the id too: a rename in ZEPHYR does not break the link.
+    assert appliance.matches("Washing machine (renamed)", "z-wash") and not appliance.matches("Wasmachine", "z-dish")
