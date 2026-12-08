@@ -37,5 +37,113 @@
       "title": "Werk ZEPHYR Control bij",
       "description": "ZEPHYR (versie {zephyr_version}) gebruikt versie {api_version} van zijn contract; deze ZEPHYR Control kent versie {supported}. Werk ZEPHYR Control bij in HACS."
     }
+  },
+  "config_subentries": {
+    "appliance": {
+      "initiate_flow": {
+        "user": "Apparaat toevoegen"
+      },
+      "entry_type": "Apparaat",
+      "step": {
+        "user": {
+          "title": "Apparaat",
+          "description": "Een apparaat dat ZEPHYR Control start op het moment dat ZEPHYR plant (wasmachine, droger, vaatwasser). Zet het ook in ZEPHYR (gepland apparaat).",
+          "data": {
+            "name": "Naam",
+            "kind": "Soort",
+            "adapter": "Via"
+          },
+          "data_description": {
+            "name": "Bijvoorbeeld Wasmachine.",
+            "adapter": "De integratie van het merk in Home Assistant, of een slimme stekker."
+          }
+        },
+        "details": {
+          "title": "Details",
+          "data": {
+            "zephyr_appliance": "Apparaat in ZEPHYR",
+            "device_id": "Apparaat",
+            "switch_entity": "Schakelaar (slimme stekker)",
+            "power_entity": "Vermogenssensor",
+            "done_by": "Klaar om",
+            "mode": "Stand",
+            "running_w": "Draait boven",
+            "confirm_within": "Bevestigen binnen",
+            "start_grace": "Maximaal later starten"
+          },
+          "data_description": {
+            "zephyr_appliance": "De naam van het geplande apparaat in ZEPHYR (ZEPHYR → Apparaat toevoegen). Control start dit apparaat als de geplande start van ZEPHYR komt.",
+            "device_id": "Het apparaat in de integratie van het merk ({adapter}).",
+            "switch_entity": "De stekker die het apparaat aanzet. Het apparaat moet vanzelf starten als het stroom krijgt.",
+            "power_entity": "Om te bevestigen dat het apparaat na een start echt draait. Optioneel bij een merk-integratie.",
+            "done_by": "Het doel: de run moet dan klaar zijn. Leeg = het eigen venster van dit apparaat in ZEPHYR.",
+            "mode": "Sturen: starten op het geplande moment. Schaduw: alleen tonen en loggen wat Control zou doen.",
+            "running_w": "Boven dit vermogen telt het apparaat als draaiend.",
+            "confirm_within": "Draait hij niet binnen deze tijd na de start, dan krijg je een melding.",
+            "start_grace": "Is het apparaat op de geplande start niet klaar (deur open, op afstand starten uit), dan blijft Control het zo lang proberen."
+          }
+        },
+        "reconfigure": {
+          "title": "Apparaat wijzigen",
+          "data": {
+            "zephyr_appliance": "Apparaat in ZEPHYR",
+            "device_id": "Apparaat",
+            "switch_entity": "Schakelaar (slimme stekker)",
+            "power_entity": "Vermogenssensor",
+            "done_by": "Klaar om",
+            "mode": "Stand",
+            "running_w": "Draait boven",
+            "confirm_within": "Bevestigen binnen",
+            "start_grace": "Maximaal later starten"
+          },
+          "data_description": {
+            "zephyr_appliance": "De naam van het geplande apparaat in ZEPHYR (ZEPHYR → Apparaat toevoegen). Control start dit apparaat als de geplande start van ZEPHYR komt.",
+            "device_id": "Het apparaat in de integratie van het merk ({adapter}).",
+            "switch_entity": "De stekker die het apparaat aanzet. Het apparaat moet vanzelf starten als het stroom krijgt.",
+            "power_entity": "Om te bevestigen dat het apparaat na een start echt draait. Optioneel bij een merk-integratie.",
+            "done_by": "Het doel: de run moet dan klaar zijn. Leeg = het eigen venster van dit apparaat in ZEPHYR.",
+            "mode": "Sturen: starten op het geplande moment. Schaduw: alleen tonen en loggen wat Control zou doen.",
+            "running_w": "Boven dit vermogen telt het apparaat als draaiend.",
+            "confirm_within": "Draait hij niet binnen deze tijd na de start, dan krijg je een melding.",
+            "start_grace": "Is het apparaat op de geplande start niet klaar (deur open, op afstand starten uit), dan blijft Control het zo lang proberen."
+          }
+        }
+      },
+      "error": {
+        "unknown_kind": "Onbekende soort.",
+        "unknown_adapter": "Onbekende adapter.",
+        "zephyr_appliance_required": "Vul de naam van het apparaat in ZEPHYR in.",
+        "device_required": "Kies het apparaat.",
+        "plug_entities_required": "Kies de schakelaar en de vermogenssensor van de stekker.",
+        "unknown_mode": "Onbekende stand.",
+        "running_w_positive": "Het vermogen moet boven 0 W liggen.",
+        "zephyr_appliance_taken": "Een ander apparaat in Control volgt dit ZEPHYR-apparaat al."
+      },
+      "abort": {
+        "reconfigure_successful": "Het apparaat is gewijzigd."
+      }
+    }
+  },
+  "selector": {
+    "kind": {
+      "options": {
+        "washer": "Wasmachine",
+        "dryer": "Droger",
+        "dishwasher": "Vaatwasser"
+      }
+    },
+    "adapter": {
+      "options": {
+        "home_connect": "Home Connect (Bosch, Siemens, Neff, Gaggenau)",
+        "miele": "Miele",
+        "plug": "Slimme stekker"
+      }
+    },
+    "mode": {
+      "options": {
+        "control": "Sturen",
+        "shadow": "Schaduw (alleen tonen)"
+      }
+    }
   }
 }
