@@ -11,7 +11,7 @@ import { errorCode, errorText, type ApplianceView, type Snapshot } from "./api";
 import { barOf } from "./bar";
 import { element } from "./define";
 import "./dialog";
-import "./settings";
+import { CHANGED_EVENT } from "./settings";
 import "./charger";
 import { clock, euro, hhmm } from "./format";
 import { language, t, type Lang } from "./i18n";
@@ -23,6 +23,12 @@ import { LOGO } from "./logo";
 const RELOAD_GRACE_MS = 60_000;
 const RETRY_FAST_MS = 2_000;
 const RETRY_SLOW_MS = 10_000;
+/**
+ * After an appliance is added, changed or removed Control reloads. Its update during the reload
+ * can get lost (it is sent before the entry counts as loaded), so the panel subscribes again a
+ * moment later, and once more for a slow reload.
+ */
+export const RESUBSCRIBE_AFTER_MS = [1_000, 4_000];
 
 function icon(kind: string | null): TemplateResult {
   const body =
@@ -85,11 +91,13 @@ export class ZephyrControlPanel extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.addEventListener(CHANGED_EVENT, this.onChanged);
     if (this.hass) void this.subscribe();
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.removeEventListener(CHANGED_EVENT, this.onChanged);
     window.clearTimeout(this.retry);
     void this.unsub?.();
     this.unsub = undefined;
@@ -99,6 +107,26 @@ export class ZephyrControlPanel extends LitElement {
     this.toggleAttribute("dark", Boolean(this.hass?.themes?.darkMode));
     if (changed.has("hass") && !this.unsub && !this.subscribing && !this.retry)
       void this.subscribe();
+  }
+
+  private onChanged = (): void => {
+    for (const ms of RESUBSCRIBE_AFTER_MS) window.setTimeout(() => void this.resubscribe(), ms);
+  };
+
+  /** Drop the subscription and take a new one; the data stays on screen meanwhile. */
+  private async resubscribe(): Promise<void> {
+    if (this.subscribing || !this.isConnected) return;
+    window.clearTimeout(this.retry);
+    this.retry = undefined;
+    const unsub = this.unsub;
+    this.unsub = undefined;
+    try {
+      await unsub?.();
+    } catch {
+      // the old subscription may be gone already
+    }
+    this.since = null;
+    await this.subscribe();
   }
 
   private async subscribe(): Promise<void> {

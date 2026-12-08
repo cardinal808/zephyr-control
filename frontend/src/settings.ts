@@ -15,6 +15,9 @@ import type { Hass } from "./types";
 const PLUS = html`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>`;
 
 
+/** Sent after an appliance was added, changed or removed (Control then reloads). */
+export const CHANGED_EVENT = "control-changed";
+
 @element("zephyr-control-settings")
 export class Settings extends LitElement {
   @property({ attribute: false }) hass?: Hass;
@@ -56,11 +59,17 @@ export class Settings extends LitElement {
     if (this.entryId) this.dialog = { subentryId: "", name: "" };
   }
 
+  /** An appliance was added, changed or removed: Control reloads, the panel subscribes again. */
+  private changed(): void {
+    this.dispatchEvent(new CustomEvent(CHANGED_EVENT, { bubbles: true, composed: true }));
+  }
+
   private async removeOne(a: ApplianceView): Promise<void> {
     if (!this.hass || !this.entryId) return;
     this.error = "";
     try {
       await removeAppliance(this.hass, this.entryId, a.id);
+      this.changed();
     } catch (err) {
       this.error = t(this.language, "failed", { error: errorText(err) });
     } finally {
@@ -119,8 +128,9 @@ export class Settings extends LitElement {
             .applianceName=${this.dialog.name}
             .entryDomains=${this.domains}
             ?dark=${this.dark}
-            @closed=${() => {
+            @closed=${(e: CustomEvent<{ changed?: boolean }>) => {
               this.dialog = null;
+              if (e.detail?.changed) this.changed();
               this.dispatchEvent(new CustomEvent("dialog-closed", { bubbles: true, composed: true }));
             }}
           ></zephyr-control-flow-dialog>`
