@@ -27,6 +27,7 @@ from .const import (
     CONF_ENERGY,
     CONF_MAX_A,
     CONF_MIN_A,
+    CONF_PHASE_SWITCH,
     CONF_PHASES,
     CONF_POWER,
     CONF_READY_BY,
@@ -63,6 +64,7 @@ class Charger:
     session_energy_entity: str | None = None
     energy_entity: str | None = None
     smart_mode_entity: str | None = None
+    phase_switch_entity: str | None = None
     device_id: str | None = None
     phases: int = DEFAULT_PHASES
     min_a: int = DEFAULT_MIN_A
@@ -85,6 +87,11 @@ class Charger:
     @property
     def max_w(self) -> int:
         return self.max_a * self.watts_per_amp
+
+    @property
+    def can_switch_phases(self) -> bool:
+        """Three phases and a switch to force one: Control may charge on one phase on little sun."""
+        return self.phases == 3 and self.phase_switch_entity is not None
 
     @property
     def uses_soc(self) -> bool:
@@ -110,6 +117,7 @@ class Charger:
             session_energy_entity=data.get(CONF_SESSION_ENERGY) or None,
             energy_entity=data.get(CONF_ENERGY) or None,
             smart_mode_entity=data.get(CONF_SMART_MODE) or None,
+            phase_switch_entity=data.get(CONF_PHASE_SWITCH) or None,
             device_id=data.get(CONF_DEVICE) or None,
             phases=int(data.get(CONF_PHASES, DEFAULT_PHASES)),
             min_a=int(data.get(CONF_MIN_A, DEFAULT_MIN_A)),
@@ -136,6 +144,7 @@ class Charger:
             "has_session_energy": self.session_energy_entity is not None,
             "has_energy": self.energy_entity is not None,
             "has_smart_mode": self.smart_mode_entity is not None,
+            "has_phase_switch": self.phase_switch_entity is not None,
             "uses_soc": self.uses_soc,
             "battery_kwh": self.battery_kwh,
             "efficiency": self.efficiency,

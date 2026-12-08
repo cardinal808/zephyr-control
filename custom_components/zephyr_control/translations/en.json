@@ -256,7 +256,8 @@
             "power_entity": "Power",
             "session_energy_entity": "Session energy",
             "energy_entity": "Energy counter (total)",
-            "smart_mode_entity": "Smart charging"
+            "smart_mode_entity": "Smart charging",
+            "phase_switch_entity": "One phase (switch)"
           },
           "data_description": {
             "charge_switch": "Starts and pauses charging.",
@@ -265,7 +266,8 @@
             "power_entity": "For the grid room and to see that the car charges.",
             "session_energy_entity": "kWh of this session.",
             "energy_entity": "With it Control registers the charger in ZEPHYR as a large consumer.",
-            "smart_mode_entity": "Control only steers while it is Default; otherwise the charger follows its own logic."
+            "smart_mode_entity": "Control only steers while it is Default; otherwise the charger follows its own logic.",
+            "phase_switch_entity": "Optional, for a three-phase charger: a switch that forces one phase (Peblar: Force single phase). On little sun Control charges on one phase, from about 1.4 kW instead of 4.1 kW."
           },
           "description": "Control suggested the entities of the charger; check them."
         },
@@ -309,7 +311,8 @@
             "battery_kwh": "Car battery size",
             "target_soc": "Charge to",
             "efficiency": "Charging efficiency",
-            "connected_states": "States for car connected"
+            "connected_states": "States for car connected",
+            "phase_switch_entity": "One phase (switch)"
           },
           "data_description": {
             "charge_switch": "Starts and pauses charging.",
@@ -324,7 +327,8 @@
             "target_kwh": "Without a battery sensor: the default kWh per session.",
             "soc_entity": "Optional: the car's state of charge, from its own integration.",
             "target_soc": "With a battery sensor: the default % per session.",
-            "connected_states": "All other states count as no car."
+            "connected_states": "All other states count as no car.",
+            "phase_switch_entity": "Optional, for a three-phase charger: a switch that forces one phase (Peblar: Force single phase). On little sun Control charges on one phase, from about 1.4 kW instead of 4.1 kW."
           }
         },
         "connected_states": {

@@ -35,6 +35,7 @@ from .const import (
     CONF_MIN_A,
     CONF_MODE,
     CONF_NAME,
+    CONF_PHASE_SWITCH,
     CONF_PHASES,
     CONF_POWER,
     CONF_READY,
@@ -387,6 +388,7 @@ class ApplianceSubentryFlow(ConfigSubentryFlow):
 # Peblar's entities by words in their ids and translation keys (include, exclude): only a suggestion.
 _PEBLAR_HINTS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = {
     CONF_CHARGE_SWITCH: ("switch", ("charge",), ("force", "phase", "lock", "solar")),
+    CONF_PHASE_SWITCH: ("switch", ("force_single_phase", "single_phase"), ()),
     CONF_CURRENT: ("number", ("limit", "current"), ("solar", "threshold", "target")),
     CONF_CONNECTED: ("sensor", ("cp_state", "state"), ("limit", "source", "phase", "uptime")),
     CONF_POWER: ("sensor", ("power",), ("phase", "factor")),
@@ -425,6 +427,7 @@ def _charger_entity_fields(hass: HomeAssistant, adapter: str, values: dict[str, 
             _opt(CONF_SESSION_ENERGY, values): own("sensor"),
             _opt(CONF_ENERGY, values): own("sensor"),
             _opt(CONF_SMART_MODE, values): own("select"),
+            _opt(CONF_PHASE_SWITCH, values): own("switch"),
         }
     return {
         _req(CONF_CHARGE_SWITCH, values): _entity(["switch"]),
@@ -433,6 +436,7 @@ def _charger_entity_fields(hass: HomeAssistant, adapter: str, values: dict[str, 
         _opt(CONF_POWER, values): _entity(["sensor"], "power"),
         _opt(CONF_SESSION_ENERGY, values): _entity(["sensor"], "energy"),
         _opt(CONF_ENERGY, values): _entity(["sensor"], "energy"),
+        _opt(CONF_PHASE_SWITCH, values): _entity(["switch"]),
     }
 
 

@@ -256,7 +256,8 @@
             "power_entity": "Vermogen",
             "session_energy_entity": "Energie deze sessie",
             "energy_entity": "Energieteller (totaal)",
-            "smart_mode_entity": "Slim laden"
+            "smart_mode_entity": "Slim laden",
+            "phase_switch_entity": "Eén fase (schakelaar)"
           },
           "data_description": {
             "charge_switch": "Start en pauzeert het laden.",
@@ -265,7 +266,8 @@
             "power_entity": "Voor de netruimte en om te zien dat de auto laadt.",
             "session_energy_entity": "kWh van deze sessie.",
             "energy_entity": "Hiermee meldt Control de laadpaal bij ZEPHYR aan als grote verbruiker.",
-            "smart_mode_entity": "Control stuurt alleen als dit op Default staat; anders volgt de laadpaal zijn eigen logica."
+            "smart_mode_entity": "Control stuurt alleen als dit op Default staat; anders volgt de laadpaal zijn eigen logica.",
+            "phase_switch_entity": "Optioneel, bij een laadpaal op drie fasen: een schakelaar die één fase afdwingt (Peblar: Force single phase). Bij weinig zon laadt Control dan op één fase, vanaf ongeveer 1,4 kW in plaats van 4,1 kW."
           },
           "description": "Control heeft de entiteiten van de laadpaal voorgesteld; controleer ze."
         },
@@ -309,7 +311,8 @@
             "battery_kwh": "Accu van de auto",
             "target_soc": "Laden tot",
             "efficiency": "Laadrendement",
-            "connected_states": "Standen voor auto aangesloten"
+            "connected_states": "Standen voor auto aangesloten",
+            "phase_switch_entity": "Eén fase (schakelaar)"
           },
           "data_description": {
             "charge_switch": "Start en pauzeert het laden.",
@@ -324,7 +327,8 @@
             "target_kwh": "Zonder accusensor: de standaard kWh per sessie.",
             "soc_entity": "Optioneel: de laadstand van de auto, uit zijn eigen integratie.",
             "target_soc": "Met een accusensor: het standaard % per sessie.",
-            "connected_states": "Alle andere standen tellen als geen auto."
+            "connected_states": "Alle andere standen tellen als geen auto.",
+            "phase_switch_entity": "Optioneel, bij een laadpaal op drie fasen: een schakelaar die één fase afdwingt (Peblar: Force single phase). Bij weinig zon laadt Control dan op één fase, vanaf ongeveer 1,4 kW in plaats van 4,1 kW."
           }
         },
         "connected_states": {
