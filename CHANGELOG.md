@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### 0.1.22 — Overview: summary, next 24 hours, compact cards, log
+SPEC-zephyr-control C8, after the approved mocks.
+- The tab *Appliances* is now *Overview*: a summary on top (what runs now, what starts next, the charger, saved today), then *Next 24 hours* with a row per appliance and for the charger on one time axis, under a band with the electricity price and solar. With nothing planned it marks the cheapest hours and the most sun, with *Plan…* per row.
+- Compact cards in two columns with a coloured icon per kind; appliances with nothing planned fold to one line. A running appliance shows its power, progress and time left; a planned one what it saves. The charger card shows the car's battery as a ring.
+- *Plan everything for tonight* plans each appliance without a plan, ready by its own time or 07:00.
+- A log of the last 24 hours with costs and today's totals.
+- Price and solar, power, the car's battery, the log and today's totals appear as soon as Control sends them.
+
 ### 0.1.21 — EV charger: solar only follows the surplus live
 SPEC-zephyr-control C5.
 - *Solar only* now follows ZEPHYR's live solar surplus: the charging current is what the car draws plus what is left over, at least the minimum. It starts after a minute with enough sun and stops after two minutes below the minimum, so clouds do not switch it on and off.
