@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.1.9 — Panel errors in the language of Home Assistant
+- Errors of the panel's commands (*ZEPHYR cannot plan right now*, *no proposal yet*, …) now come in the language of Home Assistant instead of always in English. The translation key stays, for the panel's own texts.
+
 ### 0.1.8 — Own sidebar icon, name Zephyr Control
 SPEC-zephyr-control C8.
 - The panel has its own icon in the sidebar (wind, lightning bolt and sliders), coloured by Home Assistant like its other icons, and is called *Zephyr Control* in the sidebar and the panel.
