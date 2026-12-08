@@ -37,5 +37,117 @@
       "title": "Update ZEPHYR Control",
       "description": "ZEPHYR (version {zephyr_version}) uses version {api_version} of its contract; this ZEPHYR Control knows version {supported}. Update ZEPHYR Control in HACS."
     }
+  },
+  "config_subentries": {
+    "appliance": {
+      "initiate_flow": {
+        "user": "Add appliance"
+      },
+      "entry_type": "Appliance",
+      "step": {
+        "user": {
+          "title": "Appliance",
+          "description": "An appliance ZEPHYR Control starts at the moment ZEPHYR plans (washer, dryer, dishwasher). Plan it in ZEPHYR as well (planned appliance).",
+          "data": {
+            "name": "Name",
+            "kind": {
+              "washer": "Washer",
+              "dryer": "Dryer",
+              "dishwasher": "Dishwasher"
+            },
+            "adapter": "Via"
+          },
+          "data_description": {
+            "name": "For example Washer.",
+            "adapter": "The brand integration in Home Assistant, or a smart plug."
+          }
+        },
+        "details": {
+          "title": "Details",
+          "data": {
+            "zephyr_appliance": "Appliance in ZEPHYR",
+            "device_id": "Device",
+            "switch_entity": "Switch (smart plug)",
+            "power_entity": "Power sensor",
+            "done_by": "Finished by",
+            "mode": "Mode",
+            "running_w": "Runs above",
+            "confirm_within": "Confirm within",
+            "start_grace": "Start at most later"
+          },
+          "data_description": {
+            "zephyr_appliance": "The name of the planned appliance in ZEPHYR (ZEPHYR → Add appliance). Control starts this appliance when ZEPHYR's planned start comes.",
+            "device_id": "The appliance in its brand integration ({adapter}).",
+            "switch_entity": "The plug that switches the appliance on. The appliance must start by itself when it gets power.",
+            "power_entity": "To confirm that the appliance really runs after a start. Optional for a brand integration.",
+            "done_by": "The goal: the run must be finished by then. Empty = ZEPHYR's own window for this appliance.",
+            "mode": "Control: start at the planned moment. Shadow: only show and log what Control would do.",
+            "running_w": "Above this power the appliance counts as running.",
+            "confirm_within": "If it does not run within this time after the start, you get a notification.",
+            "start_grace": "If the appliance is not ready at the planned start (door open, remote start off), Control keeps trying this long."
+          }
+        },
+        "reconfigure": {
+          "title": "Change appliance",
+          "data": {
+            "zephyr_appliance": "Appliance in ZEPHYR",
+            "device_id": "Device",
+            "switch_entity": "Switch (smart plug)",
+            "power_entity": "Power sensor",
+            "done_by": "Finished by",
+            "mode": "Mode",
+            "running_w": "Runs above",
+            "confirm_within": "Confirm within",
+            "start_grace": "Start at most later"
+          },
+          "data_description": {
+            "zephyr_appliance": "The name of the planned appliance in ZEPHYR (ZEPHYR → Add appliance). Control starts this appliance when ZEPHYR's planned start comes.",
+            "device_id": "The appliance in its brand integration ({adapter}).",
+            "switch_entity": "The plug that switches the appliance on. The appliance must start by itself when it gets power.",
+            "power_entity": "To confirm that the appliance really runs after a start. Optional for a brand integration.",
+            "done_by": "The goal: the run must be finished by then. Empty = ZEPHYR's own window for this appliance.",
+            "mode": "Control: start at the planned moment. Shadow: only show and log what Control would do.",
+            "running_w": "Above this power the appliance counts as running.",
+            "confirm_within": "If it does not run within this time after the start, you get a notification.",
+            "start_grace": "If the appliance is not ready at the planned start (door open, remote start off), Control keeps trying this long."
+          }
+        }
+      },
+      "error": {
+        "unknown_kind": "Unknown kind.",
+        "unknown_adapter": "Unknown adapter.",
+        "zephyr_appliance_required": "Fill in the appliance's name in ZEPHYR.",
+        "device_required": "Choose the appliance's device.",
+        "plug_entities_required": "Choose the plug's switch and power sensor.",
+        "unknown_mode": "Unknown mode.",
+        "running_w_positive": "The power must be above 0 W.",
+        "zephyr_appliance_taken": "Another appliance in Control already follows this ZEPHYR appliance."
+      },
+      "abort": {
+        "reconfigure_successful": "The appliance is changed."
+      }
+    }
+  },
+  "selector": {
+    "kind": {
+      "options": {
+        "washer": "Washer",
+        "dryer": "Dryer",
+        "dishwasher": "Dishwasher"
+      }
+    },
+    "adapter": {
+      "options": {
+        "home_connect": "Home Connect (Bosch, Siemens, Neff, Gaggenau)",
+        "miele": "Miele",
+        "plug": "Smart plug"
+      }
+    },
+    "mode": {
+      "options": {
+        "control": "Control",
+        "shadow": "Shadow (show only)"
+      }
+    }
   }
 }

@@ -1,0 +1,169 @@
+"""The appliances Control drives (SPEC-zephyr-control C2): set up as subentries, read into the model."""
+
+from __future__ import annotations
+
+from datetime import time
+from typing import Any
+
+import pytest
+from homeassistant.config_entries import ConfigSubentryData
+from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import device_registry as dr
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.zephyr_control.appliances import Appliance, ApplianceConfigError, validate
+from custom_components.zephyr_control.const import DOMAIN, SUBENTRY_APPLIANCE
+from custom_components.zephyr_control.diagnostics import async_get_config_entry_diagnostics
+
+PLUG_DATA: dict[str, Any] = {
+    "kind": "washer",
+    "adapter": "plug",
+    "zephyr_appliance": "Wasmachine",
+    "switch_entity": "switch.test_plug",
+    "power_entity": "sensor.test_plug_power",
+}
+
+
+def _entry(hass: HomeAssistant, subentries: list[ConfigSubentryData] | None = None) -> MockConfigEntry:
+    entry = MockConfigEntry(domain=DOMAIN, title="ZEPHYR Control", subentries_data=subentries or [])
+    entry.add_to_hass(hass)
+    return entry
+
+
+async def _setup(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+def _sub(data: dict[str, Any], title: str = "Wasmachine") -> ConfigSubentryData:
+    return ConfigSubentryData(data=data, subentry_type=SUBENTRY_APPLIANCE, title=title, unique_id=None)
+
+
+async def _add(hass: HomeAssistant, entry: MockConfigEntry, first: dict[str, Any], details: dict[str, Any]) -> Any:
+    result = await hass.config_entries.subentries.async_init((entry.entry_id, SUBENTRY_APPLIANCE), context={"source": "user"})
+    assert result["type"] is FlowResultType.FORM and result["step_id"] == "user"
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], first)
+    assert result["type"] is FlowResultType.FORM and result["step_id"] == "details"
+    return await hass.config_entries.subentries.async_configure(result["flow_id"], details)
+
+
+async def test_a_plug_appliance_is_added(hass: HomeAssistant) -> None:
+    entry = _entry(hass)
+    await _setup(hass, entry)
+    result = await _add(
+        hass,
+        entry,
+        {"name": "Wasmachine", "kind": "washer", "adapter": "plug"},
+        {
+            "zephyr_appliance": " Wasmachine ",
+            "switch_entity": "switch.test_plug",
+            "power_entity": "sensor.test_plug_power",
+            "done_by": "17:00:00",
+        },
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()  # the entry reloads with the new appliance
+    (appliance,) = entry.runtime_data.appliances.values()
+    assert appliance.name == "Wasmachine" and appliance.zephyr_appliance == "Wasmachine"
+    assert appliance.adapter == "plug" and appliance.acts and appliance.can_confirm
+    assert appliance.done_by == time(17, 0)
+    assert appliance.limits.running_w == 20 and appliance.limits.confirm_within_min == 10 and appliance.limits.start_grace_min == 30
+
+
+async def test_a_brand_appliance_needs_its_device(hass: HomeAssistant) -> None:
+    brand = MockConfigEntry(domain="home_connect")
+    brand.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(config_entry_id=brand.entry_id, identifiers={("home_connect", "test")})
+    entry = _entry(hass)
+    await _setup(hass, entry)
+    result = await _add(
+        hass,
+        entry,
+        {"name": "Vaatwasser", "kind": "dishwasher", "adapter": "home_connect"},
+        {"zephyr_appliance": "Vaatwasser", "device_id": device.id, "mode": "shadow"},
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    (appliance,) = entry.runtime_data.appliances.values()
+    assert appliance.device_id == device.id and appliance.power_entity is None
+    assert not appliance.acts and not appliance.can_confirm
+
+
+async def test_one_control_appliance_per_zephyr_appliance(hass: HomeAssistant) -> None:
+    entry = _entry(hass, [_sub(PLUG_DATA)])
+    await _setup(hass, entry)
+    result = await _add(
+        hass,
+        entry,
+        {"name": "Andere", "kind": "washer", "adapter": "plug"},
+        {"zephyr_appliance": "WASMACHINE", "switch_entity": "switch.other", "power_entity": "sensor.other_power"},
+    )
+    assert result["type"] is FlowResultType.FORM and result["errors"] == {"zephyr_appliance": "zephyr_appliance_taken"}
+
+
+async def test_reconfigure_keeps_kind_and_adapter(hass: HomeAssistant) -> None:
+    entry = _entry(hass, [_sub(PLUG_DATA)])
+    await _setup(hass, entry)
+    (subentry_id,) = entry.subentries
+    result = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, SUBENTRY_APPLIANCE), context={"source": "reconfigure", "subentry_id": subentry_id}
+    )
+    assert result["type"] is FlowResultType.FORM and result["step_id"] == "reconfigure"
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"],
+        {"zephyr_appliance": "Wasmachine", "switch_entity": "switch.test_plug", "power_entity": "sensor.test_plug_power", "mode": "shadow"},
+    )
+    assert result["type"] is FlowResultType.ABORT and result["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()
+    appliance = entry.runtime_data.appliances[subentry_id]
+    assert appliance.mode == "shadow" and appliance.kind == "washer" and appliance.adapter == "plug"
+
+
+async def test_diagnostics_hold_no_names_or_entities(hass: HomeAssistant) -> None:
+    entry = _entry(hass, [_sub(PLUG_DATA)])
+    await _setup(hass, entry)
+    diag = await async_get_config_entry_diagnostics(hass, entry)
+    (appliance,) = diag["appliances"]
+    assert appliance["adapter"] == "plug" and appliance["has_switch"] and appliance["has_power"]
+    text = repr(diag)
+    assert "Wasmachine" not in text and "switch." not in text and "sensor." not in text
+
+
+async def test_an_unusable_appliance_is_skipped(hass: HomeAssistant) -> None:
+    entry = _entry(hass, [_sub({**PLUG_DATA, "adapter": "gone"}), _sub({**PLUG_DATA, "zephyr_appliance": "Droger"}, "Droger")])
+    await _setup(hass, entry)
+    assert [a.name for a in entry.runtime_data.appliances.values()] == ["Droger"]
+
+
+@pytest.mark.parametrize(
+    ("change", "error"),
+    [
+        ({"kind": "oven"}, "unknown_kind"),
+        ({"adapter": "lg"}, "unknown_adapter"),
+        ({"zephyr_appliance": "  "}, "zephyr_appliance_required"),
+        ({"power_entity": None}, "plug_entities_required"),
+        ({"adapter": "miele"}, "device_required"),
+        ({"mode": "maybe"}, "unknown_mode"),
+        ({"running_w": 0}, "running_w_positive"),
+    ],
+)
+def test_validate(change: dict[str, Any], error: str) -> None:
+    with pytest.raises(ApplianceConfigError) as err:
+        validate({**PLUG_DATA, **change})
+    assert err.value.args[0] == error
+
+
+def test_matches_zephyr_by_name_or_id() -> None:
+    appliance = Appliance.from_data("x", "Wasmachine", PLUG_DATA)
+    assert appliance.matches("wasmachine ") and appliance.matches(None, "Wasmachine")
+    assert not appliance.matches("Droger") and not appliance.matches(None, None)
+
+
+async def test_removing_an_appliance_reloads(hass: HomeAssistant) -> None:
+    entry = _entry(hass, [_sub(PLUG_DATA)])
+    await _setup(hass, entry)
+    (subentry_id,) = entry.subentries
+    assert hass.config_entries.async_remove_subentry(entry, subentry_id)
+    await hass.async_block_till_done()
+    assert entry.runtime_data.appliances == {}
