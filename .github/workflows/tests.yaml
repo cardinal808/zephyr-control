@@ -1,0 +1,51 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  notes:
+    name: Change note (no version or CHANGELOG in a pull request)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The version and the CHANGELOG are left to the release
+        run: |
+          base="origin/${{ github.base_ref }}"
+          if ! git diff --quiet "$base"...HEAD -- CHANGELOG.md; then
+            echo "::error::Do not edit CHANGELOG.md in a pull request; add changes/<branch>.md (see changes/README.md)."
+            exit 1
+          fi
+          if git cat-file -e "$base":custom_components/zephyr_control/manifest.json 2>/dev/null; then
+            old=$(git show "$base":custom_components/zephyr_control/manifest.json | python3 -c "import json,sys; print(json.load(sys.stdin)['version'])")
+            new=$(python3 -c "import json; print(json.load(open('custom_components/zephyr_control/manifest.json'))['version'])")
+            if [ "$old" != "$new" ]; then
+              echo "::error::Do not change the version in manifest.json ($old → $new)."
+              exit 1
+            fi
+          fi
+
+  homeassistant:
+    name: Integration (Home Assistant)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: pip install -r requirements_test.txt
+      - name: Ruff
+        run: ruff check . && ruff format --check .
+      - name: Mypy (strict)
+        run: mypy custom_components/zephyr_control
+      - name: Pytest
+        run: pytest tests
