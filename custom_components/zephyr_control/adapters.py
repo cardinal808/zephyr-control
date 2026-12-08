@@ -88,7 +88,8 @@ class Adapter:
             return None
         return any(votes)
 
-    def _power_running(self) -> bool | None:
+    def power_w(self) -> float | None:
+        """The power sensor in W (a kW sensor converted), or None."""
         a = self.appliance
         if a.power_entity is None:
             return None
@@ -101,7 +102,11 @@ class Adapter:
             return None
         if state.attributes.get("unit_of_measurement") == UnitOfPower.KILO_WATT:
             watts *= 1000
-        return watts > a.limits.running_w
+        return watts
+
+    def _power_running(self) -> bool | None:
+        watts = self.power_w()
+        return None if watts is None else watts > self.appliance.limits.running_w
 
     def _status_running(self) -> bool | None:
         return None

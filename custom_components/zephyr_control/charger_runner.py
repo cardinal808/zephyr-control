@@ -50,6 +50,7 @@ from homeassistant.helpers.translation import async_get_translations
 from homeassistant.loader import IntegrationNotFound, async_get_integration
 from homeassistant.util import dt as dt_util
 
+from .activity_log import ActivityLog
 from .charger_adapters import ChargerAdapter, charger_adapter_for
 from .chargers import Charger
 from .const import (
@@ -71,6 +72,7 @@ from .const import (
     ZEPHYR,
 )
 from .link import ZephyrLink
+from .overview import Overview
 
 LOOP: Final = timedelta(seconds=10)
 REPLAN: Final = timedelta(minutes=15)
@@ -134,6 +136,9 @@ class Session:
     warned: list[str] = field(default_factory=list)
     finished_at: datetime | None = None
     """When the goal was reached (for *last session*)."""
+    spent_eur: float | None = 0.0
+    """What the charged kWh cost at ZEPHYR's quarter prices; None when a price was missing."""
+    started_logged: bool = False
 
     def as_store(self) -> dict[str, Any]:
         data = asdict(self)
@@ -155,6 +160,8 @@ class Session:
             continuous=bool(data.get("continuous")),
             warned=list(data.get("warned") or []),
             finished_at=_parse(data.get("finished_at")),
+            spent_eur=data.get("spent_eur"),
+            started_logged=bool(data.get("started_logged")),
         )
 
 
@@ -202,6 +209,8 @@ class ChargerRunner:
         self.registered = False
         self._reported: tuple[str, str] | None = None
         self.cloud = False
+        self.log: ActivityLog | None = None
+        self.overview: Overview | None = None
         self.surplus_w: float | None = None
         self._solar_on = False
         self._solar_since: datetime | None = None
@@ -416,6 +425,9 @@ class ChargerRunner:
         # Always clear: after a restart the blocks are not known here, but ZEPHYR still has the request.
         if self.session is not None and self.mode in (CHARGE_PLAN, CHARGE_SOLAR):
             await self._clear_plan()
+        if self.session is not None and self.log is not None and self.session.charged_kwh > 0.01:
+            spent = self.session.spent_eur
+            self.log.add(self.charger.id, "charged", energy_kwh=self.session.charged_kwh, cost_eur=spent)
         if self.session is not None:
             self.last_session = {
                 "energy_kwh": round(self.session.charged_kwh, 2),
@@ -429,7 +441,16 @@ class ChargerRunner:
         self._persist()
 
     def _count(self, session: Session, dt: float) -> None:
-        """What the car got this session: the charger's session energy, otherwise power × time."""
+        """What the car got this session (and its cost at ZEPHYR's quarter price)."""
+        before = session.charged_kwh
+        self._count_kwh(session, dt)
+        added = session.charged_kwh - before
+        if added > 0 and session.spent_eur is not None:
+            price = self.overview.price_at(dt_util.utcnow()) if self.overview is not None else None
+            session.spent_eur = None if price is None else session.spent_eur + added * price
+
+    def _count_kwh(self, session: Session, dt: float) -> None:
+        """The charger's session energy, otherwise power × time."""
         kwh = self.adapter.session_kwh()
         if kwh is not None:
             start = session.session_start_kwh
@@ -473,6 +494,8 @@ class ChargerRunner:
             "load": self.load,
             "cloud": self.cloud,
             "solar_surplus_w": self.surplus_w if self.mode == CHARGE_SOLAR else None,
+            "soc": self.adapter._number(self.charger.soc_entity),
+            "soc_target": (session.target if session else float(self.charger.target_soc)) if self.charger.uses_soc else None,
             "energy_kwh": round(remaining, 3),
             "deadline": session.ready_by.isoformat(),
             "max_w": c.max_w,
@@ -648,6 +671,12 @@ class ChargerRunner:
 
     @callback
     def _set(self, state: str) -> None:
+        session = self.session
+        if state == EV_CHARGING and session is not None and not session.started_logged and self.log is not None:
+            session.started_logged = True
+            by = "user" if self.mode == CHARGE_NOW else ("plan" if self.target_w > 0 else "other")
+            self.log.add(self.charger.id, "started", by)
+            self._persist()
         self.state = state
         self._report()
         shown = self.as_dict()
@@ -719,6 +748,8 @@ class ChargerRunner:
             "load": self.load,
             "cloud": self.cloud,
             "solar_surplus_w": self.surplus_w if self.mode == CHARGE_SOLAR else None,
+            "soc": self.adapter._number(self.charger.soc_entity),
+            "soc_target": (session.target if session else float(self.charger.target_soc)) if self.charger.uses_soc else None,
             "reason": self.blocked or self.reason,
             "target_w": self.target_w,
             "power_w": self.adapter.power_w(),

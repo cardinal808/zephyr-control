@@ -85,6 +85,7 @@ def _appliance(runner: ApplianceRunner) -> dict[str, Any]:
         "start_deadline": _iso(runner.deadline) if runner.state in ("waiting", "failed") else None,
         "started_at": _iso(runner.started_at),
         "last_finished": _iso(runner.last_finished),
+        "power_w": runner.adapter.power_w(),
         "cost_eur": plan.get("cost"),
         "cost_now_eur": plan.get("cost_now"),
         "solar_share": plan.get("solar_share"),
@@ -108,6 +109,9 @@ def snapshot(entry: ZephyrControlConfigEntry) -> dict[str, Any]:
         "link": {"state": runtime.link.state, "zephyr_version": runtime.link.zephyr_version},
         "now": now.isoformat(),
         "horizon_end": (now + HORIZON).isoformat(),
+        "timeline": runtime.overview.as_list(dt_util.utcnow(), dt_util.utcnow() + HORIZON),
+        "log": runtime.log.as_list(),
+        "today": runtime.log.today(),
         "appliances": [_appliance(r) for r in runners],
         "chargers": [{"id": c.charger.id, "name": c.charger.name, **c.as_dict()} for c in runtime.chargers.values()],
     }
