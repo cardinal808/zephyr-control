@@ -22,6 +22,7 @@ import {
   timeInput,
   unitOf,
   type FlowField,
+  type FlowOption,
   type FlowStep,
 } from "./flow";
 import { t, type Lang } from "./i18n";
@@ -156,10 +157,11 @@ export class FlowDialog extends LitElement {
     return text === key ? null : text;
   }
 
-  private optionLabel(field: string, value: string): string {
-    const key = `flow.option.${field}.${value}`;
+  /** The panel's own word for a known option, else Control's label, else the value itself. */
+  private optionLabel(field: string, option: FlowOption): string {
+    const key = `flow.option.${field}.${option.value}`;
     const text = t(this.language, key);
-    return text === key ? value : text;
+    return text !== key ? text : (option.label ?? option.value);
   }
 
   private errorFor(key: string | undefined): string | null {
@@ -252,9 +254,9 @@ export class FlowDialog extends LitElement {
             ${opts.map(
               (o) => html`<button
                 type="button"
-                class="chip ${o === value ? "on" : ""}"
-                aria-pressed=${o === value ? "true" : "false"}
-                @click=${() => this.set(f.name, o)}
+                class="chip ${o.value === value ? "on" : ""}"
+                aria-pressed=${o.value === value ? "true" : "false"}
+                @click=${() => this.set(f.name, o.value)}
               >
                 ${this.optionLabel(f.name, o)}
               </button>`,
@@ -262,7 +264,7 @@ export class FlowDialog extends LitElement {
           </div>
           ${below}
         </div>`;
-      return this.select(f, label, opts.map((o) => ({ id: o, name: this.optionLabel(f.name, o) })), below);
+      return this.select(f, label, opts.map((o) => ({ id: o.value, name: this.optionLabel(f.name, o) })), below);
     }
     if (kind === "device") {
       const integration = f.selector?.device?.integration;
