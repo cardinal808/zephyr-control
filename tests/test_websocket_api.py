@@ -238,3 +238,16 @@ async def test_last_finished_is_kept(hass: HomeAssistant, hass_storage: dict[str
     assert runner.state == "done"
     saved = dt_util.parse_datetime(hass_storage[STORAGE_KEY]["data"][SID]["last_finished"])
     assert saved is not None and saved >= stopped
+
+
+async def test_errors_in_the_language_of_home_assistant(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> None:
+    hass.config.language = "nl"
+    Zephyr(hass, V1)
+    await _setup(hass)
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "zephyr_control/plan_preview", "appliance_id": SID})
+    error = (await client.receive_json())["error"]
+    assert error["code"] == "preview_unsupported" and error["message"].startswith("Deze ZEPHYR kan nog geen voorstel tonen")
+    await client.send_json_auto_id({"type": "zephyr_control/cancel", "appliance_id": "nope"})
+    error = (await client.receive_json())["error"]
+    assert error["code"] == "unknown_appliance" and error["message"] == "Dit apparaat staat niet in ZEPHYR Control."
