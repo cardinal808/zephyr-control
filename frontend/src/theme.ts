@@ -1,5 +1,5 @@
 // Colour tokens, light and dark. The general tokens of the ZEPHYR panel (frontend/src/theme.ts),
-// so both panels look the same (accent = ZEPHYR's charge colour, ok = its export colour); ZEPHYR's plan and house colours are left out until needed here.
+// so both panels look the same (accent = ZEPHYR's charge colour, ok = its export colour, goal = its import colour); ZEPHYR's plan and house colours are left out until needed here.
 import { css } from "lit";
 
 export const theme = css`
@@ -18,6 +18,7 @@ export const theme = css`
     --z-ok: #16917a;
     --z-accent: #1f5fc4;
     --z-on-accent: #ffffff;
+    --z-goal: #c62828;
     --z-good-bg: #ddf2ec;
     --z-good-text: #0b5a4b;
     --z-bad-bg: #fbdcdc;
@@ -40,6 +41,7 @@ export const theme = css`
     --z-ok: #65a69a;
     --z-accent: #668eb8;
     --z-on-accent: #0f1211;
+    --z-goal: #ff7a7a;
     --z-good-bg: #163b33;
     --z-good-text: #9fe3cf;
     --z-bad-bg: #3d1a1a;

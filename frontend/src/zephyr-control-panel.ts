@@ -1,36 +1,25 @@
 // ZEPHYR Control panel (SPEC-zephyr-control C8), after the approved mock (Design canvas
-// "Mock ZEPHYR Control paneel (C8)"). Reads Control's own entities for now: per appliance the
-// state, the planned start and finish, the why, and its buttons. Costs, the 24-hour bar and the
-// plan dialog follow once Control has a websocket API (OPDRACHT-control-api-panel).
+// "Mock ZEPHYR Control paneel (C8)"). Everything comes from Control's websocket API
+// (zephyr_control/subscribe and the actions; OPDRACHT-control-api-panel). Costs, the chosen start,
+// the profile and ZEPHYR's proposal show as soon as ZEPHYR delivers them; until then the card
+// shows the window ZEPHYR may use, and the dialog plans without a proposal.
 import { LitElement, css, html, nothing, svg, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
 
-import {
-  actionsOf,
-  appliancesOf,
-  linkOf,
-  minutesLeft,
-  reasonKey,
-  toneOf,
-  type ApplianceRow,
-  type ButtonKey,
-} from "./appliances";
+import { actionsOf, minutesLeft, reasonKey, toneOf, type ButtonKey } from "./appliances";
+import { errorCode, errorText, type ApplianceView, type Snapshot } from "./api";
+import { barOf } from "./bar";
 import { element } from "./define";
+import "./dialog";
+import { clock, euro, hhmm } from "./format";
 import { language, t, type Lang } from "./i18n";
 import { theme } from "./theme";
 import type { Hass } from "./types";
 
-function clock(iso: string | null, locale: string): string | null {
-  if (!iso) return null;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  const sameDay = d.toDateString() === new Date().toDateString();
-  return new Intl.DateTimeFormat(locale, {
-    ...(sameDay ? {} : { weekday: "short" }),
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(d);
-}
+/** Retry after "not_loaded": quickly during a reload, slowly after (like the ZEPHYR panel). */
+const RELOAD_GRACE_MS = 60_000;
+const RETRY_FAST_MS = 2_000;
+const RETRY_SLOW_MS = 10_000;
 
 function icon(kind: string | null): TemplateResult {
   const body =
@@ -54,24 +43,90 @@ function icon(kind: string | null): TemplateResult {
   </svg>`;
 }
 
+function stat(label: string, value: string, muted = false): TemplateResult {
+  return html`<div class="stat">
+    <span class="muted small">${label}</span
+    ><span class="value ${muted ? "muted" : ""}">${value}</span>
+  </div>`;
+}
+
 @element("zephyr-control-panel")
 export class ZephyrControlPanel extends LitElement {
   @property({ attribute: false }) hass?: Hass;
   @property({ type: Boolean }) narrow = false;
+
+  @state() private data: Snapshot | null = null;
+  @state() private status: "loading" | "ok" | "reloading" | "not_loaded" = "loading";
   @state() private busy = "";
-  @state() private error: { entityId: string; text: string } | null = null;
+  @state() private error: { id: string; text: string } | null = null;
+  @state() private planning: string | null = null;
+
+  private unsub?: () => Promise<void> | void;
+  private subscribing = false;
+  private retry?: number;
+  private since: number | null = null;
 
   private get language(): Lang {
     return language(this.hass?.locale?.language ?? this.hass?.language);
   }
 
-  override updated(): void {
+  private get locale(): string {
+    return this.hass?.locale?.language ?? this.hass?.language ?? "en";
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    if (this.hass) void this.subscribe();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    window.clearTimeout(this.retry);
+    void this.unsub?.();
+    this.unsub = undefined;
+  }
+
+  override updated(changed: Map<string, unknown>): void {
     this.toggleAttribute("dark", Boolean(this.hass?.themes?.darkMode));
+    if (changed.has("hass") && !this.unsub && !this.subscribing && !this.retry)
+      void this.subscribe();
+  }
+
+  private async subscribe(): Promise<void> {
+    const conn = this.hass?.connection;
+    if (!conn || this.unsub || this.subscribing) return;
+    this.subscribing = true;
+    try {
+      this.unsub = await conn.subscribeMessage<Snapshot>(
+        (data) => {
+          this.data = data;
+          this.status = "ok";
+          this.since = null;
+        },
+        { type: "zephyr_control/subscribe" },
+      );
+    } catch (err) {
+      const now = Date.now();
+      this.since ??= now;
+      const fast = now - this.since < RELOAD_GRACE_MS;
+      this.status =
+        errorCode(err) === "not_loaded" && !fast ? "not_loaded" : "reloading";
+      this.retry = window.setTimeout(
+        () => {
+          this.retry = undefined;
+          void this.subscribe();
+        },
+        fast ? RETRY_FAST_MS : RETRY_SLOW_MS,
+      );
+    } finally {
+      this.subscribing = false;
+    }
   }
 
   override render(): TemplateResult {
     const lang = this.language;
-    const link = this.hass ? linkOf(this.hass) : null;
+    const link = this.data?.link.state;
+    const planning = this.data?.appliances.find((a) => a.id === this.planning);
     return html`
       <header>
         <ha-menu-button
@@ -86,27 +141,47 @@ export class ZephyrControlPanel extends LitElement {
             <small>${t(lang, "tabs.later")}</small></span
           >
         </nav>
-        ${link?.state === "ok"
+        ${link === "ok"
           ? html`<span class="link" title=${t(lang, "link.ok")}
               ><span class="dot"></span
               ><span class="link-text">${t(lang, "link.ok")}</span></span
             >`
           : nothing}
       </header>
-      <main>
-        ${this.hass ? this.body(this.hass, lang) : t(lang, "loading")}
-      </main>
+      <main>${this.body(lang)}</main>
+      ${planning
+        ? html`<zephyr-control-plan-dialog
+            .hass=${this.hass}
+            .appliance=${planning}
+            .language=${lang}
+            ?dark=${Boolean(this.hass?.themes?.darkMode)}
+            @closed=${() => (this.planning = null)}
+          ></zephyr-control-plan-dialog>`
+        : nothing}
     `;
   }
 
-  private body(hass: Hass, lang: Lang): TemplateResult {
-    const link = linkOf(hass);
-    const rows = appliancesOf(hass);
+  private body(lang: Lang): TemplateResult {
+    const d = this.data;
+    if (!d) {
+      const text =
+        this.status === "not_loaded"
+          ? t(lang, "not_loaded")
+          : this.status === "reloading"
+            ? t(lang, "reloading")
+            : t(lang, "loading");
+      return html`<div class="note ${this.status === "not_loaded" ? "bad" : ""}">
+        ${text}
+      </div>`;
+    }
     return html`
-      ${link && link.state !== "ok" && link.state !== "unavailable"
-        ? html`<div class="note bad">${t(lang, `link.${link.state}`)}</div>`
+      ${this.status === "reloading"
+        ? html`<div class="note">${t(lang, "reloading")}</div>`
         : nothing}
-      ${rows.map((r) => this.card(hass, lang, r))}
+      ${d.link.state !== "ok"
+        ? html`<div class="note bad">${t(lang, `link.${d.link.state}`)}</div>`
+        : nothing}
+      ${d.appliances.map((a) => this.card(lang, d, a))}
       <div class="add">
         <svg
           width="22"
@@ -120,87 +195,142 @@ export class ZephyrControlPanel extends LitElement {
           <path d="M12 5v14M5 12h14" />
         </svg>
         <span
-          >${rows.length ? nothing : html`${t(lang, "empty")} `}${t(lang, "add")}</span
+          >${d.appliances.length ? nothing : html`${t(lang, "empty")} `}${t(
+            lang,
+            "add",
+          )}</span
         >
       </div>
     `;
   }
 
-  private card(hass: Hass, lang: Lang, r: ApplianceRow): TemplateResult {
-    const locale = hass.locale?.language ?? hass.language ?? lang;
-    const entity = hass.states[r.entityId];
-    const label =
-      entity && hass.formatEntityState ? hass.formatEntityState(entity) : r.state;
-    const start = clock(r.plannedStart, locale);
-    const finish = clock(r.plannedFinish, locale);
-    const started = clock(r.startedAt, locale);
-    const reason = reasonKey(r.reason);
+  private card(lang: Lang, d: Snapshot, a: ApplianceView): TemplateResult {
+    const loc = this.locale;
+    const reason = reasonKey(a.reason);
     const left =
-      r.state === "waiting" ? minutesLeft(r.deadline, Date.now()) : null;
-    const planned = ["planned", "waiting", "starting", "shadow"].includes(r.state);
+      a.state === "waiting" ? minutesLeft(a.start_deadline, Date.now()) : null;
+    const upcoming = ["planned", "waiting", "starting", "shadow"].includes(a.state);
+    const sub =
+      a.done_by && (upcoming || a.state === "idle")
+        ? t(lang, "sub.done_by", { time: a.done_by })
+        : a.last_finished
+          ? t(lang, "sub.last_finished", { time: clock(a.last_finished, loc) ?? "" })
+          : a.done_by
+            ? t(lang, "sub.done_by", { time: a.done_by })
+            : null;
+    const bar = upcoming
+      ? barOf(
+          d.now,
+          d.horizon_end,
+          a.planned_start,
+          a.planned_finish,
+          a.window_start,
+          a.window_end,
+          a.done_by,
+        )
+      : null;
     return html`
       <section class="card">
         <div class="head">
-          ${icon(r.kind)}
-          <h2>${r.name}</h2>
-          <span class="chip ${toneOf(r.state)}">${label}</span>
+          ${icon(a.kind)}
+          <div class="title">
+            <h2>${a.name}</h2>
+            ${sub ? html`<span class="muted small">${sub}</span>` : nothing}
+          </div>
+          <span class="chip ${toneOf(a.state)}">${t(lang, `state.${a.state}`)}</span>
         </div>
-        ${reason && ["waiting", "failed", "running"].includes(r.state)
-          ? html`<div class="note ${r.state === "failed" ? "bad" : "warn"}">
+        ${reason && ["waiting", "failed", "running"].includes(a.state)
+          ? html`<div class="note ${a.state === "failed" ? "bad" : "warn"}">
               ${t(lang, `reason.${reason}`)}${left !== null
                 ? html` ${t(lang, "left", { minutes: left })}`
                 : nothing}
             </div>`
           : nothing}
-        ${r.shadow
+        ${a.mode === "shadow"
           ? html`<div class="muted">${t(lang, "shadow")}</div>`
           : nothing}
-        ${planned && start
-          ? html`<div class="stats">
-              ${this.stat(
-                t(lang, r.state === "planned" ? "label.start" : "label.planned_start"),
-                start,
-              )}
-              ${finish ? this.stat(t(lang, "label.finish"), finish) : nothing}
+        ${this.stats(lang, a, upcoming)}
+        ${bar
+          ? html`<div class="bar-wrap" aria-hidden="true">
+              <div class="bar">
+                <div
+                  class="span ${bar.window ? "window" : ""}"
+                  style="left:${bar.span!.from * 100}%;width:${Math.max(
+                    0.8,
+                    (bar.span!.to - bar.span!.from) * 100,
+                  )}%"
+                ></div>
+                <div class="mark now"></div>
+                ${bar.goal !== null
+                  ? html`<div class="mark goal" style="left:${bar.goal * 100}%"></div>`
+                  : nothing}
+              </div>
+              <div class="ticks">
+                <span style="left:0">${t(lang, "label.now")}</span>
+                ${bar.ticks.map(
+                  (k) =>
+                    html`<span style="left:${k.at * 100}%" class="mid"
+                      >${hhmm(k.ms, loc)}</span
+                    >`,
+                )}
+                <span style="right:0">${hhmm(Date.parse(d.horizon_end), loc)}</span>
+              </div>
             </div>`
           : nothing}
-        ${r.state === "running" && started
-          ? html`<div class="stats">
-              ${this.stat(t(lang, "label.started"), started)}
-              ${finish ? this.stat(t(lang, "label.finish"), finish) : nothing}
-            </div>`
-          : nothing}
-        ${this.buttons(hass, lang, r)}
-        ${this.error?.entityId === r.entityId
+        ${this.buttons(lang, a)}
+        ${this.error?.id === a.id
           ? html`<div class="note bad">
-              ${t(lang, "button.failed", { error: this.error.text })}
+              ${t(lang, "failed", { error: this.error.text })}
             </div>`
           : nothing}
       </section>
     `;
   }
 
-  private stat(label: string, value: string): TemplateResult {
-    return html`<div class="stat">
-      <span class="muted small">${label}</span><span class="value">${value}</span>
-    </div>`;
+  private stats(lang: Lang, a: ApplianceView, upcoming: boolean): TemplateResult | typeof nothing {
+    const loc = this.locale;
+    const parts: TemplateResult[] = [];
+    if (a.state === "running" || a.state === "done") {
+      const started = clock(a.started_at, loc);
+      if (started) parts.push(stat(t(lang, "label.started"), started));
+    } else if (upcoming) {
+      const start = clock(a.planned_start, loc);
+      if (start)
+        parts.push(
+          stat(t(lang, a.state === "planned" ? "label.start" : "label.planned_start"), start),
+        );
+      else {
+        const from = clock(a.window_start, loc);
+        const to = clock(a.window_end, loc);
+        if (from && to)
+          parts.push(stat(t(lang, "label.window"), t(lang, "label.window_value", { from, to })));
+      }
+    }
+    if (upcoming || a.state === "running") {
+      const finish = clock(a.planned_finish, loc);
+      if (finish) parts.push(stat(t(lang, "label.finish"), finish));
+      if (a.cost_eur !== null) parts.push(stat(t(lang, "label.cost"), euro(a.cost_eur, loc)));
+      if (a.cost_now_eur !== null && a.state === "planned")
+        parts.push(stat(t(lang, "label.cost_now"), euro(a.cost_now_eur, loc), true));
+    }
+    return parts.length ? html`<div class="stats">${parts}</div>` : nothing;
   }
 
-  private buttons(hass: Hass, lang: Lang, r: ApplianceRow): TemplateResult {
-    const keys = actionsOf(r.state).filter((k) => r.buttons[k]);
-    if (!keys.length) return html``;
+  private buttons(lang: Lang, a: ApplianceView): TemplateResult | typeof nothing {
+    const keys = actionsOf(a.state);
+    if (!keys.length) return nothing;
     return html`<div class="actions">
       ${keys.map((k) => {
         const text =
-          k === "plan" && r.state === "planned"
-            ? t(lang, "button.replan")
+          k === "plan" && a.state === "planned"
+            ? t(lang, "button.change")
             : t(lang, `button.${k}`);
         const cls =
-          k === "cancel" ? "quiet" : k === "plan" && r.state !== "planned" ? "main" : "";
+          k === "cancel" ? "quiet" : k === "plan" && a.state !== "planned" ? "main" : "";
         return html`<button
           class=${cls}
           ?disabled=${this.busy !== ""}
-          @click=${() => this.press(hass, r, k)}
+          @click=${() => this.act(a, k)}
         >
           ${text}
         </button>`;
@@ -208,19 +338,18 @@ export class ZephyrControlPanel extends LitElement {
     </div>`;
   }
 
-  private async press(hass: Hass, r: ApplianceRow, key: ButtonKey): Promise<void> {
-    const entityId = r.buttons[key];
-    if (!entityId || !hass.callService) return;
-    this.busy = entityId;
+  private async act(a: ApplianceView, key: ButtonKey): Promise<void> {
     this.error = null;
+    if (key === "plan") {
+      this.planning = a.id;
+      return;
+    }
+    if (!this.hass?.callWS) return;
+    this.busy = a.id;
     try {
-      await hass.callService("button", "press", { entity_id: entityId });
+      await this.hass.callWS({ type: `zephyr_control/${key}`, appliance_id: a.id });
     } catch (err) {
-      const text =
-        err && typeof err === "object" && "message" in err
-          ? String((err as { message: unknown }).message)
-          : String(err);
-      this.error = { entityId: r.entityId, text };
+      this.error = { id: a.id, text: errorText(err) };
     } finally {
       this.busy = "";
     }
@@ -308,9 +437,14 @@ export class ZephyrControlPanel extends LitElement {
         color: var(--z-muted);
         flex: none;
       }
+      .title {
+        flex: 1;
+        display: grid;
+        gap: 2px;
+        min-width: 0;
+      }
       h2 {
         margin: 0;
-        flex: 1;
         font-size: 17px;
         font-weight: 600;
       }
@@ -355,7 +489,7 @@ export class ZephyrControlPanel extends LitElement {
         color: var(--z-muted);
       }
       .small {
-        font-size: 12px;
+        font-size: 13px;
       }
       .note {
         padding: 10px 12px;
@@ -370,6 +504,52 @@ export class ZephyrControlPanel extends LitElement {
       .note.bad {
         background: var(--z-bad-bg);
         color: var(--z-bad-text);
+      }
+      .bar-wrap {
+        display: grid;
+        gap: 4px;
+      }
+      .bar {
+        position: relative;
+        height: 14px;
+        border-radius: 7px;
+        background: var(--z-track);
+      }
+      .span {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        border-radius: 7px;
+        background: var(--z-accent);
+      }
+      .span.window {
+        background: color-mix(in srgb, var(--z-accent) 35%, transparent);
+      }
+      .mark {
+        position: absolute;
+        top: -3px;
+        bottom: -3px;
+        width: 2px;
+      }
+      .mark.now {
+        left: 0;
+        background: var(--z-text);
+      }
+      .mark.goal {
+        background: var(--z-goal);
+      }
+      .ticks {
+        position: relative;
+        height: 16px;
+        color: var(--z-muted);
+        font-size: 12px;
+      }
+      .ticks span {
+        position: absolute;
+        white-space: nowrap;
+      }
+      .ticks .mid {
+        transform: translateX(-50%);
       }
       .actions {
         display: flex;

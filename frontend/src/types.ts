@@ -28,6 +28,13 @@ export interface Hass {
   entities?: Record<string, HassEntityEntry>;
   devices?: Record<string, HassDevice>;
   formatEntityState?: (state: HassEntityState) => string;
+  callWS?: <T>(msg: Record<string, unknown>) => Promise<T>;
+  connection?: {
+    subscribeMessage: <T>(
+      callback: (msg: T) => void,
+      msg: Record<string, unknown>,
+    ) => Promise<() => Promise<void> | void>;
+  };
   callService?: (
     domain: string,
     service: string,
