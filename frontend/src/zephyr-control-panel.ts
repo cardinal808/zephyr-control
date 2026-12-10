@@ -26,6 +26,7 @@ import { element } from "./define";
 import "./dialog";
 import { CHANGED_EVENT } from "./settings";
 import "./charger";
+import "./climate";
 import { clock, euro } from "./format";
 import { language, t, type Lang } from "./i18n";
 import { theme } from "./theme";
@@ -306,7 +307,7 @@ export class ZephyrControlPanel extends LitElement {
         ${text}
       </div>`;
     }
-    if (!d.appliances.length && !d.chargers?.length) return this.empty(lang);
+    if (!d.appliances.length && !d.chargers?.length && !d.climates?.length) return this.empty(lang);
     const active = d.appliances.filter((a) => !isQuiet(a));
     const quiet = d.appliances.filter((a) => isQuiet(a));
     const tonight = plannableTonight(d);
@@ -337,6 +338,20 @@ export class ZephyrControlPanel extends LitElement {
         ${(d.chargers ?? []).map((c) => this.chargerCard(lang, c))}
         ${quiet.map((a) => this.quietRow(lang, a))}
       </div>
+      ${d.climates?.length
+        ? html`<h2 class="section">${t(lang, "climate.section")}</h2>
+            <div class="grid">
+              ${d.climates.map(
+                (c) => html`<zephyr-control-climate
+                  .hass=${this.hass}
+                  .language=${lang}
+                  .climate=${c}
+                  .now=${d.now}
+                  ?dark=${Boolean(this.hass?.themes?.darkMode)}
+                ></zephyr-control-climate>`,
+              )}
+            </div>`
+        : nothing}
       <zephyr-control-log ?dark=${Boolean(this.hass?.themes?.darkMode)} .hass=${this.hass} .language=${lang} .data=${d}></zephyr-control-log>
     `;
   }

@@ -19,6 +19,7 @@ export interface HassDevice {
   name_by_user?: string | null;
   model?: string | null;
   config_entries?: string[];
+  identifiers?: [string, string][];
 }
 
 export interface Hass {
