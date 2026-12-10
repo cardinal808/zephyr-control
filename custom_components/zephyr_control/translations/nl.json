@@ -439,37 +439,22 @@
     },
     "climate": {
       "initiate_flow": {
-        "user": "Airco of warmtepomp toevoegen",
+        "user": "Verwarmen of koelen toevoegen",
         "reconfigure": "Wijzigen"
       },
       "entry_type": "Verwarmen en koelen",
       "step": {
         "user": {
-          "title": "Airco of warmtepomp",
-          "description": "Control verwarmt of koelt iets voor in ZEPHYR's goedkoopste of zonnigste uren. Nooit minder comfort: alleen omhoog bij verwarmen, alleen omlaag bij koelen.",
+          "title": "Verwarmen of koelen",
+          "description": "Control verwarmt of koelt iets voor in ZEPHYR's goedkoopste of zonnigste uren. Nooit minder comfort, nooit aan of uit.",
           "data": {
             "name": "Naam",
             "kind": "Soort",
-            "climate_entity": "Klimaatentiteit",
-            "power_entity": "Vermogen",
-            "energy_entity": "Energiemeter (totaal)",
-            "offset": "Boost",
-            "max_heat": "Verwarm hoogstens tot",
-            "min_cool": "Koel hoogstens tot",
-            "boost_kwh": "Boost-energie per dag",
-            "power_w": "Vermogen tijdens boost",
-            "earliest": "Niet voor",
-            "ready_by": "Klaar om"
+            "control": "Hoe Control boost"
           },
           "data_description": {
-            "name": "Optioneel; anders de naam van de klimaatentiteit.",
-            "climate_entity": "De airco of de kamerunit van de warmtepomp. Control boost alleen als hij al verwarmt of koelt; hij zet hem nooit aan of uit en verandert de modus niet.",
-            "power_entity": "Optioneel: om te zien wat de boost verbruikt.",
-            "energy_entity": "Optioneel: hiermee meldt Control het apparaat bij ZEPHYR aan als grootverbruiker.",
-            "offset": "Graden bij het setpoint (verwarmen) of eraf (koelen) in goedkope of zonnige uren.",
-            "boost_kwh": "Energie die ZEPHYR per dag in de goedkoopste of zonnigste uren mag zetten.",
-            "power_w": "Ongeveer wat het apparaat trekt tijdens een boost.",
-            "ready_by": "De boost van een dag is dan klaar, voor de dure avond."
+            "name": "Optioneel; anders de naam van de entiteit.",
+            "control": "Een klimaatentiteit (airco, warmtepomp-ruimte), een boiler, de twee SG-ready-relais van een warmtepomp, of een schakelaar."
           }
         },
         "reconfigure": {
@@ -495,14 +480,176 @@
             "power_w": "Ongeveer wat het apparaat trekt tijdens een boost.",
             "ready_by": "De boost van een dag is dan klaar, voor de dure avond."
           }
+        },
+        "climate": {
+          "title": "Airco of warmtepomp",
+          "description": "Control verwarmt of koelt iets voor in ZEPHYR's goedkoopste of zonnigste uren. Nooit minder comfort: alleen omhoog bij verwarmen, alleen omlaag bij koelen.",
+          "data": {
+            "climate_entity": "Klimaatentiteit",
+            "power_entity": "Vermogen",
+            "energy_entity": "Energiemeter (totaal)",
+            "offset": "Boost",
+            "max_heat": "Verwarm hoogstens tot",
+            "min_cool": "Koel hoogstens tot",
+            "boost_kwh": "Boost-energie per dag",
+            "power_w": "Vermogen tijdens boost",
+            "earliest": "Niet voor",
+            "ready_by": "Klaar om"
+          },
+          "data_description": {
+            "climate_entity": "De airco of de kamerunit van de warmtepomp. Control boost alleen als hij al verwarmt of koelt; hij zet hem nooit aan of uit en verandert de modus niet.",
+            "power_entity": "Optioneel: om te zien wat de boost verbruikt.",
+            "energy_entity": "Optioneel: hiermee meldt Control het apparaat bij ZEPHYR aan als grootverbruiker.",
+            "offset": "Graden bij het setpoint (verwarmen) of eraf (koelen) in goedkope of zonnige uren.",
+            "boost_kwh": "Energie die ZEPHYR per dag in de goedkoopste of zonnigste uren mag zetten.",
+            "power_w": "Ongeveer wat het apparaat trekt tijdens een boost.",
+            "ready_by": "De boost van een dag is dan klaar, voor de dure avond."
+          }
+        },
+        "water_heater": {
+          "title": "Warm water",
+          "description": "Control zet de watertemperatuur hoger in ZEPHYR's goedkoopste of zonnigste uren, zodat het vat goedkope warmte opslaat. Alleen omhoog; daarna de oude temperatuur terug.",
+          "data": {
+            "climate_entity": "Boiler",
+            "power_entity": "Vermogen",
+            "energy_entity": "Energiemeter (totaal)",
+            "offset": "Boost",
+            "max_heat": "Verwarm hoogstens tot",
+            "boost_kwh": "Boost-energie per dag",
+            "power_w": "Vermogen tijdens boost",
+            "earliest": "Niet voor",
+            "ready_by": "Klaar om"
+          },
+          "data_description": {
+            "climate_entity": "Een water_heater-entiteit. Control boost alleen als hij aan staat, en verandert nooit de stand.",
+            "power_entity": "Optioneel: om te zien wat de boost verbruikt.",
+            "energy_entity": "Optioneel: hiermee meldt Control het apparaat bij ZEPHYR aan als grootverbruiker.",
+            "offset": "Graden bij de doeltemperatuur tijdens een boost.",
+            "boost_kwh": "Energie die ZEPHYR per dag in de goedkoopste of zonnigste uren mag zetten.",
+            "power_w": "Ongeveer wat het apparaat trekt tijdens een boost.",
+            "ready_by": "De boost van een dag is dan klaar, voor de dure avond."
+          }
+        },
+        "sg_ready": {
+          "title": "SG-ready",
+          "description": "Control zet de warmtepomp in ZEPHYR's blokken in SG-ready-stand 3 (aanbevolen aan: contact 1 uit, contact 2 aan), en daarna terug in stand 2 (normaal: beide uit). Alleen vanuit stand 2: stand 1 (blokkade van de netbeheerder) of 4 blijft ongemoeid.",
+          "data": {
+            "climate_entity": "Contact 1",
+            "relay2_entity": "Contact 2",
+            "power_entity": "Vermogen",
+            "energy_entity": "Energiemeter (totaal)",
+            "boost_kwh": "Boost-energie per dag",
+            "power_w": "Vermogen tijdens boost",
+            "earliest": "Niet voor",
+            "ready_by": "Klaar om"
+          },
+          "data_description": {
+            "climate_entity": "Het relais op SG-ready-ingang 1 (een schakelaar).",
+            "relay2_entity": "Het relais op SG-ready-ingang 2.",
+            "power_entity": "Optioneel: om te zien wat de boost verbruikt.",
+            "energy_entity": "Optioneel: hiermee meldt Control het apparaat bij ZEPHYR aan als grootverbruiker.",
+            "boost_kwh": "Energie die ZEPHYR per dag in de goedkoopste of zonnigste uren mag zetten.",
+            "power_w": "Ongeveer wat het apparaat trekt tijdens een boost.",
+            "ready_by": "De boost van een dag is dan klaar, voor de dure avond."
+          }
+        },
+        "switch": {
+          "title": "Schakelaar",
+          "description": "Control zet hem aan in ZEPHYR's blokken en daarna uit, alleen als hij uit stond. Door een ander aangezet: ongemoeid.",
+          "data": {
+            "climate_entity": "Schakelaar",
+            "power_entity": "Vermogen",
+            "energy_entity": "Energiemeter (totaal)",
+            "boost_kwh": "Boost-energie per dag",
+            "power_w": "Vermogen tijdens boost",
+            "earliest": "Niet voor",
+            "ready_by": "Klaar om"
+          },
+          "data_description": {
+            "climate_entity": "Een schakelaar die boost: een boost-ingang van de warmtepomp, of een verwarmingselement.",
+            "power_entity": "Optioneel: om te zien wat de boost verbruikt.",
+            "energy_entity": "Optioneel: hiermee meldt Control het apparaat bij ZEPHYR aan als grootverbruiker.",
+            "boost_kwh": "Energie die ZEPHYR per dag in de goedkoopste of zonnigste uren mag zetten.",
+            "power_w": "Ongeveer wat het apparaat trekt tijdens een boost.",
+            "ready_by": "De boost van een dag is dan klaar, voor de dure avond."
+          }
+        },
+        "reconfigure_water_heater": {
+          "title": "Warm water",
+          "data": {
+            "climate_entity": "Boiler",
+            "power_entity": "Vermogen",
+            "energy_entity": "Energiemeter (totaal)",
+            "offset": "Boost",
+            "max_heat": "Verwarm hoogstens tot",
+            "boost_kwh": "Boost-energie per dag",
+            "power_w": "Vermogen tijdens boost",
+            "earliest": "Niet voor",
+            "ready_by": "Klaar om"
+          },
+          "data_description": {
+            "climate_entity": "Een water_heater-entiteit. Control boost alleen als hij aan staat, en verandert nooit de stand.",
+            "power_entity": "Optioneel: om te zien wat de boost verbruikt.",
+            "energy_entity": "Optioneel: hiermee meldt Control het apparaat bij ZEPHYR aan als grootverbruiker.",
+            "offset": "Graden bij de doeltemperatuur tijdens een boost.",
+            "boost_kwh": "Energie die ZEPHYR per dag in de goedkoopste of zonnigste uren mag zetten.",
+            "power_w": "Ongeveer wat het apparaat trekt tijdens een boost.",
+            "ready_by": "De boost van een dag is dan klaar, voor de dure avond."
+          }
+        },
+        "reconfigure_sg_ready": {
+          "title": "SG-ready",
+          "data": {
+            "climate_entity": "Contact 1",
+            "relay2_entity": "Contact 2",
+            "power_entity": "Vermogen",
+            "energy_entity": "Energiemeter (totaal)",
+            "boost_kwh": "Boost-energie per dag",
+            "power_w": "Vermogen tijdens boost",
+            "earliest": "Niet voor",
+            "ready_by": "Klaar om"
+          },
+          "data_description": {
+            "climate_entity": "Het relais op SG-ready-ingang 1 (een schakelaar).",
+            "relay2_entity": "Het relais op SG-ready-ingang 2.",
+            "power_entity": "Optioneel: om te zien wat de boost verbruikt.",
+            "energy_entity": "Optioneel: hiermee meldt Control het apparaat bij ZEPHYR aan als grootverbruiker.",
+            "boost_kwh": "Energie die ZEPHYR per dag in de goedkoopste of zonnigste uren mag zetten.",
+            "power_w": "Ongeveer wat het apparaat trekt tijdens een boost.",
+            "ready_by": "De boost van een dag is dan klaar, voor de dure avond."
+          }
+        },
+        "reconfigure_switch": {
+          "title": "Schakelaar",
+          "data": {
+            "climate_entity": "Schakelaar",
+            "power_entity": "Vermogen",
+            "energy_entity": "Energiemeter (totaal)",
+            "boost_kwh": "Boost-energie per dag",
+            "power_w": "Vermogen tijdens boost",
+            "earliest": "Niet voor",
+            "ready_by": "Klaar om"
+          },
+          "data_description": {
+            "climate_entity": "Een schakelaar die boost: een boost-ingang van de warmtepomp, of een verwarmingselement.",
+            "power_entity": "Optioneel: om te zien wat de boost verbruikt.",
+            "energy_entity": "Optioneel: hiermee meldt Control het apparaat bij ZEPHYR aan als grootverbruiker.",
+            "boost_kwh": "Energie die ZEPHYR per dag in de goedkoopste of zonnigste uren mag zetten.",
+            "power_w": "Ongeveer wat het apparaat trekt tijdens een boost.",
+            "ready_by": "De boost van een dag is dan klaar, voor de dure avond."
+          }
         }
       },
       "error": {
         "climate_required": "Kies een klimaatentiteit.",
-        "offset_range": "De boost moet tussen 0 en 5 °C liggen.",
+        "offset_range": "De boost valt buiten het bereik.",
         "boost_positive": "Boost-energie en vermogen moeten groter dan nul zijn.",
-        "climate_taken": "Deze klimaatentiteit zit al in Control.",
-        "unknown_kind": "Onbekende soort."
+        "climate_taken": "Dit apparaat zit al in Control.",
+        "unknown_kind": "Onbekende soort.",
+        "water_heater_required": "Kies een boiler.",
+        "switch_required": "Kies een schakelaar.",
+        "relays_required": "Kies twee verschillende schakelaars voor de SG-ready-contacten.",
+        "unknown_control": "Onbekende manier van sturen."
       },
       "abort": {
         "reconfigure_successful": "Opgeslagen."
@@ -549,7 +696,16 @@
     "climate_kind": {
       "options": {
         "airco": "Airco",
-        "heat_pump": "Warmtepomp"
+        "heat_pump": "Warmtepomp",
+        "boiler": "Elektrische boiler"
+      }
+    },
+    "climate_control": {
+      "options": {
+        "climate": "Setpoint (klimaat)",
+        "water_heater": "Watertemperatuur (boiler)",
+        "sg_ready": "SG-ready (twee relais)",
+        "switch": "Schakelaar"
       }
     }
   },

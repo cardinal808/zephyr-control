@@ -1,4 +1,5 @@
-"""A climate entity Control boosts (C6a): an airco or the room side of a heat pump."""
+"""A heating or cooling device Control boosts: an airco or heat pump via its climate entity (C6a),
+hot water via a water_heater entity (C6b), a heat pump's SG-ready relays or a switch (C6c)."""
 
 from __future__ import annotations
 
@@ -13,6 +14,7 @@ from .const import (
     CLIMATE_KINDS,
     CONF_BOOST_KWH,
     CONF_CLIMATE,
+    CONF_CONTROL,
     CONF_EARLIEST,
     CONF_ENERGY,
     CONF_KIND,
@@ -22,6 +24,12 @@ from .const import (
     CONF_POWER,
     CONF_POWER_W,
     CONF_READY_BY,
+    CONF_RELAY_2,
+    CONTROL_CLIMATE,
+    CONTROL_SG_READY,
+    CONTROL_SWITCH,
+    CONTROL_WATER,
+    CONTROLS,
     DEFAULT_BOOST_KWH,
     DEFAULT_CLIMATE_READY_BY,
     DEFAULT_MAX_HEAT,
@@ -39,6 +47,9 @@ class Climate:
     name: str
     kind: str
     climate_entity: str
+    """The main entity: the climate or water_heater entity, the switch, or SG-ready contact 1."""
+    control: str = CONTROL_CLIMATE
+    relay2_entity: str | None = None
     power_entity: str | None = None
     energy_entity: str | None = None
     offset: float = DEFAULT_OFFSET
@@ -65,6 +76,8 @@ class Climate:
             name=subentry.title,
             kind=data[CONF_KIND],
             climate_entity=data[CONF_CLIMATE],
+            control=data.get(CONF_CONTROL, CONTROL_CLIMATE),
+            relay2_entity=data.get(CONF_RELAY_2) or None,
             power_entity=data.get(CONF_POWER) or None,
             energy_entity=data.get(CONF_ENERGY) or None,
             offset=float(data.get(CONF_OFFSET, DEFAULT_OFFSET)),
@@ -79,6 +92,7 @@ class Climate:
     def as_diagnostics(self) -> dict[str, Any]:
         return {
             "kind": self.kind,
+            "control": self.control,
             "offset": self.offset,
             "max_heat": self.max_heat,
             "min_cool": self.min_cool,
@@ -91,12 +105,28 @@ class Climate:
         }
 
 
+_SWITCHES = ("switch.", "input_boolean.")
+
+
 def validate_climate(data: dict[str, Any]) -> None:
     if data.get(CONF_KIND) not in CLIMATE_KINDS:
         raise ApplianceConfigError("unknown_kind")
-    if not str(data.get(CONF_CLIMATE, "")).startswith("climate."):
+    control = data.get(CONF_CONTROL, CONTROL_CLIMATE)
+    if control not in CONTROLS:
+        raise ApplianceConfigError("unknown_control")
+    entity = str(data.get(CONF_CLIMATE, ""))
+    if control == CONTROL_CLIMATE and not entity.startswith("climate."):
         raise ApplianceConfigError("climate_required")
-    if not 0 < float(data.get(CONF_OFFSET, DEFAULT_OFFSET)) <= 5:
+    if control == CONTROL_WATER and not entity.startswith("water_heater."):
+        raise ApplianceConfigError("water_heater_required")
+    if control == CONTROL_SWITCH and not entity.startswith(_SWITCHES):
+        raise ApplianceConfigError("switch_required")
+    if control == CONTROL_SG_READY:
+        relay2 = str(data.get(CONF_RELAY_2, ""))
+        if not entity.startswith(_SWITCHES) or not relay2.startswith(_SWITCHES) or entity == relay2:
+            raise ApplianceConfigError("relays_required")
+    maximum = 5 if control == CONTROL_CLIMATE else 20
+    if control in (CONTROL_CLIMATE, CONTROL_WATER) and not 0 < float(data.get(CONF_OFFSET, DEFAULT_OFFSET)) <= maximum:
         raise ApplianceConfigError("offset_range")
     if float(data.get(CONF_BOOST_KWH, DEFAULT_BOOST_KWH)) <= 0 or int(data.get(CONF_POWER_W, DEFAULT_POWER_W)) <= 0:
         raise ApplianceConfigError("boost_positive")
