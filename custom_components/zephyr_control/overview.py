@@ -89,6 +89,9 @@ class Overview:
                 "price": s["price"],
                 "solar_kw": s["solar_kw"],
                 "indicative": s["indicative"],
+                "action": s["action"],
+                "battery_kw": s["battery_kw"],
+                "soc": s["soc"],
             }
             for s in self.slots
             if s["end"] > now and s["start"] < end
@@ -122,6 +125,10 @@ def _slots(timeline: Any) -> list[dict[str, Any]]:
                 "price": _number(row.get("buy")),
                 "solar_kw": round(solar / hours, 3) if solar is not None else None,
                 "indicative": bool(row.get("indicative")),
+                # ZEPHYR's battery plan, as it gives it (C8, OPDRACHT-control-api-accu); None without a battery.
+                "action": row.get("action") if isinstance(row.get("action"), str) else None,
+                "battery_kw": _number(row.get("battery_kw")),
+                "soc": _number(row.get("soc")),
             }
         )
     return slots

@@ -60,6 +60,8 @@ class Zephyr:
                 {"start": (first + timedelta(minutes=15 * i)).isoformat(), "buy": price, "solar": solar, "indicative": i == 3}
                 for i, (price, solar) in enumerate(prices)
             ]
+            for row, (action, kw, soc) in zip(timeline, (("L", 2.4, 48.5), ("H", 0.0, 48.5), ("N", -0.8, 46.0)), strict=False):
+                row.update({"action": action, "battery_kw": kw, "soc": soc})
             return {"state": "ok", "calculated_at": self.calculated, "blocks": [], "timeline": timeline}
 
         async def plan(call: ServiceCall) -> ServiceResponse:
@@ -111,6 +113,10 @@ async def test_timeline_from_zephyrs_plan(hass: HomeAssistant, hass_ws_client: W
     assert [q["price"] for q in timeline] == [0.30, 0.20, 0.25, 0.40]
     assert [q["solar_kw"] for q in timeline] == [0.0, 2.0, 0.4, 0.0]  # kWh per quarter × 4
     assert [q["indicative"] for q in timeline] == [False, False, False, True]
+    # ZEPHYR's battery plan as it gives it; null where it gives none.
+    assert [q["action"] for q in timeline] == ["L", "H", "N", None]
+    assert [q["battery_kw"] for q in timeline] == [2.4, 0.0, -0.8, None]
+    assert [q["soc"] for q in timeline] == [48.5, 48.5, 46.0, None]
     assert data["log"] == [] and data["today"] == {"cost_eur": None, "saved_eur": None}
     assert data["appliances"][0]["power_w"] == 0
 
