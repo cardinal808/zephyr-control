@@ -12,6 +12,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import selector
 
 from .appliances import ApplianceConfigError, validate, zephyr_name_taken
+from .cars import validate_car
 from .chargers import validate_charger
 from .climates import validate_climate
 from .const import (
@@ -21,15 +22,19 @@ from .const import (
     CHARGER_ADAPTERS,
     CLIMATE_KINDS,
     CONF_ADAPTER,
+    CONF_ASSUMED,
     CONF_BATTERY_KWH,
     CONF_BOOST_KWH,
+    CONF_CHARGE_POWER,
     CONF_CHARGE_SWITCH,
     CONF_CLIMATE,
     CONF_CONFIRM_MIN,
     CONF_CONNECTED,
     CONF_CONNECTED_STATES,
+    CONF_CONTINUOUS,
     CONF_CONTROL,
     CONF_CURRENT,
+    CONF_DEFAULT_CAR,
     CONF_DEVICE,
     CONF_DONE_BY,
     CONF_DOOR,
@@ -37,6 +42,7 @@ from .const import (
     CONF_EFFICIENCY,
     CONF_ENERGY,
     CONF_EVCC_URL,
+    CONF_FIXED_W,
     CONF_GRACE_MIN,
     CONF_KIND,
     CONF_LOADPOINT,
@@ -47,8 +53,11 @@ from .const import (
     CONF_MODE,
     CONF_NAME,
     CONF_OFFSET,
+    CONF_PHASE_LINE,
     CONF_PHASE_SWITCH,
     CONF_PHASES,
+    CONF_PLAN_END,
+    CONF_PLAN_START,
     CONF_POWER,
     CONF_POWER_W,
     CONF_READY,
@@ -93,6 +102,8 @@ from .const import (
     DOMAIN,
     ELECTROLUX,
     EVCC,
+    EXTERNAL,
+    GENERIC,
     HOME_CONNECT,
     KINDS,
     LG_THINQ,
@@ -100,8 +111,10 @@ from .const import (
     MODE_CONTROL,
     MODES,
     PEBLAR,
+    PHASE_LINES,
     PLUG,
     SUBENTRY_APPLIANCE,
+    SUBENTRY_CAR,
     SUBENTRY_CHARGER,
     SUBENTRY_CLIMATE,
     WASHER,
@@ -120,6 +133,7 @@ class ZephyrControlConfigFlow(ConfigFlow, domain=DOMAIN):
             SUBENTRY_APPLIANCE: ApplianceSubentryFlow,
             SUBENTRY_CHARGER: ChargerSubentryFlow,
             SUBENTRY_CLIMATE: ClimateSubentryFlow,
+            SUBENTRY_CAR: CarSubentryFlow,
         }
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -466,10 +480,21 @@ def _charger_entity_fields(hass: HomeAssistant, adapter: str, values: dict[str, 
             _opt(CONF_SMART_MODE, values): own("select"),
             _opt(CONF_PHASE_SWITCH, values): own("switch"),
         }
+    if adapter == EXTERNAL:
+        moments = ["sensor", "input_datetime", "datetime", "time"]
+        return {
+            _req(CONF_PLAN_START, values): _entity(moments),
+            _req(CONF_PLAN_END, values): _entity(moments),
+            _opt(CONF_CONNECTED, values): _entity(["binary_sensor", "sensor"]),
+            vol.Optional(CONF_ASSUMED, default=bool(values.get(CONF_ASSUMED, False))): selector.BooleanSelector(),
+            _opt(CONF_POWER, values): _entity(["sensor"], "power"),
+            _opt(CONF_ENERGY, values): _entity(["sensor"], "energy"),
+        }
     return {
         _req(CONF_CHARGE_SWITCH, values): _entity(["switch"]),
         _opt(CONF_CURRENT, values): _entity(["number", "input_number"]),
-        _req(CONF_CONNECTED, values): _entity(["binary_sensor", "sensor"]),
+        _opt(CONF_CONNECTED, values): _entity(["binary_sensor", "sensor"]),
+        vol.Optional(CONF_ASSUMED, default=bool(values.get(CONF_ASSUMED, False))): selector.BooleanSelector(),
         _opt(CONF_POWER, values): _entity(["sensor"], "power"),
         _opt(CONF_SESSION_ENERGY, values): _entity(["sensor"], "energy"),
         _opt(CONF_ENERGY, values): _entity(["sensor"], "energy"),
@@ -517,7 +542,7 @@ def _amps() -> selector.NumberSelector:
     )
 
 
-def _charger_settings_fields(values: dict[str, Any]) -> dict[Any, Any]:
+def _charger_settings_fields(values: dict[str, Any], cars: list[selector.SelectOptionDict] | None = None) -> dict[Any, Any]:
     def box(minimum: float, maximum: float, step: float, unit: str) -> selector.NumberSelector:
         return selector.NumberSelector(
             selector.NumberSelectorConfig(
@@ -535,6 +560,19 @@ def _charger_settings_fields(values: dict[str, Any]) -> dict[Any, Any]:
         _opt(CONF_BATTERY_KWH, values): box(5, 200, 0.5, "kWh"),
         vol.Required(CONF_TARGET_SOC, default=values.get(CONF_TARGET_SOC, DEFAULT_TARGET_SOC)): box(20, 100, 5, "%"),
         vol.Required(CONF_EFFICIENCY, default=values.get(CONF_EFFICIENCY, DEFAULT_EFFICIENCY)): box(50, 100, 1, "%"),
+        **(
+            {
+                _opt(CONF_DEFAULT_CAR, values): selector.SelectSelector(
+                    selector.SelectSelectorConfig(options=cars, mode=selector.SelectSelectorMode.DROPDOWN)
+                )
+            }
+            if cars
+            else {}
+        ),
+        _opt(CONF_FIXED_W, values): box(500, 22000, 100, "W"),
+        _opt(CONF_PHASE_LINE, values): selector.SelectSelector(
+            selector.SelectSelectorConfig(options=list(PHASE_LINES), mode=selector.SelectSelectorMode.DROPDOWN)
+        ),
     }
 
 
@@ -542,7 +580,9 @@ def _clean_charger(base: dict[str, Any], user_input: dict[str, Any]) -> dict[str
     data = {**base, **{k: v for k, v in user_input.items() if v not in (None, "", [])}}
     if not _uses_states(str(data.get(CONF_ADAPTER)), data):
         data.pop(CONF_CONNECTED_STATES, None)
-    for key in (CONF_PHASES, CONF_MIN_A, CONF_MAX_A, CONF_TARGET_SOC):
+    if data.get(CONF_ASSUMED):
+        data.pop(CONF_CONNECTED_STATES, None)
+    for key in (CONF_PHASES, CONF_MIN_A, CONF_MAX_A, CONF_TARGET_SOC, CONF_FIXED_W):
         if key in data:
             data[key] = int(data[key])
     for key in (CONF_TARGET_KWH, CONF_BATTERY_KWH, CONF_EFFICIENCY):
@@ -584,19 +624,15 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
             self._base = {CONF_ADAPTER: user_input[CONF_ADAPTER]}
             if user_input[CONF_ADAPTER] == EVCC:
                 return await self.async_step_evcc()
-            if any(s.subentry_type == SUBENTRY_CHARGER and s.data.get(CONF_ADAPTER) != EVCC for s in entry.subentries.values()):
-                return self.async_abort(reason="single_charger")
             if user_input[CONF_ADAPTER] == PEBLAR:
                 return await self.async_step_device()
             return await self.async_step_entities()
-        # One charger Control drives (D4); more chargers only through EVCC, which Control just reads.
-        driven = any(s.subentry_type == SUBENTRY_CHARGER and s.data.get(CONF_ADAPTER) != EVCC for s in entry.subentries.values())
+        # More chargers at once since C9 (D4 is gone): they share the grid room and the cars.
+        driven = any(s.subentry_type == SUBENTRY_CHARGER and s.data.get(CONF_ADAPTER) == PEBLAR for s in entry.subentries.values())
         schema = vol.Schema(
             {
                 vol.Required(CONF_NAME): selector.TextSelector(),
-                vol.Required(CONF_ADAPTER, default=EVCC if driven else PEBLAR): _select(
-                    (EVCC,) if driven else (*CHARGER_ADAPTERS, EVCC), "charger_adapter"
-                ),
+                vol.Required(CONF_ADAPTER, default=GENERIC if driven else PEBLAR): _select((*CHARGER_ADAPTERS, EVCC), "charger_adapter"),
             }
         )
         return self.async_show_form(step_id="user", data_schema=schema)
@@ -710,7 +746,9 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
                 errors = {"base": str(err.args[0])}
             else:
                 return self.async_create_entry(title=self._name, data=data)
-        return self.async_show_form(step_id="settings", data_schema=vol.Schema(_charger_settings_fields(values)), errors=errors)
+        return self.async_show_form(
+            step_id="settings", data_schema=vol.Schema(_charger_settings_fields(values, _car_choices(self._get_entry()))), errors=errors
+        )
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Everything but the adapter and the device (for those: remove and add again)."""
@@ -738,7 +776,7 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
                     self.hass, values
                 )[next(iter(_connected_states_field(self.hass, values)))],
             }
-        fields = {**fields, **_charger_settings_fields(values)}
+        fields = {**fields, **_charger_settings_fields(values, _car_choices(entry))}
         return self.async_show_form(step_id="reconfigure", data_schema=vol.Schema(fields), errors=errors)
 
 
@@ -895,3 +933,65 @@ class ClimateSubentryFlow(ConfigSubentryFlow):
             for s in self._get_entry().subentries.values()
         )
         return {CONF_CLIMATE: "climate_taken"} if taken else {}
+
+
+def _car_choices(entry: ConfigEntry[Any]) -> list[selector.SelectOptionDict]:
+    return [
+        selector.SelectOptionDict(value=sub.subentry_id, label=sub.title)
+        for sub in entry.subentries.values()
+        if sub.subentry_type == SUBENTRY_CAR
+    ]
+
+
+def _car_fields(values: dict[str, Any]) -> dict[Any, Any]:
+    return {
+        _opt(CONF_BATTERY_KWH, values): _box(5, 200, 0.5, "kWh"),
+        _opt(CONF_SOC, values): _entity(["sensor"], "battery"),
+        _opt(CONF_CHARGE_POWER, values): _box(500, 22000, 100, "W"),
+        vol.Optional(CONF_CONTINUOUS, default=bool(values.get(CONF_CONTINUOUS, False))): selector.BooleanSelector(),
+    }
+
+
+def _clean_car(user_input: dict[str, Any]) -> dict[str, Any]:
+    data = {k: v for k, v in user_input.items() if v not in (None, "") and k != CONF_NAME}
+    if CONF_BATTERY_KWH in data:
+        data[CONF_BATTERY_KWH] = float(data[CONF_BATTERY_KWH])
+    if CONF_CHARGE_POWER in data:
+        data[CONF_CHARGE_POWER] = int(data[CONF_CHARGE_POWER])
+    return data
+
+
+class CarSubentryFlow(ConfigSubentryFlow):
+    """A car (C9): its battery, its state of charge and what it draws; per session at a charger of choice."""
+
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        errors: dict[str, str] = {}
+        values: dict[str, Any] = {}
+        if user_input is not None:
+            name = str(user_input.get(CONF_NAME, "")).strip()
+            data = _clean_car(user_input)
+            values = {**data, CONF_NAME: name}
+            try:
+                validate_car(data)
+            except ApplianceConfigError as err:
+                errors = {"base": str(err.args[0])}
+            else:
+                return self.async_create_entry(title=name, data=data)
+        schema = vol.Schema({_req(CONF_NAME, values): selector.TextSelector(), **_car_fields(values)})
+        return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
+
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        entry = self._get_entry()
+        subentry = self._get_reconfigure_subentry()
+        values: dict[str, Any] = dict(subentry.data)
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            data = _clean_car(user_input)
+            values = data
+            try:
+                validate_car(data)
+            except ApplianceConfigError as err:
+                errors = {"base": str(err.args[0])}
+            else:
+                return self.async_update_and_abort(entry, subentry, data=data)
+        return self.async_show_form(step_id="reconfigure", data_schema=vol.Schema(_car_fields(values)), errors=errors)

@@ -97,6 +97,9 @@
           "shadow": "Shadow (write nothing)",
           "off": "Off"
         }
+      },
+      "car": {
+        "name": "Car"
       }
     },
     "time": {
@@ -275,7 +278,7 @@
           "data_description": {
             "adapter": "Peblar (local), or another integration whose entities you pick."
           },
-          "description": "The EV charger ZEPHYR Control drives on ZEPHYR's plan (one in this version)."
+          "description": "A charger ZEPHYR Control drives on ZEPHYR's plan, or one the car's app steers (Control only counts and advises). More chargers share the grid room."
         },
         "device": {
           "title": "Charger",
@@ -296,7 +299,10 @@
             "session_energy_entity": "Session energy",
             "energy_entity": "Energy counter (total)",
             "smart_mode_entity": "Smart charging",
-            "phase_switch_entity": "One phase (switch)"
+            "phase_switch_entity": "One phase (switch)",
+            "assumed_connected": "A car is always there",
+            "planned_start_entity": "Planned start (app)",
+            "planned_end_entity": "Planned stop (app)"
           },
           "data_description": {
             "charge_switch": "Starts and pauses charging.",
@@ -306,7 +312,10 @@
             "session_energy_entity": "kWh of this session.",
             "energy_entity": "With it Control registers the charger in ZEPHYR as a large consumer.",
             "smart_mode_entity": "Control only steers while it is Default; otherwise the charger follows its own logic.",
-            "phase_switch_entity": "Optional, for a three-phase charger: a switch that forces one phase (Peblar: Force single phase). On little sun Control charges on one phase, from about 1.4 kW instead of 4.1 kW."
+            "phase_switch_entity": "Optional, for a three-phase charger: a switch that forces one phase (Peblar: Force single phase). On little sun Control charges on one phase, from about 1.4 kW instead of 4.1 kW.",
+            "assumed_connected": "No *car connected* entity: Control starts a session with the default goal every day; when the car stops taking power it is full or absent (no fault).",
+            "planned_start_entity": "From the car's integration: the start of the charging the app planned (a time, or a date and time).",
+            "planned_end_entity": "The stop of that charging."
           },
           "description": "Control suggested the entities of the charger; check them."
         },
@@ -321,14 +330,20 @@
             "soc_entity": "Car battery (%)",
             "battery_kwh": "Car battery size",
             "target_soc": "Charge to",
-            "efficiency": "Charging efficiency"
+            "efficiency": "Charging efficiency",
+            "default_car": "Car usually here",
+            "fixed_power_w": "Power without a current setting",
+            "phase_line": "Phase (one-phase charger)"
           },
           "data_description": {
             "max_current": "What the installation allows (fuse, cable, charger).",
             "ready_by": "The default goal of a session; you can change it per session.",
             "target_kwh": "Without a battery sensor: the default kWh per session.",
             "soc_entity": "Optional: the car's state of charge, from its own integration.",
-            "target_soc": "With a battery sensor: the default % per session."
+            "target_soc": "With a battery sensor: the default % per session.",
+            "default_car": "The car of a new session; to change per session in the panel.",
+            "fixed_power_w": "A charger with only a switch draws what the car draws; a car's own power comes first. A socket: about 2300 W.",
+            "phase_line": "With a P1 meter per phase: the room on this phase counts."
           }
         },
         "reconfigure": {
@@ -351,7 +366,13 @@
             "target_soc": "Charge to",
             "efficiency": "Charging efficiency",
             "connected_states": "States for car connected",
-            "phase_switch_entity": "One phase (switch)"
+            "phase_switch_entity": "One phase (switch)",
+            "assumed_connected": "A car is always there",
+            "planned_start_entity": "Planned start (app)",
+            "planned_end_entity": "Planned stop (app)",
+            "default_car": "Car usually here",
+            "fixed_power_w": "Power without a current setting",
+            "phase_line": "Phase (one-phase charger)"
           },
           "data_description": {
             "charge_switch": "Starts and pauses charging.",
@@ -367,7 +388,13 @@
             "soc_entity": "Optional: the car's state of charge, from its own integration.",
             "target_soc": "With a battery sensor: the default % per session.",
             "connected_states": "All other states count as no car.",
-            "phase_switch_entity": "Optional, for a three-phase charger: a switch that forces one phase (Peblar: Force single phase). On little sun Control charges on one phase, from about 1.4 kW instead of 4.1 kW."
+            "phase_switch_entity": "Optional, for a three-phase charger: a switch that forces one phase (Peblar: Force single phase). On little sun Control charges on one phase, from about 1.4 kW instead of 4.1 kW.",
+            "assumed_connected": "No *car connected* entity: Control starts a session with the default goal every day; when the car stops taking power it is full or absent (no fault).",
+            "planned_start_entity": "From the car's integration: the start of the charging the app planned (a time, or a date and time).",
+            "planned_end_entity": "The stop of that charging.",
+            "default_car": "The car of a new session; to change per session in the panel.",
+            "fixed_power_w": "A charger with only a switch draws what the car draws; a car's own power comes first. A socket: about 2300 W.",
+            "phase_line": "With a P1 meter per phase: the room on this phase counts."
           }
         },
         "connected_states": {
@@ -422,7 +449,7 @@
         "running_w_positive": "The power must be above 0 W.",
         "zephyr_appliance_taken": "Another appliance in Control already follows this ZEPHYR appliance.",
         "start_entity_required": "Choose what starts the appliance.",
-        "charger_entities_required": "Choose the switch and what tells that a car is connected.",
+        "charger_entities_required": "Pick the switch, and *car connected* or *a car is always there*.",
         "phases_1_or_3": "Choose 1 or 3 phases.",
         "current_range": "Minimum and maximum current: 6–63 A, minimum not above maximum.",
         "battery_required": "With a battery sensor also fill in the battery size.",
@@ -430,7 +457,9 @@
         "evcc_url_required": "Enter the address of EVCC.",
         "evcc_cannot_connect": "EVCC does not answer at this address.",
         "loadpoint_not_found": "EVCC has no loadpoint with this number.",
-        "evcc_taken": "This EVCC loadpoint is already in Control."
+        "evcc_taken": "This EVCC loadpoint is already in Control.",
+        "planned_window_required": "Pick the planned start and stop from the car's integration.",
+        "phase_line_unknown": "Pick L1, L2 or L3."
       },
       "abort": {
         "single_charger": "This version drives one EV charger; it is already set up.",
@@ -654,6 +683,51 @@
       "abort": {
         "reconfigure_successful": "Saved."
       }
+    },
+    "car": {
+      "initiate_flow": {
+        "user": "Add car"
+      },
+      "entry_type": "Car",
+      "step": {
+        "user": {
+          "title": "Car",
+          "description": "A car that charges at one of the chargers; per session you pick which car is there.",
+          "data": {
+            "name": "Name",
+            "battery_kwh": "Battery",
+            "soc_entity": "State of charge (%)",
+            "charge_power_w": "Charging power",
+            "continuous": "Rather in one run"
+          },
+          "data_description": {
+            "soc_entity": "Optional: then the goal is a %.",
+            "charge_power_w": "What the car draws while charging, e.g. 3000 W; for a charger with only a switch, or a socket.",
+            "continuous": "One run without pauses (cars that do not resume after a pause)."
+          }
+        },
+        "reconfigure": {
+          "title": "Car",
+          "data": {
+            "battery_kwh": "Battery",
+            "soc_entity": "State of charge (%)",
+            "charge_power_w": "Charging power",
+            "continuous": "Rather in one run"
+          },
+          "data_description": {
+            "soc_entity": "Optional: then the goal is a %.",
+            "charge_power_w": "What the car draws while charging, e.g. 3000 W; for a charger with only a switch, or a socket.",
+            "continuous": "One run without pauses (cars that do not resume after a pause)."
+          }
+        }
+      },
+      "error": {
+        "battery_required": "With a state of charge sensor, also enter the battery.",
+        "charge_power_range": "The charging power must be between 500 and 50,000 W."
+      },
+      "abort": {
+        "reconfigure_successful": "Saved."
+      }
     }
   },
   "selector": {
@@ -684,7 +758,8 @@
       "options": {
         "peblar": "Peblar",
         "generic": "Other integration (pick the entities)",
-        "evcc": "EVCC (read only: EVCC drives the charger)"
+        "evcc": "EVCC (read only: EVCC drives the charger)",
+        "external": "The car's app (read only: Control counts and advises)"
       }
     },
     "phases": {
@@ -769,6 +844,18 @@
     },
     "reason_running_unknown": {
       "message": "the power sensor does not tell whether the appliance stands still"
+    },
+    "unknown_car": {
+      "message": "Unknown car."
+    },
+    "no_power_estimate": {
+      "message": "Nothing measured yet."
+    },
+    "charger_other_captain": {
+      "message": "{name}: someone else switches the charger too (an automation or a schedule?). Control stops until you pick a charging mode again. Turn the other one off, so Control is the only captain."
+    },
+    "charger_external_grid": {
+      "message": "{name} charges through the car's app while the grid connection is full. Control cannot switch it off: lower it in the app, or switch something else off."
     }
   }
 }

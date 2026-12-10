@@ -116,7 +116,7 @@ CHARGER_STORAGE_KEY: Final = f"{DOMAIN}.charger"
 # The EV charger (C4): one subentry; Control follows ZEPHYR's plan for a flexible load.
 SUBENTRY_CHARGER: Final = "charger"
 PEBLAR: Final = "peblar"
-CHARGER_ADAPTERS: Final = (PEBLAR, GENERIC)
+CHARGER_ADAPTERS: Final = (PEBLAR, GENERIC, "external")
 """Peblar (core, local) and generic (the user's own switch, current and connected entities)."""
 
 CONF_CHARGE_SWITCH: Final = "charge_switch"
@@ -224,6 +224,27 @@ CL_SHADOW: Final = "shadow"
 CL_OFF: Final = "off"
 CLIMATE_STATES: Final = (CL_IDLE, CL_PLANNED, CL_BOOSTING, CL_BLOCKED, CL_SHADOW, CL_OFF)
 CLIMATE_STORAGE_KEY: Final = f"{DOMAIN}.climate"
+
+# Two cars, a switch and a car steered by its app (C9, OPDRACHT-control-api-twee-autos).
+SUBENTRY_CAR: Final = "car"
+CONF_CHARGE_POWER: Final = "charge_power_w"
+"""What a car draws while charging (W): the fixed power of a charger with only a switch."""
+CONF_CONTINUOUS: Final = "continuous"
+EXTERNAL: Final = "external"
+"""Charger adapter: steered by the car's app; Control only reads it, counts it and advises."""
+CONF_ASSUMED: Final = "assumed_connected"
+"""No *car connected* entity: a car is always there (a session per day)."""
+CONF_DEFAULT_CAR: Final = "default_car"
+CONF_FIXED_W: Final = "fixed_power_w"
+CONF_PHASE_LINE: Final = "phase_line"
+"""The phase a one-phase charger is on (L1, L2, L3), for the grid room per phase."""
+PHASE_LINES: Final = ("L1", "L2", "L3")
+CONF_PLAN_START: Final = "planned_start_entity"
+CONF_PLAN_END: Final = "planned_end_entity"
+DEFAULT_EXTERNAL_W: Final = 2300
+"""A car on a socket, one phase, 10 A, until measured (B4)."""
+FULL_OR_ABSENT: Final = "full_or_absent"
+EXTERNAL_CAPTAIN: Final = "external_captain"
 # Hot water, SG-ready and a switch (C6b, C6c): how Control boosts a heating device.
 BOILER: Final = "boiler"
 """An electric water heater (register_load kind ``other``)."""

@@ -31,7 +31,15 @@ picks a mode again. Found EVCC: the first mode is *off*.
 the grid cannot be followed within seconds then.
 
 **A car that does not resume** after a pause (some cars sleep): after 5 minutes with the charger
-on but no power, a notification, and the plan is asked again without pauses.
+on but no power, a notification, and the plan is asked again without pauses. A charger with only a
+switch, or one where a car is assumed to be there: the car is **full or absent** then, the session
+is done (no fault).
+
+**More chargers and cars (C9):** each charger has its own load in ZEPHYR; only one raises its power
+on the shared grid room at a time (grid_share.py). The car of a session comes from the user's list
+(cars.py): its battery, its state of charge, what it draws. A charger the car's **app** steers
+(*external*) is only read: its planned window goes to ZEPHYR as fixed blocks, and Control shows the
+cheapest window to set in the app instead (external.py).
 """
 
 from __future__ import annotations
@@ -55,6 +63,7 @@ from homeassistant.loader import IntegrationNotFound, async_get_integration
 from homeassistant.util import dt as dt_util
 
 from .activity_log import ActivityLog
+from .cars import Car
 from .charger_adapters import ChargerAdapter, charger_adapter_for
 from .chargers import Charger
 from .const import (
@@ -63,6 +72,7 @@ from .const import (
     CHARGE_OFF,
     CHARGE_PLAN,
     CHARGE_SOLAR,
+    DEFAULT_EXTERNAL_W,
     DOMAIN,
     EV_BLOCKED,
     EV_CHARGING,
@@ -70,12 +80,17 @@ from .const import (
     EV_DONE,
     EV_IDLE,
     EVENT_CONTROL_STATE,
+    EXTERNAL_CAPTAIN,
+    FULL_OR_ABSENT,
     LOAD_EV,
     LOGGER,
+    PHASE_LINES,
     SIGNAL_UPDATE,
     VOLTAGE,
     ZEPHYR,
 )
+from .external import ExternalCharger
+from .grid_share import GridShare
 from .link import ZephyrLink
 from .overview import Overview
 
@@ -150,6 +165,9 @@ class Session:
     spent_eur: float | None = 0.0
     """What the charged kWh cost at ZEPHYR's quarter prices; None when a price was missing."""
     started_logged: bool = False
+    car_id: str | None = None
+    full: bool = False
+    """The car stopped taking power (full, or no car on a charger without *car connected*)."""
 
     def as_store(self) -> dict[str, Any]:
         data = asdict(self)
@@ -173,6 +191,8 @@ class Session:
             finished_at=_parse(data.get("finished_at")),
             spent_eur=data.get("spent_eur"),
             started_logged=bool(data.get("started_logged")),
+            car_id=data.get("car_id"),
+            full=bool(data.get("full")),
         )
 
 
@@ -184,10 +204,17 @@ class ChargerRunner:
         charger: Charger,
         stored: dict[str, Any] | None = None,
         save: Callable[[dict[str, Any]], None] | None = None,
+        *,
+        cars: dict[str, Car] | None = None,
+        share: GridShare | None = None,
+        load: str = LOAD_EV,
     ) -> None:
         self.hass = hass
         self.link = link
         self.charger = charger
+        self.cars: dict[str, Car] = cars or {}
+        self.share = share or GridShare()
+        self.share.join(charger.id)
         self.adapter: ChargerAdapter = charger_adapter_for(hass, charger)
         stored = stored or {}
         mode = stored.get("mode")
@@ -215,7 +242,12 @@ class ChargerRunner:
         self._last_loop: datetime | None = None
         self._listeners: list[Callable[[], None]] = []
         self._busy = False
-        self.load = LOAD_EV
+        self.power_estimate_w: int | None = stored.get("power_estimate_w")
+        """External: what the car seems to draw, measured from its state of charge (B4); shown, not used."""
+        self.accepted_power_w: int | None = stored.get("accepted_power_w")
+        """External: the estimate the user took over."""
+        self.external: ExternalCharger | None = ExternalCharger(self) if charger.external else None
+        self.load = load
         """The load's id in ZEPHYR: ours, or the user's own consumer with the same counter (register_load)."""
         self.registered = False
         self._reported: tuple[str, str] | None = None
@@ -261,7 +293,8 @@ class ChargerRunner:
 
     async def _check_cloud(self) -> None:
         """Warn in Repairs when the charger's integration polls or pushes through a cloud service."""
-        entry = er.async_get(self.hass).async_get(self.charger.charge_switch)
+        watched = self.charger.charge_switch  # an app's charger (external) is not steered: no warning
+        entry = er.async_get(self.hass).async_get(watched) if watched else None
         cloud = False
         if entry is not None:
             try:
@@ -289,7 +322,7 @@ class ChargerRunner:
     async def _register(self) -> None:
         """Make the charger a large consumer of ZEPHYR (once per start; the same again changes nothing)."""
         data: dict[str, Any] = {
-            "load": LOAD_EV,
+            "load": self.load,
             "kind": "ev",
             "energy_entity": self.charger.energy_entity,
             "name": self.charger.name,
@@ -341,6 +374,62 @@ class ChargerRunner:
         self._persist()
         await self._loop()
 
+    async def async_set_car(self, car_id: str | None) -> None:
+        """The car at this charger for this session (and the default for the next, until unplugged)."""
+        if car_id is not None and car_id not in self.cars:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="unknown_car")
+        if self.session is None:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="no_session")
+        self.session.car_id = car_id
+        self.session.target = float(self._default_target())
+        self.session.full = False
+        self.session.planned_at = None
+        self._persist()
+        await self._loop()
+
+    async def async_accept_power(self) -> None:
+        """External: take over the measured power as what the car draws (never silently, B4)."""
+        if self.power_estimate_w is None:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="no_power_estimate")
+        self.accepted_power_w = self.power_estimate_w
+        self._persist()
+        await self._loop()
+
+    # --- the car ----------------------------------------------------------------------------
+
+    @property
+    def car(self) -> Car | None:
+        car_id = self.session.car_id if self.session is not None else self.charger.default_car
+        return self.cars.get(car_id) if car_id else None
+
+    def soc_entity(self) -> str | None:
+        car = self.car
+        return car.soc_entity if car is not None else self.charger.soc_entity
+
+    def battery_kwh(self) -> float | None:
+        car = self.car
+        return car.battery_kwh if car is not None else self.charger.battery_kwh
+
+    def uses_soc(self) -> bool:
+        return self.soc_entity() is not None and bool(self.battery_kwh())
+
+    def soc(self) -> float | None:
+        return self.adapter._number(self.soc_entity())
+
+    def _default_target(self) -> float:
+        return float(self.charger.target_soc if self.uses_soc() else self.charger.target_kwh)
+
+    def fixed_w(self) -> int | None:
+        """A charger without a current setting draws what the car draws: the car's power, else the charger's."""
+        if self.charger.current_entity is not None and not self.charger.external:
+            return None
+        car = self.car
+        if car is not None and car.charge_power_w:
+            return car.charge_power_w
+        if self.charger.external:
+            return self.accepted_power_w or self.charger.fixed_power_w or DEFAULT_EXTERNAL_W
+        return self.charger.fixed_power_w
+
     # --- the loop --------------------------------------------------------------------------
 
     async def _tick(self, _now: Any = None) -> None:
@@ -387,16 +476,25 @@ class ChargerRunner:
                 await self._end_session()
             self._set(EV_IDLE)
             return
+        if self.session is not None and self.charger.assumed_connected and now >= self.session.ready_by:
+            await self._end_session()  # no plug to pull: a new session (and goal) every day
         if self.session is None:
             self._start_session(now)
         session = self.session
         assert session is not None
         self._count(session, dt)
+        if self.external is not None:
+            await self.external.async_step(now)
+            self._set(EV_CHARGING if self.adapter.charging() else EV_CONNECTED)
+            return
 
         # One captain: the charger's own smart mode, or someone else's hand on the switch or current.
         foreign = self.adapter.foreign_steering() or self._foreign_hand()
         if foreign is not None or self.blocked is not None:
+            if self.blocked is None and foreign == OTHER_CAPTAIN:
+                self.hass.async_create_task(self._notify(OTHER_CAPTAIN), f"{DOMAIN}: notify")
             self.blocked = self.blocked or foreign
+            self.share.done(self.charger.id)
             self._set(EV_BLOCKED)
             return
 
@@ -429,9 +527,11 @@ class ChargerRunner:
         self.session = Session(
             connected_at=now,
             ready_by=dt_util.as_utc(_next(c.ready_by)),
-            target=float(c.target_soc if c.uses_soc else c.target_kwh),
+            target=0.0,
             session_start_kwh=self.adapter.session_kwh(),
+            car_id=c.default_car if c.default_car in self.cars else None,
         )
+        self.session.target = self._default_target()
         self._written_on = self._written_amps = None
         if self.reason != EVCC_FOUND:
             self.reason = None
@@ -451,6 +551,9 @@ class ChargerRunner:
             }
         self.session = None
         self.blocked = None
+        self.share.done(self.charger.id)
+        if self.external is not None:
+            await self.external.async_clear()
         self.target_w = 0
         self._written_on = self._written_amps = None
         self._on_since = None
@@ -482,11 +585,14 @@ class ChargerRunner:
         session = self.session
         if session is None:
             return 0.0
+        if session.full:
+            return 0.0
         c = self.charger
-        if c.uses_soc:
-            soc = self.adapter._number(c.soc_entity)
-            if soc is not None and c.battery_kwh:
-                return max(0.0, (session.target - soc) / 100 * c.battery_kwh / c.efficiency)
+        battery = self.battery_kwh()
+        if self.uses_soc() and battery:
+            soc = self.soc()
+            if soc is not None:
+                return max(0.0, (session.target - soc) / 100 * battery / c.efficiency)
         return max(0.0, session.target / c.efficiency - session.charged_kwh)
 
     # --- plan ---------------------------------------------------------------------------------
@@ -505,15 +611,14 @@ class ChargerRunner:
     async def _plan(self, remaining: float) -> None:
         session = self.session
         assert session is not None
-        c = self.charger
         data: dict[str, Any] = {
             "load": self.load,
             "energy_kwh": round(remaining, 3),
             "deadline": session.ready_by.isoformat(),
-            "max_w": c.max_w,
-            "min_w": c.min_w,
-            "step_w": c.watts_per_amp,
-            "interruptible": not session.continuous,
+            "max_w": self._max_w(),
+            "min_w": self._min_w(),
+            "step_w": 0 if self.fixed_w() else self._wpa(),
+            "interruptible": not (session.continuous or (self.car is not None and self.car.continuous)),
             "min_block_min": 30,
             "source": "solar_only" if self.mode == CHARGE_SOLAR else "any",
         }
@@ -555,7 +660,6 @@ class ChargerRunner:
     # --- power ------------------------------------------------------------------------------
 
     def _wanted_w(self, now: datetime, remaining: float) -> int:
-        c = self.charger
         self._solar_reason = None
         if self.mode == CHARGE_OFF:
             return 0
@@ -570,7 +674,7 @@ class ChargerRunner:
         for block in self.session.blocks:
             start, end = _parse(block.get("start")), _parse(block.get("end"))
             if start is not None and end is not None and start <= now < end:
-                return int(block.get("power_w") or c.max_w)
+                return int(block.get("power_w") or self._max_w())
         return 0
 
     def _solar_w(self, now: datetime) -> int | None:
@@ -604,10 +708,12 @@ class ChargerRunner:
         return VOLTAGE * (1 if self._single() else self.charger.phases)
 
     def _min_w(self) -> int:
-        return self.charger.min_a * self._wpa()
+        fixed = self.fixed_w()
+        return fixed if fixed else self.charger.min_a * self._wpa()
 
     def _max_w(self) -> int:
-        return self.charger.max_a * self._wpa()
+        fixed = self.fixed_w()
+        return fixed if fixed else self.charger.max_a * self._wpa()
 
     def _decide_phases(self, now: datetime, available: float) -> None:
         """Solar mode: one phase when the surplus stays below the three-phase minimum, three when well above."""
@@ -663,6 +769,12 @@ class ChargerRunner:
                 self.reason = NO_HEADROOM
             return min(wanted, self._min_w())
         drawing = self.adapter.power_w() or 0.0
+        if wanted > drawing + 100:
+            self.share.want(self.charger.id, self.session.ready_by if self.session else None)
+        else:
+            self.share.done(self.charger.id)
+        if room > 0 and not self.share.may_raise(self.charger.id):
+            room = 0.0  # another charger takes the room first; keep what it draws
         allowed = int(drawing + room)
         if allowed < wanted:
             self.reason = GRID_LIMIT
@@ -675,18 +787,25 @@ class ChargerRunner:
         if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
             return None
         try:
-            return float(state.state)
+            room = float(state.state)
         except ValueError:
             return None
+        line = self.charger.phase_line
+        per_phase = state.attributes.get("phases_w")
+        if line in PHASE_LINES and isinstance(per_phase, list) and (self._single() or self.charger.phases == 1):
+            index = PHASE_LINES.index(line)
+            if index < len(per_phase) and isinstance(per_phase[index], int | float):
+                room = min(room, float(per_phase[index]))  # one phase: the room on its own phase
+        return room
 
     async def _apply(self, watts: int, now: datetime) -> None:
         c = self.charger
         wpa = self._wpa()
-        on = watts >= c.min_a * wpa
+        on = watts >= self._min_w()
         if on and self._written_on is False and self._off_at is not None and now - self._off_at < OFF_BEFORE_ON:
             on = False  # just switched off: wait a minute before starting again
         amps = min(c.max_a, max(c.min_a, math.floor(watts / wpa))) if on else None
-        self.target_w = amps * wpa if amps is not None else 0
+        self.target_w = (self.fixed_w() or amps * wpa) if amps is not None else 0
         if amps is not None and c.current_entity is not None and amps != self._written_amps:
             if self.adapter.current_a() != amps:
                 await self.adapter.async_set_current(amps)
@@ -720,6 +839,13 @@ class ChargerRunner:
         if session is None or self._on_since is None or wanted <= 0:
             return
         if self.adapter.charging():
+            return
+        if now - self._on_since >= RESUME_WAIT and (self.charger.current_entity is None or self.charger.assumed_connected):
+            # Only a switch: the car stopped taking power, it is full (or there is no car). Done, no fault.
+            session.full, session.finished_at = True, session.finished_at or now
+            self.reason = FULL_OR_ABSENT
+            session.planned_at = None
+            self._persist()
             return
         if now - self._on_since >= RESUME_WAIT and "not_resuming" not in session.warned:
             session.warned.append("not_resuming")
@@ -776,6 +902,8 @@ class ChargerRunner:
                 {
                     "mode": self.mode,
                     "session": self.session.as_store() if self.session else None,
+                    "power_estimate_w": self.power_estimate_w,
+                    "accepted_power_w": self.accepted_power_w,
                     "last_session": (
                         {"energy_kwh": last["energy_kwh"], "finished_at": last["finished_at"].isoformat() if last["finished_at"] else None}
                         if last
@@ -810,15 +938,23 @@ class ChargerRunner:
             "cloud": self.cloud,
             "phases": 1 if self._single() else self.charger.phases,
             "solar_surplus_w": self.surplus_w if self.mode == CHARGE_SOLAR else None,
-            "soc": self.adapter._number(self.charger.soc_entity),
-            "soc_target": (session.target if session else float(self.charger.target_soc)) if self.charger.uses_soc else None,
-            "reason": self.blocked or self.reason,
+            "soc": self.soc(),
+            "soc_target": (session.target if session else float(self.charger.target_soc)) if self.uses_soc() else None,
+            "reason": self.blocked
+            or (EXTERNAL_CAPTAIN if self.external is not None else None)
+            or (FULL_OR_ABSENT if session is not None and session.full else None)
+            or self.reason,
+            "control": "external" if self.charger.external else ("current" if self.charger.current_entity else "switch"),
+            "car": {"id": self.car.id, "name": self.car.name, "soc": self.soc()} if self.car is not None else None,
+            "assumed_connected": self.charger.assumed_connected,
+            "power_estimate_w": self.power_estimate_w if self.charger.external and self.power_estimate_w != self.accepted_power_w else None,
+            "phase_line": self.charger.phase_line,
             "target_w": self.target_w,
             "power_w": self.adapter.power_w(),
             "connected_at": iso(session.connected_at) if session else None,
             "ready_by": iso(session.ready_by) if session else None,
             "goal": session.target if session else None,
-            "goal_unit": "%" if self.charger.uses_soc else "kWh",
+            "goal_unit": "%" if self.uses_soc() else "kWh",
             "charged_kwh": round(session.charged_kwh, 2) if session else None,
             "remaining_kwh": round(self.remaining_kwh(), 2) if session else None,
             "planned_kwh": session.planned_kwh if session else None,
@@ -827,6 +963,7 @@ class ChargerRunner:
             "blocks": session.blocks if session else [],
             "continuous": session.continuous if session else False,
             "default_ready_by": self.charger.ready_by.strftime("%H:%M"),
+            **(self.external.as_dict() if self.external is not None else {"external_window": None, "advice": None}),
             "last_session": (
                 {"energy_kwh": self.last_session["energy_kwh"], "finished_at": iso(self.last_session["finished_at"])}
                 if self.last_session

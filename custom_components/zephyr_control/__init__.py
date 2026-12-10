@@ -21,13 +21,15 @@ from homeassistant.util import dt as dt_util
 
 from .activity_log import ActivityLog
 from .appliances import Appliance, appliances_of
+from .cars import Car, cars_of
 from .charger_runner import ChargerRunner
 from .chargers import chargers_of
 from .climate_runner import ClimateRunner
 from .climates import climates_of
-from .const import CHARGER_STORAGE_KEY, CLIMATE_STORAGE_KEY, SIGNAL_UPDATE, STORAGE_KEY, STORAGE_VERSION
+from .const import CHARGER_STORAGE_KEY, CLIMATE_STORAGE_KEY, LOAD_EV, SIGNAL_UPDATE, STORAGE_KEY, STORAGE_VERSION
 from .evcc import evcc_sources_of
 from .evcc_runner import EvccRunner
+from .grid_share import GridShare
 from .link import ZephyrLink
 from .overview import Overview
 from .runner import ApplianceRunner
@@ -47,6 +49,7 @@ class ControlRuntime:
     log: ActivityLog
     evcc: dict[str, EvccRunner]
     climates: dict[str, ClimateRunner]
+    cars: dict[str, Car]
 
 
 type ZephyrControlConfigEntry = ConfigEntry[ControlRuntime]
@@ -81,7 +84,22 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrControlConfigEntry
 
         return save
 
-    chargers = {sid: ChargerRunner(hass, link, charger, charger_kept.get(sid), saver(sid)) for sid, charger in chargers_of(entry).items()}
+    # C9: more chargers share the grid room and the user's cars; the first keeps the load id it always had.
+    cars = cars_of(entry)
+    share = GridShare()
+    chargers = {
+        sid: ChargerRunner(
+            hass,
+            link,
+            charger,
+            charger_kept.get(sid),
+            saver(sid),
+            cars=cars,
+            share=share,
+            load=LOAD_EV if index == 0 else f"{LOAD_EV}_{sid[-6:].lower()}",
+        )
+        for index, (sid, charger) in enumerate(chargers_of(entry).items())
+    }
     # The panel's overview (C8): ZEPHYR's prices and solar per quarter, and what Control did today.
     overview = Overview(hass, link)
     log = ActivityLog(hass)
@@ -106,7 +124,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrControlConfigEntry
     climates = {
         sid: ClimateRunner(hass, link, climate, climate_kept.get(sid), climate_saver(sid)) for sid, climate in climates_of(entry).items()
     }
-    entry.runtime_data = ControlRuntime(link, appliances, runners, store, chargers, overview, log, evcc, climates)
+    entry.runtime_data = ControlRuntime(link, appliances, runners, store, chargers, overview, log, evcc, climates, cars)
     entry.async_on_unload(overview.async_start())
     entry.async_on_unload(link.async_start())
     entry.async_on_unload(link.async_add_listener(lambda: async_dispatcher_send(hass, SIGNAL_UPDATE)))

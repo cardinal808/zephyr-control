@@ -26,6 +26,10 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ZephyrC
             {**runner.climate.as_diagnostics(), "run": {k: v for k, v in runner.as_dict().items() if k != "blocks"}}
             for runner in runtime.climates.values()
         ],
+        "cars": [
+            {"battery_kwh": c.battery_kwh, "charge_power_w": c.charge_power_w, "has_soc": c.soc_entity is not None}
+            for c in runtime.cars.values()
+        ],
         "chargers": [
             {**runner.charger.as_diagnostics(), "run": {k: v for k, v in runner.as_dict().items() if k != "blocks"}}
             for runner in runtime.chargers.values()

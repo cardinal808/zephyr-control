@@ -347,7 +347,7 @@ async def test_session_kept_over_a_restart(hass: HomeAssistant, hass_storage: di
     assert runner.mode == "solar" and runner.session is not None and runner.session.target == 10
 
 
-async def test_add_a_peblar_and_only_one(hass: HomeAssistant) -> None:
+async def test_add_a_peblar_and_another(hass: HomeAssistant) -> None:
     brand = MockConfigEntry(domain="peblar")
     brand.add_to_hass(hass)
     device = dr.async_get(hass).async_get_or_create(config_entry_id=brand.entry_id, identifiers={("peblar", "test")})
@@ -391,9 +391,10 @@ async def test_add_a_peblar_and_only_one(hass: HomeAssistant) -> None:
     assert runner.charger.phases == 1 and runner.charger.max_w == 32 * 230
 
     result = await flows.async_init((entry.entry_id, SUBENTRY_CHARGER), context={"source": "user"})
-    assert result["type"] is FlowResultType.FORM  # a second charger only through EVCC (read only)
+    assert result["type"] is FlowResultType.FORM  # C9: a second charger may be added (a Peblar is there: generic first)
     adapter = next(k for k in result["data_schema"].schema if k == "adapter")
-    assert result["data_schema"].schema[adapter].config["options"] == ["evcc"]
+    assert result["data_schema"].schema[adapter].config["options"] == ["peblar", "generic", "external", "evcc"]
+    assert adapter.default() == "generic"
 
 
 async def test_the_panel_gets_the_charger(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> None:
