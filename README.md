@@ -128,6 +128,7 @@ For ZEPHYR Control's own panel; your own cards can use it too.
 | `zephyr_control/charger_car` | `charger_id`, `car_id` (or null): the car of this session |
 | `zephyr_control/charger_accept_power` | `charger_id`: a charger the car's app steers takes over the measured power |
 | `zephyr_control/plan_view` | ZEPHYR's view *Prices and plan* (its action `get_plan_view`) unchanged, at most every 30 s; `null` when ZEPHYR does not have it |
+| `zephyr_control/climate_mode` | `climate_id`, `mode` (`plan`, `solar`, `shadow`, `off`): the boost mode of a heating or cooling device |
 
 The chosen start, the costs, the profile and the preview come from ZEPHYR (features `appliance_plan` and `appliance_preview`); a ZEPHYR without them gives `null` and the error `preview_unsupported`. Errors carry a `translation_key`.
 

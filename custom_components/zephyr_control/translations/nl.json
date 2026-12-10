@@ -868,6 +868,9 @@
     },
     "charger_external_grid": {
       "message": "{name} laadt via de app van de auto terwijl de aansluiting vol is. Control kan het niet uitzetten: zet het lager in de app, of zet iets anders uit."
+    },
+    "unknown_climate": {
+      "message": "Onbekend apparaat voor verwarmen of koelen."
     }
   }
 }

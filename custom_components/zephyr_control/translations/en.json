@@ -868,6 +868,9 @@
     },
     "charger_external_grid": {
       "message": "{name} charges through the car's app while the grid connection is full. Control cannot switch it off: lower it in the app, or switch something else off."
+    },
+    "unknown_climate": {
+      "message": "Unknown heating or cooling device."
     }
   }
 }
