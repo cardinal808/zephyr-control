@@ -193,7 +193,7 @@ EVENT_PLAN_FEEDBACK: Final = "zephyr_plan_feedback"
 SUBENTRY_CLIMATE: Final = "climate"
 AIRCO: Final = "airco"
 HEAT_PUMP: Final = "heat_pump"
-CLIMATE_KINDS: Final = (AIRCO, HEAT_PUMP)
+CLIMATE_KINDS: Final = (AIRCO, HEAT_PUMP, "boiler")
 CONF_CLIMATE: Final = "climate_entity"
 CONF_OFFSET: Final = "offset"
 CONF_MAX_HEAT: Final = "max_heat"
@@ -245,3 +245,22 @@ DEFAULT_EXTERNAL_W: Final = 2300
 """A car on a socket, one phase, 10 A, until measured (B4)."""
 FULL_OR_ABSENT: Final = "full_or_absent"
 EXTERNAL_CAPTAIN: Final = "external_captain"
+# Hot water, SG-ready and a switch (C6b, C6c): how Control boosts a heating device.
+BOILER: Final = "boiler"
+"""An electric water heater (register_load kind ``other``)."""
+CONF_CONTROL: Final = "control"
+CONTROL_CLIMATE: Final = "climate"
+"""Setpoint of a climate entity: up while heating, down while cooling (C6a)."""
+CONTROL_WATER: Final = "water_heater"
+"""Target temperature of a water_heater entity: up (C6b)."""
+CONTROL_SG_READY: Final = "sg_ready"
+"""Two relays of a heat pump's SG-ready input: state 3 (recommended on) in a block, state 2 (normal) after (C6c)."""
+CONTROL_SWITCH: Final = "switch"
+"""A switch that boosts (a boost input, a heating element): on in a block, off after (C6c)."""
+CONTROLS: Final = (CONTROL_CLIMATE, CONTROL_WATER, CONTROL_SG_READY, CONTROL_SWITCH)
+CONF_RELAY_2: Final = "relay2_entity"
+"""SG-ready contact 2; contact 1 is the main entity."""
+DEFAULT_WATER_OFFSET: Final = 5.0
+DEFAULT_MAX_WATER: Final = 55.0
+DEFAULT_WATER_KWH: Final = 2.0
+DEFAULT_WATER_READY_BY: Final = "18:00:00"

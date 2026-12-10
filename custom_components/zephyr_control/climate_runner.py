@@ -1,10 +1,11 @@
-"""Boosting an airco or heat pump in ZEPHYR's blocks (C6a, ONTWERP-C6-warmtepomp-airco).
+"""Boosting an airco, heat pump or hot water in ZEPHYR's blocks (C6a–C6c, ONTWERP-C6-warmtepomp-airco).
 
 Each day Control asks ZEPHYR (``plan_flexible``) to place the *boost energy* of the device before
 *ready by*; ZEPHYR picks the cheapest or sunniest quarters together with the batteries (E2: Control
 picks no quarters itself). In those blocks Control raises the heating setpoint (or lowers the
 cooling setpoint) by the offset, within the hard limit, and afterwards puts back the setpoint it
-found. Every 30 s, and at once when the grid room drops below zero.
+found. Every 30 s, and at once when the grid room drops below zero. How a device is read and
+written (a setpoint, a water temperature, SG-ready relays, a switch) is in boosters.py.
 
 Comfort and one captain (H1–H4):
 - only a boost (never less heating), only while the device is already on in ``heat`` or ``cool``;
@@ -22,13 +23,13 @@ from collections.abc import Callable
 from datetime import datetime, time, timedelta
 from typing import Any, Final
 
-from homeassistant.const import ATTR_TEMPERATURE, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
 from homeassistant.util import dt as dt_util
 
+from .boosters import DEVICE_OFF, Reading, Value, booster_for, sg_state
 from .climates import Climate
 from .const import (
     BOOST_MODES,
@@ -55,9 +56,9 @@ FOREIGN_AFTER: Final = timedelta(minutes=2)
 """Cloud devices (an airco via its vendor cloud) can take a while to show what Control wrote."""
 HEADROOM: Final = "sensor.zephyr_grid_headroom"
 PLAN_CHANGED: Final = "zephyr_plan_changed"
-HEAT, COOL = "heat", "cool"
+KINDS_IN_ZEPHYR: Final = {"airco": "airco", "heat_pump": "heat_pump"}
+"""register_load kind per kind; others are ``other``."""
 
-DEVICE_OFF: Final = "device_off"
 OTHER_CAPTAIN: Final = "other_captain"
 GRID_LIMIT: Final = "grid_limit"
 NO_ZEPHYR: Final = "no_zephyr"
@@ -99,11 +100,12 @@ class ClimateRunner:
         self.deadline: datetime | None = None
         self.planned_kwh: float | None = None
         self.cost: float | None = None
+        self.booster = booster_for(hass, climate)
         self.boosting: bool = bool(stored.get("boosting"))
-        self.base: float | None = stored.get("base")
-        """The setpoint Control found before the boost (put back afterwards)."""
-        self.written: float | None = stored.get("written")
-        self.boost_hvac: str | None = stored.get("hvac")
+        self._base: Value | None = _value(stored.get("base"), stored.get("hvac"))
+        """What Control found before the boost (put back afterwards)."""
+        self._written: Value | None = _value(stored.get("written"), stored.get("hvac"))
+        self.registered = False
         self.blocked_until: datetime | None = _parse(stored.get("blocked_until"))
         self._written_at: datetime | None = dt_util.utcnow() if self.boosting else None
         self._save = save
@@ -120,7 +122,9 @@ class ClimateRunner:
             async_track_time_interval(self.hass, self._tick, LOOP),
             async_track_state_change_event(self.hass, [HEADROOM], self._on_headroom),
             self.hass.bus.async_listen(PLAN_CHANGED, self._on_plan_changed),
+            self.link.async_add_listener(self._on_link),
         ]
+        self._on_link()
         self.hass.async_create_task(self._loop(), f"{DOMAIN}: climate")
 
         def stop() -> None:
@@ -133,6 +137,44 @@ class ClimateRunner:
     def async_add_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
         self._listeners.append(listener)
         return lambda: self._listeners.remove(listener)
+
+    @property
+    def base(self) -> float | None:
+        """The setpoint from before the boost (devices with a setpoint)."""
+        return self.booster.setpoint(self._base)
+
+    @property
+    def written(self) -> float | None:
+        """The setpoint Control wrote for the boost (devices with a setpoint)."""
+        return self.booster.setpoint(self._written)
+
+    @callback
+    def _on_link(self) -> None:
+        if not self.registered and self.climate.energy_entity and self.link.has("register_load"):
+            self.registered = True
+            self.hass.async_create_task(self._register(), f"{DOMAIN}: register a heating device")
+
+    async def _register(self) -> None:
+        """The device as a large consumer of ZEPHYR (its house profile counts it; airco not from the battery)."""
+        c = self.climate
+        data: dict[str, Any] = {
+            "load": self.load,
+            "kind": KINDS_IN_ZEPHYR.get(c.kind, "other"),
+            "energy_entity": c.energy_entity,
+            "name": c.name,
+        }
+        if c.power_entity:
+            data["power_entity"] = c.power_entity
+        try:
+            response = await self.hass.services.async_call(ZEPHYR, "register_load", data, blocking=True, return_response=True)
+        except HomeAssistantError as err:
+            LOGGER.warning("Registering a heating device in ZEPHYR failed: %s", err)
+            return
+        load = response.get("load") if isinstance(response, dict) else None
+        if isinstance(load, str) and load and load != self.load:
+            await self._clear_plan()
+            self.load = load  # the user already had it as a consumer: use that id
+            self._update()
 
     async def async_set_mode(self, mode: str) -> None:
         if mode not in BOOST_MODES:
@@ -180,12 +222,10 @@ class ClimateRunner:
     async def _step(self) -> None:
         now = dt_util.utcnow()
         self.reason = None
-        device = self.hass.states.get(self.climate.climate_entity)
-        hvac = device.state if device is not None else None
-        setpoint = _float(device.attributes.get(ATTR_TEMPERATURE)) if device is not None else None
+        reading = self.booster.read()
 
         if self.mode == BOOST_OFF:
-            await self._end(setpoint)
+            await self._end(reading)
             self._set(CL_OFF)
             return
         if self.blocked_until is not None:
@@ -194,23 +234,23 @@ class ClimateRunner:
                 return
             self.blocked_until = None
             self._persist()
-        if self.boosting and self._foreign(device, hvac, setpoint):
+        if self.boosting and self._foreign(reading):
             # Someone else changed it during the boost: hands off until tomorrow, nothing put back (H4).
-            self.boosting, self.base, self.written = False, None, None
+            self.boosting, self._base, self._written = False, None, None
             self.blocked_until = dt_util.as_utc(dt_util.start_of_local_day() + timedelta(days=1))
             self.reason = OTHER_CAPTAIN
             self._persist()
             self._set(CL_BLOCKED)
             return
-        if hvac in (None, STATE_UNAVAILABLE, STATE_UNKNOWN):
+        if reading.value is None:
             return
-        if hvac not in (HEAT, COOL) or setpoint is None:
-            self.reason = DEVICE_OFF
+        if not reading.ready and not self.boosting:
+            self.reason = reading.reason or DEVICE_OFF
             self._set(CL_IDLE)
             return
         if not self.link.has("plan_flexible"):
             self.reason = NO_ZEPHYR
-            await self._end(setpoint)
+            await self._end(reading)
             self._set(CL_IDLE)
             return
 
@@ -223,61 +263,51 @@ class ClimateRunner:
         if wanted and room is not None and room < 0:
             wanted, self.reason = False, GRID_LIMIT
         if wanted and self.mode == BOOST_SHADOW:
-            await self._end(setpoint)
+            await self._end(reading)
             self._set(CL_SHADOW)
             return
         if wanted:
-            await self._boost(hvac, setpoint, now)
+            await self._boost(reading, now)
         else:
-            await self._end(setpoint)
+            await self._end(reading)
             self._set(CL_PLANNED if self._block_ahead(now) else CL_IDLE)
 
     # --- boost --------------------------------------------------------------------------------
 
-    def _boost_target(self, hvac: str, base: float, step: float) -> float:
-        c = self.climate
-        target = min(base + c.offset, c.max_heat) if hvac == HEAT else max(base - c.offset, c.min_cool)
-        return round(round(target / step) * step, 2)
-
-    async def _boost(self, hvac: str, setpoint: float, now: datetime) -> None:
-        device = self.hass.states.get(self.climate.climate_entity)
-        step = _float(device.attributes.get("target_temp_step")) if device is not None else None
-        if not self.boosting:
-            target = self._boost_target(hvac, setpoint, step or 0.5)
-            if (hvac == HEAT and target <= setpoint) or (hvac == COOL and target >= setpoint):
+    async def _boost(self, reading: Reading, now: datetime) -> None:
+        if not self.boosting and reading.value is not None:
+            target = self.booster.boost(reading.value)
+            if target is None:
                 self.reason = AT_LIMIT  # already at or past the limit: nothing to gain
                 self._set(CL_IDLE)
                 return
-            self.base, self.boost_hvac = setpoint, hvac
-            await self._write(target)
-            self.boosting, self.written, self._written_at = True, target, now
+            self._base = reading.value
+            await self.booster.write(target)
+            self.boosting, self._written, self._written_at = True, target, now
             self._persist()
         self._set(CL_BOOSTING)
 
-    async def _end(self, setpoint: float | None) -> None:
-        """Put back the setpoint from before the boost, if it is still the one Control set."""
+    async def _end(self, reading: Reading) -> None:
+        """Put back what Control found before the boost, if the device still has what Control wrote."""
         if not self.boosting:
             return
-        base = self.base
+        base, written = self._base, self._written
         self.boosting = False
-        if base is not None and setpoint is not None and self.written is not None and abs(setpoint - self.written) < 0.05:
-            await self._write(base)
-        self.base = self.written = self.boost_hvac = None
+        if base is not None and written is not None and reading.value is not None and self.booster.same(reading.value, written):
+            await self.booster.write(base)
+        self._base = self._written = None
         self._persist()
 
-    async def _write(self, temperature: float) -> None:
-        await self.hass.services.async_call(
-            "climate", "set_temperature", {"entity_id": self.climate.climate_entity, ATTR_TEMPERATURE: temperature}, blocking=True
-        )
-
-    def _foreign(self, device: Any, hvac: str | None, setpoint: float | None) -> bool:
-        if device is None or hvac in (None, STATE_UNAVAILABLE, STATE_UNKNOWN):
+    def _foreign(self, reading: Reading) -> bool:
+        written = self._written
+        if reading.value is None or written is None:
             return False
-        if hvac != self.boost_hvac:
+        if self.booster.mode_changed(reading.value, written):
             return True
-        if setpoint is None or self.written is None or abs(setpoint - self.written) < 0.05:
+        if self.booster.same(reading.value, written):
             return False
-        return self._written_at is None or device.last_updated > self._written_at + FOREIGN_AFTER
+        updated = reading.last_updated
+        return self._written_at is None or (updated is not None and updated > self._written_at + FOREIGN_AFTER)
 
     # --- plan ---------------------------------------------------------------------------------
 
@@ -372,9 +402,8 @@ class ClimateRunner:
                 {
                     "mode": self.mode,
                     "boosting": self.boosting,
-                    "base": self.base,
-                    "written": self.written,
-                    "hvac": self.boost_hvac,
+                    "base": list(self._base) if self._base is not None else None,
+                    "written": list(self._written) if self._written is not None else None,
                     "blocked_until": self.blocked_until.isoformat() if self.blocked_until else None,
                 }
             )
@@ -383,15 +412,22 @@ class ClimateRunner:
         def iso(value: datetime | None) -> str | None:
             return dt_util.as_local(value).isoformat() if value else None
 
+        reading = self.booster.read()
         device = self.hass.states.get(self.climate.climate_entity)
+        setpoint_device = self.booster.has_setpoint and device is not None
         return {
             "state": self.state,
             "mode": self.mode,
             "reason": self.reason,
             "kind": self.climate.kind,
-            "hvac": device.state if device is not None else None,
-            "setpoint": _float(device.attributes.get(ATTR_TEMPERATURE)) if device is not None else None,
-            "current_temperature": _float(device.attributes.get("current_temperature")) if device is not None else None,
+            "control": self.climate.control,
+            "hvac": device.state if setpoint_device and device is not None else None,
+            "setpoint": self.booster.setpoint(reading.value),
+            "current_temperature": _float(device.attributes.get("current_temperature")) if setpoint_device and device is not None else None,
+            "sg_state": sg_state(reading.value) if self.climate.relay2_entity else None,
+            "switch_on": bool(reading.value[0])
+            if reading.value is not None and not self.booster.has_setpoint and not self.climate.relay2_entity
+            else None,
             "base_setpoint": self.base,
             "boost_setpoint": self.written,
             "ready_by": iso(self.deadline),
@@ -408,3 +444,12 @@ def _float(value: Any) -> float | None:
         return float(value) if value is not None else None
     except (TypeError, ValueError):
         return None
+
+
+def _value(stored: Any, hvac: Any) -> Value | None:
+    """A stored value; C6a stored a bare setpoint with the mode beside it."""
+    if isinstance(stored, list):
+        return tuple(stored)
+    if isinstance(stored, int | float) and isinstance(hvac, str):
+        return (hvac, float(stored))
+    return None

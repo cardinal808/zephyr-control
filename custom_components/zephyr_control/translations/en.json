@@ -468,37 +468,22 @@
     },
     "climate": {
       "initiate_flow": {
-        "user": "Add airco or heat pump",
+        "user": "Add heating or cooling",
         "reconfigure": "Change"
       },
       "entry_type": "Heating and cooling",
       "step": {
         "user": {
-          "title": "Airco or heat pump",
-          "description": "Control pre-heats or pre-cools a little in ZEPHYR's cheapest or sunniest hours. Never less comfort: only up when heating, only down when cooling.",
+          "title": "Heating or cooling",
+          "description": "Control pre-heats or pre-cools a little in ZEPHYR's cheapest or sunniest hours. Never less comfort, never on or off.",
           "data": {
             "name": "Name",
             "kind": "Type",
-            "climate_entity": "Climate entity",
-            "power_entity": "Power",
-            "energy_entity": "Energy counter (total)",
-            "offset": "Boost",
-            "max_heat": "Heat at most to",
-            "min_cool": "Cool at most to",
-            "boost_kwh": "Boost energy per day",
-            "power_w": "Power while boosting",
-            "earliest": "Not before",
-            "ready_by": "Done by"
+            "control": "How Control boosts it"
           },
           "data_description": {
-            "name": "Optional; otherwise the name of the climate entity.",
-            "climate_entity": "The airco or heat pump room unit. Control only boosts while it already heats or cools; it never switches it on or off or changes its mode.",
-            "power_entity": "Optional: to see what boosting draws.",
-            "energy_entity": "Optional: with it Control registers the device in ZEPHYR as a large consumer.",
-            "offset": "Degrees added to the setpoint (heating) or taken off (cooling) in cheap or sunny hours.",
-            "boost_kwh": "Energy ZEPHYR may place in the cheapest or sunniest hours each day.",
-            "power_w": "Roughly what the device draws while boosting.",
-            "ready_by": "The boost of a day is done by then, before the expensive evening."
+            "name": "Optional; otherwise the name of the entity.",
+            "control": "A climate entity (airco, heat pump room), a water heater, the two SG-ready relays of a heat pump, or a switch."
           }
         },
         "reconfigure": {
@@ -524,14 +509,176 @@
             "power_w": "Roughly what the device draws while boosting.",
             "ready_by": "The boost of a day is done by then, before the expensive evening."
           }
+        },
+        "climate": {
+          "title": "Airco or heat pump",
+          "description": "Control pre-heats or pre-cools a little in ZEPHYR's cheapest or sunniest hours. Never less comfort: only up when heating, only down when cooling.",
+          "data": {
+            "climate_entity": "Climate entity",
+            "power_entity": "Power",
+            "energy_entity": "Energy counter (total)",
+            "offset": "Boost",
+            "max_heat": "Heat at most to",
+            "min_cool": "Cool at most to",
+            "boost_kwh": "Boost energy per day",
+            "power_w": "Power while boosting",
+            "earliest": "Not before",
+            "ready_by": "Done by"
+          },
+          "data_description": {
+            "climate_entity": "The airco or heat pump room unit. Control only boosts while it already heats or cools; it never switches it on or off or changes its mode.",
+            "power_entity": "Optional: to see what boosting draws.",
+            "energy_entity": "Optional: with it Control registers the device in ZEPHYR as a large consumer.",
+            "offset": "Degrees added to the setpoint (heating) or taken off (cooling) in cheap or sunny hours.",
+            "boost_kwh": "Energy ZEPHYR may place in the cheapest or sunniest hours each day.",
+            "power_w": "Roughly what the device draws while boosting.",
+            "ready_by": "The boost of a day is done by then, before the expensive evening."
+          }
+        },
+        "water_heater": {
+          "title": "Hot water",
+          "description": "Control raises the water temperature in ZEPHYR's cheapest or sunniest hours, so the tank stores cheap heat. Only up; puts the old temperature back afterwards.",
+          "data": {
+            "climate_entity": "Water heater",
+            "power_entity": "Power",
+            "energy_entity": "Energy counter (total)",
+            "offset": "Boost",
+            "max_heat": "Heat at most to",
+            "boost_kwh": "Boost energy per day",
+            "power_w": "Power while boosting",
+            "earliest": "Not before",
+            "ready_by": "Done by"
+          },
+          "data_description": {
+            "climate_entity": "A water_heater entity. Control only boosts while it is on, and never changes its mode.",
+            "power_entity": "Optional: to see what boosting draws.",
+            "energy_entity": "Optional: with it Control registers the device in ZEPHYR as a large consumer.",
+            "offset": "Degrees added to the target temperature in a boost.",
+            "boost_kwh": "Energy ZEPHYR may place in the cheapest or sunniest hours each day.",
+            "power_w": "Roughly what the device draws while boosting.",
+            "ready_by": "The boost of a day is done by then, before the expensive evening."
+          }
+        },
+        "sg_ready": {
+          "title": "SG-ready",
+          "description": "Control puts the heat pump in SG-ready state 3 (recommended on: contact 1 off, contact 2 on) in ZEPHYR's blocks, and back to state 2 (normal: both off) after. Only from state 2: state 1 (the grid operator's block) or 4 is left alone.",
+          "data": {
+            "climate_entity": "Contact 1",
+            "relay2_entity": "Contact 2",
+            "power_entity": "Power",
+            "energy_entity": "Energy counter (total)",
+            "boost_kwh": "Boost energy per day",
+            "power_w": "Power while boosting",
+            "earliest": "Not before",
+            "ready_by": "Done by"
+          },
+          "data_description": {
+            "climate_entity": "The relay on SG-ready input 1 (a switch).",
+            "relay2_entity": "The relay on SG-ready input 2.",
+            "power_entity": "Optional: to see what boosting draws.",
+            "energy_entity": "Optional: with it Control registers the device in ZEPHYR as a large consumer.",
+            "boost_kwh": "Energy ZEPHYR may place in the cheapest or sunniest hours each day.",
+            "power_w": "Roughly what the device draws while boosting.",
+            "ready_by": "The boost of a day is done by then, before the expensive evening."
+          }
+        },
+        "switch": {
+          "title": "Switch",
+          "description": "Control switches it on in ZEPHYR's blocks and off after, only when it was off. On by someone else: left alone.",
+          "data": {
+            "climate_entity": "Switch",
+            "power_entity": "Power",
+            "energy_entity": "Energy counter (total)",
+            "boost_kwh": "Boost energy per day",
+            "power_w": "Power while boosting",
+            "earliest": "Not before",
+            "ready_by": "Done by"
+          },
+          "data_description": {
+            "climate_entity": "A switch that boosts: a boost input of the heat pump, or a heating element.",
+            "power_entity": "Optional: to see what boosting draws.",
+            "energy_entity": "Optional: with it Control registers the device in ZEPHYR as a large consumer.",
+            "boost_kwh": "Energy ZEPHYR may place in the cheapest or sunniest hours each day.",
+            "power_w": "Roughly what the device draws while boosting.",
+            "ready_by": "The boost of a day is done by then, before the expensive evening."
+          }
+        },
+        "reconfigure_water_heater": {
+          "title": "Hot water",
+          "data": {
+            "climate_entity": "Water heater",
+            "power_entity": "Power",
+            "energy_entity": "Energy counter (total)",
+            "offset": "Boost",
+            "max_heat": "Heat at most to",
+            "boost_kwh": "Boost energy per day",
+            "power_w": "Power while boosting",
+            "earliest": "Not before",
+            "ready_by": "Done by"
+          },
+          "data_description": {
+            "climate_entity": "A water_heater entity. Control only boosts while it is on, and never changes its mode.",
+            "power_entity": "Optional: to see what boosting draws.",
+            "energy_entity": "Optional: with it Control registers the device in ZEPHYR as a large consumer.",
+            "offset": "Degrees added to the target temperature in a boost.",
+            "boost_kwh": "Energy ZEPHYR may place in the cheapest or sunniest hours each day.",
+            "power_w": "Roughly what the device draws while boosting.",
+            "ready_by": "The boost of a day is done by then, before the expensive evening."
+          }
+        },
+        "reconfigure_sg_ready": {
+          "title": "SG-ready",
+          "data": {
+            "climate_entity": "Contact 1",
+            "relay2_entity": "Contact 2",
+            "power_entity": "Power",
+            "energy_entity": "Energy counter (total)",
+            "boost_kwh": "Boost energy per day",
+            "power_w": "Power while boosting",
+            "earliest": "Not before",
+            "ready_by": "Done by"
+          },
+          "data_description": {
+            "climate_entity": "The relay on SG-ready input 1 (a switch).",
+            "relay2_entity": "The relay on SG-ready input 2.",
+            "power_entity": "Optional: to see what boosting draws.",
+            "energy_entity": "Optional: with it Control registers the device in ZEPHYR as a large consumer.",
+            "boost_kwh": "Energy ZEPHYR may place in the cheapest or sunniest hours each day.",
+            "power_w": "Roughly what the device draws while boosting.",
+            "ready_by": "The boost of a day is done by then, before the expensive evening."
+          }
+        },
+        "reconfigure_switch": {
+          "title": "Switch",
+          "data": {
+            "climate_entity": "Switch",
+            "power_entity": "Power",
+            "energy_entity": "Energy counter (total)",
+            "boost_kwh": "Boost energy per day",
+            "power_w": "Power while boosting",
+            "earliest": "Not before",
+            "ready_by": "Done by"
+          },
+          "data_description": {
+            "climate_entity": "A switch that boosts: a boost input of the heat pump, or a heating element.",
+            "power_entity": "Optional: to see what boosting draws.",
+            "energy_entity": "Optional: with it Control registers the device in ZEPHYR as a large consumer.",
+            "boost_kwh": "Energy ZEPHYR may place in the cheapest or sunniest hours each day.",
+            "power_w": "Roughly what the device draws while boosting.",
+            "ready_by": "The boost of a day is done by then, before the expensive evening."
+          }
         }
       },
       "error": {
         "climate_required": "Pick a climate entity.",
-        "offset_range": "The boost must be between 0 and 5 °C.",
+        "offset_range": "The boost is outside its range.",
         "boost_positive": "Boost energy and power must be more than zero.",
-        "climate_taken": "This climate entity is already in Control.",
-        "unknown_kind": "Unknown type."
+        "climate_taken": "This device is already in Control.",
+        "unknown_kind": "Unknown type.",
+        "water_heater_required": "Pick a water heater.",
+        "switch_required": "Pick a switch.",
+        "relays_required": "Pick two different switches for the SG-ready contacts.",
+        "unknown_control": "Unknown way of control."
       },
       "abort": {
         "reconfigure_successful": "Saved."
@@ -624,7 +771,16 @@
     "climate_kind": {
       "options": {
         "airco": "Airco",
-        "heat_pump": "Heat pump"
+        "heat_pump": "Heat pump",
+        "boiler": "Electric water heater"
+      }
+    },
+    "climate_control": {
+      "options": {
+        "climate": "Setpoint (climate)",
+        "water_heater": "Water temperature (water heater)",
+        "sg_ready": "SG-ready (two relays)",
+        "switch": "Switch"
       }
     }
   },

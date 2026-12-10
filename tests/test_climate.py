@@ -230,13 +230,19 @@ async def test_the_flow_adds_an_airco(hass: HomeAssistant) -> None:
     entry = MockConfigEntry(domain=DOMAIN, title="ZEPHYR Control")
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
-    result = await hass.config_entries.subentries.async_init((entry.entry_id, SUBENTRY_CLIMATE), context={"source": "user"})
+    device = {k: v for k, v in AIRCO.items() if k != "kind"}
+    flows = hass.config_entries.subentries
+    result = await flows.async_init((entry.entry_id, SUBENTRY_CLIMATE), context={"source": "user"})
     assert result["type"] is FlowResultType.FORM
-    result = await hass.config_entries.subentries.async_configure(result["flow_id"], dict(AIRCO))
+    result = await flows.async_configure(result["flow_id"], {"kind": "airco", "control": "climate"})
+    assert result["step_id"] == "climate"
+    result = await flows.async_configure(result["flow_id"], device)
     assert result["type"] is FlowResultType.CREATE_ENTRY and result["data"]["climate_entity"] == ENTITY
+    assert result["data"]["control"] == "climate"
 
-    result = await hass.config_entries.subentries.async_init((entry.entry_id, SUBENTRY_CLIMATE), context={"source": "user"})
-    result = await hass.config_entries.subentries.async_configure(result["flow_id"], dict(AIRCO))
+    result = await flows.async_init((entry.entry_id, SUBENTRY_CLIMATE), context={"source": "user"})
+    result = await flows.async_configure(result["flow_id"], {"kind": "airco", "control": "climate"})
+    result = await flows.async_configure(result["flow_id"], device)
     assert result["errors"] == {"climate_entity": "climate_taken"}
 
 
@@ -253,3 +259,143 @@ async def test_the_panel_gets_climates(hass: HomeAssistant, hass_ws_client: WebS
     msg = await client.receive_json()
     (climate,) = msg["event"]["climates"]
     assert climate["state"] == "boosting" and climate["base_setpoint"] == 20.0 and climate["boost_setpoint"] == 21.5
+
+
+WATER: dict[str, Any] = {
+    "kind": "heat_pump",
+    "control": "water_heater",
+    "climate_entity": "water_heater.test_tank",
+    "energy_entity": "sensor.test_hp_energy",
+    "offset": 5.0,
+    "max_heat": 55.0,
+    "boost_kwh": 2.0,
+    "power_w": 1500,
+    "ready_by": "18:00:00",
+}
+
+
+async def test_hot_water_goes_up_and_back(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    Zephyr(hass, ALL, power_w=1500)
+    hass.states.async_set("sensor.test_hp_energy", "100", {"unit_of_measurement": "kWh"})
+    hass.states.async_set("water_heater.test_tank", "heat_pump", {"temperature": 48, "current_temperature": 46})
+    writes: list[float] = []
+    runner = await _setup(hass, WATER)
+
+    async def set_temperature(call: ServiceCall) -> None:
+        writes.append(call.data["temperature"])
+        state = hass.states.get("water_heater.test_tank")
+        assert state is not None
+        hass.states.async_set("water_heater.test_tank", state.state, {**state.attributes, "temperature": call.data["temperature"]})
+
+    hass.services.async_register("water_heater", "set_temperature", set_temperature)
+    await _tick(hass, freezer)
+    assert writes == [53.0] and runner.state == "boosting" and runner.base == 48.0
+    runner.blocks = []
+    await _tick(hass, freezer)
+    assert writes == [53.0, 48.0]
+
+    # Off: never switched on.
+    hass.states.async_set("water_heater.test_tank", "off", {"temperature": 48})
+    runner.blocks = [{"start": dt_util.utcnow().isoformat(), "end": (dt_util.utcnow() + timedelta(hours=1)).isoformat(), "power_w": 1500}]
+    await _tick(hass, freezer)
+    assert writes == [53.0, 48.0] and runner.reason == "device_off"
+
+
+async def test_register_load_names_the_device(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    zephyr = Zephyr(hass, ALL, power_w=1500, known_load="warmtepomp")
+    hass.states.async_set("sensor.test_hp_energy", "100", {"unit_of_measurement": "kWh"})
+    hass.states.async_set("water_heater.test_tank", "heat_pump", {"temperature": 48})
+    runner = await _setup(hass, WATER)
+    (registered,) = zephyr.registered
+    assert registered["kind"] == "heat_pump" and registered["energy_entity"] == "sensor.test_hp_energy"
+    assert runner.load == "warmtepomp"
+
+
+class Relays:
+    def __init__(self, hass: HomeAssistant, *entities: str) -> None:
+        self.hass = hass
+        self.writes: list[tuple[str, bool]] = []
+        for entity in entities:
+            hass.states.async_set(entity, "off")
+
+    def register(self) -> None:
+        async def switch(call: ServiceCall) -> None:
+            entity_ids = call.data["entity_id"]
+            entity = entity_ids[0] if isinstance(entity_ids, list) else entity_ids
+            on = call.service == "turn_on"
+            self.writes.append((entity, on))
+            self.hass.states.async_set(entity, "on" if on else "off")
+
+        self.hass.services.async_register("switch", "turn_on", switch)
+        self.hass.services.async_register("switch", "turn_off", switch)
+
+
+SG: dict[str, Any] = {
+    "kind": "heat_pump",
+    "control": "sg_ready",
+    "climate_entity": "switch.test_sg1",
+    "relay2_entity": "switch.test_sg2",
+    "boost_kwh": 3.0,
+    "power_w": 2000,
+    "ready_by": "17:00:00",
+}
+
+
+async def test_sg_ready_state_3_in_a_block(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    Zephyr(hass, ALL, power_w=2000)
+    relays = Relays(hass, "switch.test_sg1", "switch.test_sg2")
+    runner = await _setup(hass, SG)
+    relays.register()
+    await _tick(hass, freezer)
+    assert relays.writes == [("switch.test_sg2", True)] and runner.state == "boosting"
+    assert runner.as_dict()["sg_state"] == 3
+    runner.blocks = []
+    await _tick(hass, freezer)
+    assert relays.writes[-1] == ("switch.test_sg2", False) and runner.as_dict()["sg_state"] == 2
+
+
+async def test_sg_ready_leaves_the_grid_operators_block_alone(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    Zephyr(hass, ALL, power_w=2000)
+    relays = Relays(hass, "switch.test_sg1", "switch.test_sg2")
+    hass.states.async_set("switch.test_sg1", "on")  # state 1: blocked by the grid operator
+    runner = await _setup(hass, SG)
+    relays.register()
+    await _tick(hass, freezer)
+    assert relays.writes == [] and runner.reason == "other_state" and runner.as_dict()["sg_state"] == 1
+
+
+async def test_a_switch_on_in_a_block_and_someone_else_takes_over(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    Zephyr(hass, ALL, power_w=2000)
+    relays = Relays(hass, "switch.test_boost")
+    data = {
+        "kind": "boiler",
+        "control": "switch",
+        "climate_entity": "switch.test_boost",
+        "boost_kwh": 2.0,
+        "power_w": 2000,
+        "ready_by": "18:00:00",
+    }
+    runner = await _setup(hass, data)
+    relays.register()
+    await _tick(hass, freezer)
+    assert relays.writes == [("switch.test_boost", True)] and runner.as_dict()["switch_on"] is True
+    await _tick(hass, freezer, 180)
+    hass.states.async_set("switch.test_boost", "off")  # someone switches it off
+    await _tick(hass, freezer)
+    assert runner.state == "blocked" and relays.writes == [("switch.test_boost", True)]
+
+
+async def test_a_boost_stored_by_c6a_is_put_back(hass: HomeAssistant, freezer: FrozenDateTimeFactory, hass_storage: dict[str, Any]) -> None:
+    hass_storage["zephyr_control.climate"] = {
+        "version": 1,
+        "key": "zephyr_control.climate",
+        "data": {KID: {"mode": "plan", "boosting": True, "base": 20.0, "written": 21.5, "hvac": "heat", "blocked_until": None}},
+    }
+    Zephyr(hass, ALL, power_w=1500)
+    airco = Airco(hass, setpoint=21.5)
+    runner = await _setup(hass)
+    assert runner.boosting and runner.base == 20.0 and runner.written == 21.5
+    airco.register()
+    runner.blocks = []
+    await _tick(hass, freezer)
+    assert airco.setpoint == 20.0
