@@ -276,7 +276,8 @@
       "window": "mag draaien",
       "solar": "laden op zon",
       "ready_by": "klaar om",
-      "normal": "normaal"
+      "normal": "normaal",
+      "avoid": "uit: stroom duur"
     },
     "appliances": "Apparaten",
     "plan_tonight": "Alles voor vannacht plannen",
@@ -357,7 +358,9 @@
       "shadow": "Schaduw",
       "planned": "Gepland",
       "wait_sun": "Wacht op zon",
-      "idle": "Niets gepland"
+      "idle": "Niets gepland",
+      "avoiding": "Uit: stroom duur",
+      "left_off": "Staat nog uit"
     },
     "note": {
       "blocked": "Door jou aangepast. Control wacht tot morgen en zet niets terug.",
@@ -369,7 +372,11 @@
       "at_limit": "Al op de grens ({limit}): Control boost nu niet verder.",
       "grid_limit": "Even niet: het net zit vol.",
       "no_zephyr": "Geen verbinding met ZEPHYR: geen boost.",
-      "solar": "Alleen zon: Control boost zodra er zon over is."
+      "solar": "Alleen zon: Control boost zodra er zon over is.",
+      "avoiding": "Control heeft de airco uitgezet: de stroom is nu duur. Het dure moment duurt tot {until}. Control zet hem daarna niet zelf weer aan.",
+      "left_off": "De airco staat sinds {since} uit. Het dure moment is voorbij: zet hem weer aan als je het warm wilt.",
+      "no_zephyr_avoid": "Op dure momenten uit werkt pas als ZEPHYR de dure momenten kan kiezen (nieuwere versie).",
+      "too_cold": "Niet uit vandaag: de kamer is onder {min}."
     },
     "sg": {
       "1": "Geblokkeerd door de netbeheerder",
@@ -387,6 +394,18 @@
     "target": "Doel",
     "boost": "boost",
     "boost_today": "Boost vandaag",
-    "next": "Volgende"
+    "next": "Volgende",
+    "room_now": "Kamer nu",
+    "was": "was {before}",
+    "turn_on": "Weer aanzetten",
+    "turn_on_as": "Weer aanzetten · {before}",
+    "turn_on_you": "Dit doe jij, niet Control: zoals in de app van de airco.",
+    "avoid": "Op dure momenten uit",
+    "avoid_block": "hooguit {min} min aaneen",
+    "avoid_day": "{hours} uur per dag",
+    "avoid_min": "niet onder {temp}",
+    "avoid_max": "niet boven {temp}",
+    "off_blocks": "Uit-blokken",
+    "saves": "Scheelt"
   }
 }

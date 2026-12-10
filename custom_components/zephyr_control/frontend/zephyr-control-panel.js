@@ -1045,7 +1045,8 @@ var ct = {
 				window: "mag draaien",
 				solar: "laden op zon",
 				ready_by: "klaar om",
-				normal: "normaal"
+				normal: "normaal",
+				avoid: "uit: stroom duur"
 			},
 			appliances: "Apparaten",
 			plan_tonight: "Alles voor vannacht plannen",
@@ -1126,7 +1127,9 @@ var ct = {
 				shadow: "Schaduw",
 				planned: "Gepland",
 				wait_sun: "Wacht op zon",
-				idle: "Niets gepland"
+				idle: "Niets gepland",
+				avoiding: "Uit: stroom duur",
+				left_off: "Staat nog uit"
 			},
 			note: {
 				blocked: "Door jou aangepast. Control wacht tot morgen en zet niets terug.",
@@ -1138,7 +1141,11 @@ var ct = {
 				at_limit: "Al op de grens ({limit}): Control boost nu niet verder.",
 				grid_limit: "Even niet: het net zit vol.",
 				no_zephyr: "Geen verbinding met ZEPHYR: geen boost.",
-				solar: "Alleen zon: Control boost zodra er zon over is."
+				solar: "Alleen zon: Control boost zodra er zon over is.",
+				avoiding: "Control heeft de airco uitgezet: de stroom is nu duur. Het dure moment duurt tot {until}. Control zet hem daarna niet zelf weer aan.",
+				left_off: "De airco staat sinds {since} uit. Het dure moment is voorbij: zet hem weer aan als je het warm wilt.",
+				no_zephyr_avoid: "Op dure momenten uit werkt pas als ZEPHYR de dure momenten kan kiezen (nieuwere versie).",
+				too_cold: "Niet uit vandaag: de kamer is onder {min}."
 			},
 			sg: {
 				1: "Geblokkeerd door de netbeheerder",
@@ -1156,7 +1163,19 @@ var ct = {
 			target: "Doel",
 			boost: "boost",
 			boost_today: "Boost vandaag",
-			next: "Volgende"
+			next: "Volgende",
+			room_now: "Kamer nu",
+			was: "was {before}",
+			turn_on: "Weer aanzetten",
+			turn_on_as: "Weer aanzetten · {before}",
+			turn_on_you: "Dit doe jij, niet Control: zoals in de app van de airco.",
+			avoid: "Op dure momenten uit",
+			avoid_block: "hooguit {min} min aaneen",
+			avoid_day: "{hours} uur per dag",
+			avoid_min: "niet onder {temp}",
+			avoid_max: "niet boven {temp}",
+			off_blocks: "Uit-blokken",
+			saves: "Scheelt"
 		}
 	},
 	en: {
@@ -1437,7 +1456,8 @@ var ct = {
 				window: "may run",
 				solar: "charging on solar",
 				ready_by: "ready by",
-				normal: "normal"
+				normal: "normal",
+				avoid: "off: power expensive"
 			},
 			appliances: "Appliances",
 			plan_tonight: "Plan everything for tonight",
@@ -1518,7 +1538,9 @@ var ct = {
 				shadow: "Shadow",
 				planned: "Planned",
 				wait_sun: "Waiting for sun",
-				idle: "Nothing planned"
+				idle: "Nothing planned",
+				avoiding: "Off: power expensive",
+				left_off: "Still off"
 			},
 			note: {
 				blocked: "Changed by you. Control waits until tomorrow and sets nothing back.",
@@ -1530,7 +1552,11 @@ var ct = {
 				at_limit: "Already at the limit ({limit}): Control does not boost further now.",
 				grid_limit: "Not now: the grid is full.",
 				no_zephyr: "No connection with ZEPHYR: no boost.",
-				solar: "Solar only: Control boosts as soon as there is solar to spare."
+				solar: "Solar only: Control boosts as soon as there is solar to spare.",
+				avoiding: "Control switched the air conditioner off: power is expensive now. The expensive moment lasts until {until}. Control does not switch it back on itself.",
+				left_off: "The air conditioner has been off since {since}. The expensive moment is over: switch it back on when you want it warm.",
+				no_zephyr_avoid: "Off at expensive moments works once ZEPHYR can choose the expensive moments (newer version).",
+				too_cold: "Not off today: the room is below {min}."
 			},
 			sg: {
 				1: "Blocked by the grid operator",
@@ -1548,7 +1574,19 @@ var ct = {
 			target: "Target",
 			boost: "boost",
 			boost_today: "Boost today",
-			next: "Next"
+			next: "Next",
+			room_now: "Room now",
+			was: "was {before}",
+			turn_on: "Switch back on",
+			turn_on_as: "Switch back on · {before}",
+			turn_on_you: "You do this, not Control: as in the air conditioner's app.",
+			avoid: "Off at expensive moments",
+			avoid_block: "at most {min} min in a row",
+			avoid_day: "{hours} hours a day",
+			avoid_min: "not below {temp}",
+			avoid_max: "not above {temp}",
+			off_blocks: "Off blocks",
+			saves: "Saves"
 		}
 	}
 };
@@ -1783,7 +1821,7 @@ function dt(e, t) {
 		return Number.isNaN(t) ? null : Math.min(1, Math.max(0, (t - n) / (r - n)));
 	};
 }
-function ft(e, t, n, r) {
+function B(e, t, n, r) {
 	let i = e(t), a = e(n);
 	return i === null || a === null || a <= i ? null : {
 		from: i,
@@ -1791,11 +1829,11 @@ function ft(e, t, n, r) {
 		kind: r
 	};
 }
-function pt(e, t) {
+function ft(e, t) {
 	let n = dt(e.now, e.horizon_end);
 	if (!n) return [];
 	if (t.state === "running" || t.state === "starting") {
-		let r = ft(n, t.started_at ?? e.now, t.planned_finish, "running");
+		let r = B(n, t.started_at ?? e.now, t.planned_finish, "running");
 		return r ? [r] : [];
 	}
 	if (![
@@ -1803,21 +1841,21 @@ function pt(e, t) {
 		"waiting",
 		"shadow"
 	].includes(t.state)) return [];
-	let r = ft(n, t.planned_start, t.planned_finish, "planned");
+	let r = B(n, t.planned_start, t.planned_finish, "planned");
 	if (r) return [r];
-	let i = ft(n, t.window_start, t.window_end, "window");
+	let i = B(n, t.window_start, t.window_end, "window");
 	return i ? [i] : [];
 }
-function mt(e, t) {
+function pt(e, t) {
 	let n = dt(e.now, e.horizon_end);
 	if (!n) return [];
 	let r = [];
 	if (t.control === "external") {
-		let e = t.external_window, r = e ? ft(n, e.start, e.end, "window") : null;
+		let e = t.external_window, r = e ? B(n, e.start, e.end, "window") : null;
 		return r ? [r] : [];
 	}
 	for (let e of t.blocks) {
-		let i = ft(n, e.start, e.end, t.mode === "solar" ? "solar" : "planned");
+		let i = B(n, e.start, e.end, t.mode === "solar" ? "solar" : "planned");
 		i && r.push(i.from === 0 && t.state === "charging" ? {
 			...i,
 			kind: t.mode === "solar" ? "solar" : "running"
@@ -1825,20 +1863,24 @@ function mt(e, t) {
 	}
 	return r;
 }
-function ht(e, t) {
+function mt(e, t) {
 	let n = dt(e.now, e.horizon_end);
 	if (!n || t.mode === "off") return [];
 	let r = [];
 	for (let e of t.blocks) {
-		let i = ft(n, e.start, e.end, "planned");
+		let i = B(n, e.start, e.end, "planned");
 		i && r.push(i.from === 0 && t.state === "boosting" ? {
 			...i,
 			kind: "running"
 		} : i);
 	}
+	for (let e of t.avoid ? t.avoid_blocks ?? [] : []) {
+		let t = B(n, e.start, e.end, "avoid");
+		t && r.push(t);
+	}
 	return r.sort((e, t) => e.from - t.from);
 }
-function gt(e, t) {
+function ht(e, t) {
 	if (!t) return null;
 	let n = dt(e.now, e.horizon_end);
 	if (!n) return null;
@@ -1850,39 +1892,39 @@ function gt(e, t) {
 	let a = n(r);
 	return a === null || a <= 0 || a >= 1 ? null : a;
 }
-function _t(e, t) {
+function gt(e, t) {
 	if (e.state !== "running") return null;
 	let n = e.started_at ? Date.parse(e.started_at) : NaN, r = e.planned_finish ? Date.parse(e.planned_finish) : NaN;
 	return Number.isNaN(n) || Number.isNaN(r) || r <= n ? null : Math.round(Math.min(100, Math.max(0, 100 * (t - n) / (r - n))));
 }
-function vt(e, t) {
+function _t(e, t) {
 	if (!e) return null;
 	let n = Date.parse(e);
 	return Number.isNaN(n) || n <= t ? null : Math.ceil((n - t) / 6e4);
 }
-function yt(e) {
+function vt(e) {
 	if (e.cost_eur === null || e.cost_now_eur === null) return null;
 	let t = e.cost_now_eur - e.cost_eur;
 	return t > .005 ? t : null;
 }
-function bt(e) {
+function yt(e) {
 	return (e.state === "idle" || e.state === "done") && !e.reason;
 }
-function xt(e) {
+function bt(e) {
 	return e.appliances.filter((e) => e.mode === "control" && [
 		"idle",
 		"done",
 		"failed"
 	].includes(e.state));
 }
-function St(e) {
+function xt(e) {
 	return {
 		now: e.appliances.find((e) => e.state === "running" || e.state === "starting") ?? null,
 		next: e.appliances.filter((e) => ["planned", "waiting"].includes(e.state) && (e.planned_start || e.window_start)).sort((e, t) => Date.parse(e.planned_start ?? e.window_start) - Date.parse(t.planned_start ?? t.window_start))[0] ?? null
 	};
 }
-var Ct = ["#65A982", "#238B57"], wt = ["#D77979", "#C74747"], Tt = "#858B89", Et = .1;
-function Dt(e, t) {
+var St = ["#65A982", "#238B57"], Ct = ["#D77979", "#C74747"], wt = "#858B89", Tt = .1;
+function Et(e, t) {
 	try {
 		return new Intl.DateTimeFormat("en-CA", {
 			timeZone: t,
@@ -1894,11 +1936,11 @@ function Dt(e, t) {
 		return e.slice(0, 10);
 	}
 }
-function Ot(e, t) {
+function Dt(e, t) {
 	let n = /* @__PURE__ */ new Map();
 	for (let r of e) {
 		if (r.price === null || r.price === void 0) continue;
-		let e = Dt(r.start, t), i = n.get(e);
+		let e = Et(r.start, t), i = n.get(e);
 		i ? i.push(r.price) : n.set(e, [r.price]);
 	}
 	let r = new Map([...n].map(([e, t]) => [e, {
@@ -1908,16 +1950,16 @@ function Ot(e, t) {
 	}]));
 	return e.map((e) => {
 		if (e.price === null || e.price === void 0) return null;
-		let n = r.get(Dt(e.start, t));
-		if (!n || n.mean <= 0) return Tt;
-		let i = Math.abs(n.mean) * Et, a = n.mean - i, o = n.mean + i;
-		return e.price <= a ? Ct[(n.lo < a ? (a - e.price) / (a - n.lo) : 1) < .5 ? 0 : 1] : e.price >= o ? wt[(n.hi > o ? (e.price - o) / (n.hi - o) : 1) < .5 ? 0 : 1] : Tt;
+		let n = r.get(Et(e.start, t));
+		if (!n || n.mean <= 0) return wt;
+		let i = Math.abs(n.mean) * Tt, a = n.mean - i, o = n.mean + i;
+		return e.price <= a ? St[(n.lo < a ? (a - e.price) / (a - n.lo) : 1) < .5 ? 0 : 1] : e.price >= o ? Ct[(n.hi > o ? (e.price - o) / (n.hi - o) : 1) < .5 ? 0 : 1] : wt;
 	});
 }
-function kt(e, t) {
+function Ot(e, t) {
 	let n = (e.timeline ?? []).filter((e) => !Number.isNaN(Date.parse(e.start))), r = dt(e.now, e.horizon_end);
 	if (!r || !n.some((e) => e.price !== null && e.price !== void 0)) return null;
-	let i = n.map((e) => e.price).filter((e) => e != null), a = Math.min(0, ...i), o = Math.max(.01, ...i) - a, s = Ot(n, t), c = [];
+	let i = n.map((e) => e.price).filter((e) => e != null), a = Math.min(0, ...i), o = Math.max(.01, ...i) - a, s = Dt(n, t), c = [];
 	return n.forEach((e, t) => {
 		let n = Date.parse(e.start), i = r(e.start), a = r(new Date(n + ut).toISOString());
 		i === null || a === null || a <= i || c.push({
@@ -1933,7 +1975,7 @@ function kt(e, t) {
 		zero: -a / o
 	} : null;
 }
-function At(e) {
+function kt(e) {
 	if (!dt(e.now, e.horizon_end)) return [];
 	let t = Date.parse(e.now), n = Date.parse(e.horizon_end), r = (e) => (/* @__PURE__ */ new Date(Math.round((t + e * (n - t)) / 6e4) * 6e4)).toISOString(), i = (e, t, n, i) => {
 		if (!i.length) return null;
@@ -1955,21 +1997,21 @@ function At(e) {
 		};
 	}, a = [];
 	for (let t of e.appliances) {
-		let n = i(t.id, t.name, t.kind ?? "washer", pt(e, t));
+		let n = i(t.id, t.name, t.kind ?? "washer", ft(e, t));
 		n && a.push(n);
 	}
 	for (let t of e.chargers ?? []) {
-		let n = i(t.id, t.car?.name ?? t.name, "charger", mt(e, t));
+		let n = i(t.id, t.car?.name ?? t.name, "charger", pt(e, t));
 		n && a.push(n);
 	}
 	for (let t of e.climates ?? []) {
-		let n = i(t.id, t.name, t.kind, ht(e, t));
+		let n = i(t.id, t.name, t.kind, mt(e, t));
 		n && a.push(n);
 	}
 	return a.sort((e, t) => e.spans[0].from - t.spans[0].from);
 }
 // src/timeline.ts
-var jt = "plan-appliance", B = class extends w {
+var At = "plan-appliance", jt = class extends w {
 	constructor(...e) {
 		super(...e), this.language = "en", this.data = null, this.dark = !1;
 	}
@@ -1981,16 +2023,16 @@ var jt = "plan-appliance", B = class extends w {
 			id: t.id,
 			name: t.name,
 			kind: t.kind ?? "washer",
-			spans: pt(e, t),
-			goal: ["planned", "waiting"].includes(t.state) ? gt(e, t.done_by) : null,
+			spans: ft(e, t),
+			goal: ["planned", "waiting"].includes(t.state) ? ht(e, t.done_by) : null,
 			charger: !1
 		}));
 		for (let n of e.chargers ?? []) t.push({
 			id: n.id,
 			name: n.name,
 			kind: "charger",
-			spans: mt(e, n),
-			goal: n.state === "idle" ? null : gt(e, n.ready_by),
+			spans: pt(e, n),
+			goal: n.state === "idle" ? null : ht(e, n.ready_by),
 			charger: !0
 		});
 		return t;
@@ -2000,11 +2042,11 @@ var jt = "plan-appliance", B = class extends w {
 		if (!e) return b``;
 		let t = this.rows(e);
 		if (!t.length) return b``;
-		let n = kt(e, this.hass?.config?.time_zone);
+		let n = Ot(e, this.hass?.config?.time_zone);
 		return n ? this.chart(e, n, t) : this.plain(e, t);
 	}
 	chart(e, t, n) {
-		let r = this.language, i = this.locale, a = At(e), o = t.bars.filter((e) => e.price !== null), s = o[0]?.price ?? null, c = Math.min(...o.map((e) => e.price)), l = Math.max(...o.map((e) => e.price)), u = [...new Set(n.map((e) => e.goal).filter((e) => e !== null).map((e) => e.toFixed(4)))].map(Number), d = 1e3, f = 100 * (1 - t.zero);
+		let r = this.language, i = this.locale, a = kt(e), o = t.bars.filter((e) => e.price !== null), s = o[0]?.price ?? null, c = Math.min(...o.map((e) => e.price)), l = Math.max(...o.map((e) => e.price)), u = [...new Set(n.map((e) => e.goal).filter((e) => e !== null).map((e) => e.toFixed(4)))].map(Number), d = 1e3, f = 100 * (1 - t.zero);
 		return b`<section class="card">
       <div class="title">
         <h2>${I(r, "overview.next24")}</h2>
@@ -2028,7 +2070,7 @@ var jt = "plan-appliance", B = class extends w {
               </div>`)}
           </div>` : S}
       <svg class="chart" viewBox="0 0 ${d} ${100}" preserveAspectRatio="none" role="img" aria-label=${I(r, "overview.chart_label")}>
-        ${a.flatMap((e) => e.spans.map((t) => x`<rect class="col" x=${t.from * d} y="0" width=${(t.to - t.from) * d} height=${100} style="fill:var(--z-k-${e.kind}-fg)" />`))}
+        ${a.flatMap((e) => e.spans.filter((e) => e.kind !== "avoid").map((t) => x`<rect class="col" x=${t.from * d} y="0" width=${(t.to - t.from) * d} height=${100} style="fill:var(--z-k-${e.kind}-fg)" />`))}
         ${t.bars.map((e) => {
 			let t = Math.abs(e.value) * 100, n = e.value >= 0 ? f - t : f;
 			return x`<rect x=${e.from * d + .6} y=${n} width=${Math.max(.8, e.width * d - 1.2)} height=${t} style="fill:${e.colour ?? "transparent"}"><title>${P(Date.parse(e.start), i)} · ${e.price === null ? "—" : F(e.price, i)}</title></rect>`;
@@ -2041,10 +2083,11 @@ var jt = "plan-appliance", B = class extends w {
         <div class="ticks">${this.ticks(e)}</div>
       </div>
       <div class="legend muted">
-        <span><i class="sw" style="background:${Ct[1]}"></i>${I(r, "overview.legend.cheap")}</span>
-        <span><i class="sw" style="background:${Tt}"></i>${I(r, "overview.legend.normal")}</span>
-        <span><i class="sw" style="background:${wt[1]}"></i>${I(r, "overview.legend.dear")}</span>
+        <span><i class="sw" style="background:${St[1]}"></i>${I(r, "overview.legend.cheap")}</span>
+        <span><i class="sw" style="background:${wt}"></i>${I(r, "overview.legend.normal")}</span>
+        <span><i class="sw" style="background:${Ct[1]}"></i>${I(r, "overview.legend.dear")}</span>
         ${u.length ? b`<span><i class="goal-sw"></i>${I(r, "overview.legend.ready_by")}</span>` : S}
+        ${a.some((e) => e.spans.some((e) => e.kind === "avoid")) ? b`<span><i class="sw avoid"></i>${I(r, "overview.legend.avoid")}</span>` : S}
       </div>
     </section>`;
 	}
@@ -2061,6 +2104,7 @@ var jt = "plan-appliance", B = class extends w {
         ${i.has("running") ? b`<span><i class="sw running"></i>${I(n, "overview.legend.running")}</span>` : S}
         ${i.has("planned") ? b`<span><i class="sw planned"></i>${I(n, "overview.legend.planned")}</span>` : S}
         ${i.has("window") ? b`<span><i class="sw window"></i>${I(n, "overview.legend.window")}</span>` : S}
+        ${i.has("avoid") ? b`<span><i class="sw avoid"></i>${I(n, "overview.legend.avoid")}</span>` : S}
         ${i.has("solar") ? b`<span><i class="sw solar"></i>${I(n, "overview.legend.solar")}</span>` : S}
         ${a ? b`<span><i class="goal-sw"></i>${I(n, "overview.legend.ready_by")}</span>` : S}
       </div>
@@ -2076,7 +2120,7 @@ var jt = "plan-appliance", B = class extends w {
         ${t && !e.charger ? b`<span class="none muted">${I(n, "overview.nothing_planned")}</span>
               ${b`<button
                     class="plan"
-                    @click=${() => this.dispatchEvent(new CustomEvent(jt, {
+                    @click=${() => this.dispatchEvent(new CustomEvent(At, {
 			detail: { id: e.id },
 			bubbles: !0,
 			composed: !0
@@ -2168,6 +2212,12 @@ var jt = "plan-appliance", B = class extends w {
       }
       .span.running {
         background: var(--z-ok);
+      }
+      .span.avoid,
+      .sw.avoid {
+        background: repeating-linear-gradient(135deg, var(--z-warn-text) 0 3px, transparent 3px 6px);
+        border: 1px solid var(--z-warn-text);
+        box-sizing: border-box;
       }
       .span.window {
         background: color-mix(in srgb, var(--z-accent) 35%, transparent);
@@ -2262,6 +2312,11 @@ var jt = "plan-appliance", B = class extends w {
         border-radius: 2px;
         background: var(--c);
       }
+      /* Off at an expensive moment (C6d): striped. */
+      .lane-line.avoid {
+        height: 4px;
+        background: repeating-linear-gradient(135deg, var(--z-warn-text) 0 3px, transparent 3px 6px);
+      }
       /* The app's window of a charger Control does not steer: dashed (C9). */
       .lane-line.window {
         height: 0;
@@ -2330,10 +2385,10 @@ var jt = "plan-appliance", B = class extends w {
       `];
 	}
 };
-R([T({ attribute: !1 })], B.prototype, "hass", void 0), R([T({ attribute: !1 })], B.prototype, "language", void 0), R([T({ attribute: !1 })], B.prototype, "data", void 0), R([T({
+R([T({ attribute: !1 })], jt.prototype, "hass", void 0), R([T({ attribute: !1 })], jt.prototype, "language", void 0), R([T({ attribute: !1 })], jt.prototype, "data", void 0), R([T({
 	type: Boolean,
 	reflect: !0
-})], B.prototype, "dark", void 0), B = R([M("zephyr-control-timeline")], B);
+})], jt.prototype, "dark", void 0), jt = R([M("zephyr-control-timeline")], jt);
 // src/zephyr/format.ts
 var Mt = "−", Nt = /* @__PURE__ */ new Map(), Pt = /* @__PURE__ */ new Map();
 function Ft(e, t) {
@@ -4125,12 +4180,12 @@ function wn(e) {
 	return t && Array.isArray(t.quarters) ? t : null;
 }
 function Tn(e) {
-	return At(e).map((e) => ({
+	return kt(e).map((e) => ({
 		id: e.id,
 		name: e.name,
 		kind: e.kind,
-		blocks: e.times
-	}));
+		blocks: e.times.filter((t, n) => e.spans[n]?.kind !== "avoid")
+	})).filter((e) => e.blocks.length);
 }
 // src/dialog.ts
 var q = class extends w {
@@ -6020,7 +6075,13 @@ var ir = [
 	"off"
 ];
 function ar(e) {
-	return e.state === "boosting" ? e.control === "sg_ready" ? {
+	return e.state === "avoiding" ? {
+		key: "climate.chip.avoiding",
+		tone: "warn"
+	} : e.reason === "left_off" ? {
+		key: "climate.chip.left_off",
+		tone: "warn"
+	} : e.state === "boosting" ? e.control === "sg_ready" ? {
 		key: "climate.chip.sg_3",
 		tone: "good"
 	} : e.control === "switch" ? {
@@ -6059,6 +6120,14 @@ function ar(e) {
 	};
 }
 function or(e) {
+	if (e.state === "avoiding") return {
+		key: "climate.note.avoiding",
+		tone: "info"
+	};
+	if (e.reason === "left_off") return {
+		key: "climate.note.left_off",
+		tone: "warn"
+	};
 	if (e.state === "blocked") return {
 		key: "climate.note.blocked",
 		tone: "warn"
@@ -6088,6 +6157,14 @@ function or(e) {
 			key: "climate.note.no_zephyr",
 			tone: "bad"
 		};
+		case "no_zephyr_avoid": return {
+			key: "climate.note.no_zephyr_avoid",
+			tone: "info"
+		};
+		case "too_cold": return {
+			key: "climate.note.too_cold",
+			tone: "info"
+		};
 	}
 	return e.mode === "solar" && e.state !== "boosting" ? {
 		key: "climate.note.solar",
@@ -6109,30 +6186,49 @@ function sr(e, t) {
 function cr(e) {
 	return `climate.sg.${e}`;
 }
+function lr(e) {
+	return typeof e.avoid == "boolean";
+}
+function ur(e) {
+	return e.state === "avoiding" || e.reason === "left_off";
+}
 // src/climate.ts
-var lr = "zephyr_control";
-function ur(e, t, n) {
-	let r = Object.values(e.devices ?? {}).find((e) => (e.identifiers ?? []).some(([e, n]) => e === lr && n === t));
+var dr = "zephyr_control", fr = (e) => e.charAt(0).toUpperCase() + e.slice(1);
+function pr(e, t, n) {
+	let r = Object.values(e.devices ?? {}).find((e) => (e.identifiers ?? []).some(([e, n]) => e === dr && n === t));
 	if (!r) return null;
-	for (let t of Object.values(e.entities ?? {})) if (t.platform === lr && t.device_id === r.id && t.translation_key === n) return t.entity_id;
+	for (let t of Object.values(e.entities ?? {})) if (t.platform === dr && t.device_id === r.id && t.translation_key === n) return t.entity_id;
 	return null;
 }
-async function dr(e, t, n) {
+async function mr(e, t, n) {
 	try {
 		await e.callWS({
-			type: `${lr}/climate_mode`,
+			type: `${dr}/climate_mode`,
 			climate_id: t,
 			mode: n
 		});
 	} catch (r) {
 		if (Je(r) !== "unknown_command") throw r;
-		let i = ur(e, t, "boost_mode");
+		let i = pr(e, t, "boost_mode");
 		if (!i) throw Error("boost_mode");
 		await e.callService("select", "select_option", {
 			entity_id: i,
 			option: n
 		});
 	}
+}
+async function hr(e, t, n) {
+	await e.callWS({
+		type: `${dr}/climate_avoid`,
+		climate_id: t,
+		avoid: n
+	});
+}
+async function gr(e, t) {
+	await e.callWS({
+		type: `${dr}/climate_turn_on`,
+		climate_id: t
+	});
 }
 var Q = class extends w {
 	constructor(...e) {
@@ -6144,17 +6240,26 @@ var Q = class extends w {
 	deg(e) {
 		return e == null ? null : `${st(e, this.locale, e % 1 ? 1 : 0)} °C`;
 	}
-	async mode(e) {
-		if (this.hass && this.climate && e !== this.climate.mode) {
-			this.busy = !0, this.error = "";
-			try {
-				await dr(this.hass, this.climate.id, e);
-			} catch (e) {
-				this.error = D(e);
-			} finally {
-				this.busy = !1;
-			}
+	async act(e) {
+		this.busy = !0, this.error = "";
+		try {
+			await e();
+		} catch (e) {
+			this.error = D(e);
+		} finally {
+			this.busy = !1;
 		}
+	}
+	async mode(e) {
+		if (!this.hass || !this.climate || e === this.climate.mode) return;
+		let t = this.climate.id;
+		await this.act(() => mr(this.hass, t, e));
+	}
+	wasText(e) {
+		let t = e.before_off;
+		if (!t) return "";
+		let n = `climate.hvac.${t.hvac}`, r = I(this.language, n), i = r === n ? t.hvac : r, a = this.deg(t.setpoint);
+		return a ? `${i}, ${a}` : i;
 	}
 	render() {
 		let e = this.climate;
@@ -6180,10 +6285,13 @@ var Q = class extends w {
 			limit: this.deg(e.setpoint) ?? "",
 			n: e.sg_state ?? "",
 			state: e.sg_state ? I(t, cr(e.sg_state)).toLowerCase() : "",
-			until: N(e.blocked_until, this.locale) ?? ""
+			until: N(e.blocked_until ?? e.avoid_until ?? null, this.locale) ?? "",
+			since: N(e.left_off_since ?? null, this.locale) ?? "",
+			min: e.avoid_limits?.min_temp == null ? "" : this.deg(e.avoid_limits.min_temp) ?? ""
 		})}
           </div>` : S}
-      ${this.body(e, i)}
+      ${ur(e) ? this.offBody(e) : this.body(e, i)}
+      ${lr(e) ? this.avoidRow(e) : S}
       <div class="modes" role="group" aria-label=${I(t, "climate.modes")}>
         ${ir.map((n) => b`<button
             class="mode ${n === e.mode ? "on" : ""}"
@@ -6197,6 +6305,46 @@ var Q = class extends w {
       ${this.error ? b`<div class="note bad">${I(t, "failed", { error: this.error })}</div>` : S}
       ${this.stats(e, i)}
     </section>`;
+	}
+	offBody(e) {
+		let t = this.language, n = this.wasText(e), r = this.deg(e.current_temperature);
+		return b`<div class="temps">
+        ${r ? b`<div class="temp">
+              <span class="muted small">${I(t, "climate.room_now")}</span>
+              <span class="big">${r}</span>
+            </div>` : S}
+        <div class="temp">
+          <span class="muted small">${fr(I(t, `climate.kind.${e.kind}`))}</span>
+          <span class="big"
+            >${I(t, "climate.off")}${n ? b` <span class="muted small plain">${I(t, "climate.was", { before: n })}</span>` : S}</span
+          >
+        </div>
+      </div>
+      ${e.reason === "left_off" ? b`<div class="again">
+            <button class="main" ?disabled=${this.busy} @click=${() => this.act(() => gr(this.hass, e.id))}>
+              ${n ? I(t, "climate.turn_on_as", { before: n }) : I(t, "climate.turn_on")}
+            </button>
+            <span class="muted small">${I(t, "climate.turn_on_you")}</span>
+          </div>` : S}`;
+	}
+	avoidRow(e) {
+		let t = this.language, n = e.avoid_limits, r = [];
+		return n && (r.push(I(t, "climate.avoid_block", { min: n.block_min })), r.push(I(t, "climate.avoid_day", { hours: st(n.day_min / 60, this.locale, n.day_min % 60 ? 1 : 0) })), e.hvac === "cool" && n.max_temp != null ? r.push(I(t, "climate.avoid_max", { temp: this.deg(n.max_temp) ?? "" })) : n.min_temp != null && r.push(I(t, "climate.avoid_min", { temp: this.deg(n.min_temp) ?? "" }))), b`<label class="avoid">
+      <input
+        type="checkbox"
+        role="switch"
+        .checked=${!!e.avoid}
+        ?disabled=${this.busy}
+        @change=${(t) => {
+			let n = t.target.checked;
+			this.act(() => hr(this.hass, e.id, n));
+		}}
+      />
+      <span class="avoid-text">
+        <b>${I(t, "climate.avoid")}</b>
+        ${r.length ? b`<span class="muted small">${r.join(" · ")}</span>` : S}
+      </span>
+    </label>`;
 	}
 	body(e, t) {
 		let n = this.language;
@@ -6237,7 +6385,9 @@ var Q = class extends w {
 	}
 	stats(e, t) {
 		let n = this.language, r = this.locale, i = [], a = k(e.planned_kwh ?? e.boost_kwh, r);
-		return a && e.mode !== "off" && i.push([I(n, "climate.boost_today"), a]), t && !t.now && i.push([I(n, "climate.next"), `${N(t.start, r)} – ${N(t.end, r)}`]), e.cost_eur !== null && e.cost_eur !== void 0 && i.push([I(n, "label.cost"), F(e.cost_eur, r)]), i.length ? b`<div class="stats">
+		a && e.mode !== "off" && i.push([I(n, "climate.boost_today"), a]), t && !t.now && i.push([I(n, "climate.next"), `${N(t.start, r)} – ${N(t.end, r)}`]), e.cost_eur !== null && e.cost_eur !== void 0 && i.push([I(n, "label.cost"), F(e.cost_eur, r)]);
+		let o = e.avoid ? e.avoid_blocks ?? [] : [];
+		return o.length && i.push([I(n, "climate.off_blocks"), o.map((e) => `${N(e.start, r)} – ${N(e.end, r)}`).join(", ")]), e.avoid && e.avoid_saving_eur != null && e.avoid_saving_eur > 0 && i.push([I(n, "climate.saves"), F(e.avoid_saving_eur, r)]), i.length ? b`<div class="stats">
       ${i.map(([e, t]) => b`<div class="stat"><span class="muted small">${e}</span><span class="value">${t}</span></div>`)}
     </div>` : S;
 	}
@@ -6338,6 +6488,68 @@ var Q = class extends w {
       .good {
         color: var(--z-good-text);
       }
+      .again {
+        display: grid;
+        gap: 6px;
+        justify-items: start;
+      }
+      button.main {
+        min-height: 44px;
+        padding: 0 16px;
+        border-radius: 10px;
+        border: 0;
+        background: var(--z-accent);
+        color: var(--z-on-accent);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .avoid {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: var(--z-bg);
+        cursor: pointer;
+      }
+      .avoid input {
+        appearance: none;
+        flex: none;
+        width: 40px;
+        height: 24px;
+        margin: 0;
+        border-radius: 999px;
+        background: var(--z-track);
+        position: relative;
+        cursor: pointer;
+      }
+      .avoid input::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #fff;
+        transition: left 0.15s;
+      }
+      .avoid input:checked {
+        background: var(--z-accent);
+      }
+      .avoid input:checked::after {
+        left: 19px;
+      }
+      .avoid input:focus-visible {
+        outline: 2px solid var(--z-accent);
+        outline-offset: 2px;
+      }
+      .avoid-text {
+        display: grid;
+        gap: 2px;
+        font-size: 14px;
+      }
       .sg {
         display: grid;
         gap: 6px;
@@ -6414,15 +6626,15 @@ R([T({ attribute: !1 })], Q.prototype, "hass", void 0), R([T({ attribute: !1 })]
 	reflect: !0
 })], Q.prototype, "dark", void 0), R([E()], Q.prototype, "busy", void 0), R([E()], Q.prototype, "error", void 0), Q = R([M("zephyr-control-climate")], Q);
 // src/logo.ts
-var fr = "M7.49 20.82C7.49 20.80 8.19 19.78 8.72 19.03C9.95 17.30 11.04 15.73 11.20 15.46C11.22 15.42 11.16 15.41 10.83 15.43C9.35 15.51 8.52 15.56 8.36 15.56L8.18 15.56L8.30 15.41C8.41 15.27 8.92 14.62 10.90 12.10L11.51 11.31L12.59 10.73C14.08 9.94 15.54 9.18 15.58 9.18C15.62 9.18 14.06 11.25 12.81 12.85L12.24 13.59L13.96 13.60L15.69 13.62L14.68 14.58C11.88 17.25 7.47 21.07 7.49 20.82ZM20.20 20.70C19.98 20.62 19.80 20.48 19.70 20.32L19.61 20.16L17.30 20.16L14.99 20.16L14.90 20.05C14.77 19.91 14.78 19.76 14.91 19.63L15.01 19.53L17.31 19.53L19.62 19.53L19.69 19.40C19.99 18.81 20.88 18.78 21.20 19.35L21.31 19.53L22.09 19.53L22.86 19.53L22.95 19.62C23.07 19.74 23.07 19.94 22.94 20.07L22.85 20.16L22.08 20.16L21.31 20.16L21.24 20.28C21.05 20.64 20.57 20.83 20.20 20.70ZM17.01 18.71C16.81 18.65 16.63 18.51 16.51 18.31L16.40 18.14L15.65 18.14C14.91 18.14 14.91 18.14 14.82 18.05C14.66 17.89 14.67 17.66 14.85 17.53C14.94 17.46 15.01 17.46 15.69 17.45L16.43 17.43L16.52 17.28C16.78 16.88 17.32 16.75 17.76 16.98C17.91 17.06 18.10 17.25 18.14 17.37C18.16 17.44 18.18 17.44 20.51 17.45L22.87 17.46L22.97 17.57C23.11 17.73 23.11 17.90 22.97 18.03L22.87 18.14L20.53 18.14L18.20 18.14L18.15 18.24C18.00 18.61 17.44 18.85 17.01 18.71ZM20.17 16.59C19.90 16.49 19.62 16.23 19.62 16.09C19.62 16.05 19.09 16.04 17.35 16.04C15.86 16.04 15.06 16.03 15.01 16.01C14.79 15.89 14.80 15.49 15.03 15.39C15.10 15.36 15.70 15.35 17.35 15.35L19.57 15.35L19.69 15.16C19.88 14.87 20.08 14.77 20.45 14.77C20.82 14.77 21.03 14.87 21.22 15.16L21.33 15.33L22.10 15.35L22.87 15.36L22.95 15.46C23.07 15.61 23.07 15.81 22.93 15.94L22.83 16.04L22.08 16.04L21.34 16.04L21.24 16.20C21.02 16.55 20.55 16.72 20.17 16.59ZM5.90 13.92C5.38 13.87 4.80 13.71 4.34 13.48C4.07 13.34 3.72 13.14 3.72 13.11C3.72 13.10 3.87 13.12 4.06 13.14C4.60 13.22 5.80 13.18 6.44 13.07C7.36 12.91 8.45 12.58 9.32 12.21C9.54 12.11 9.74 12.04 9.75 12.05C9.79 12.10 8.86 12.96 8.55 13.17C7.69 13.76 6.84 14.00 5.90 13.92ZM18.42 13.02C17.04 12.82 16.00 11.89 15.90 10.77C15.80 9.59 16.92 8.55 18.05 8.78L18.16 8.80L17.93 9.04C17.54 9.44 17.39 9.91 17.50 10.33C17.82 11.48 19.41 11.67 20.46 10.68C21.05 10.12 21.34 9.44 21.34 8.57C21.34 6.10 18.67 4.51 15.79 5.26C14.97 5.47 14.36 5.78 11.91 7.23C10.57 8.02 9.70 8.47 8.79 8.84C6.40 9.82 4.06 9.89 2.43 9.05C2.08 8.87 1.66 8.59 1.63 8.52C1.62 8.49 1.63 8.48 1.66 8.49C1.76 8.56 2.53 8.76 2.99 8.84C5.22 9.24 7.42 8.83 9.49 7.64C10.26 7.20 10.97 6.70 12.05 5.83C14.38 3.96 15.79 3.34 17.68 3.34C20.68 3.35 22.82 5.41 22.92 8.39C23.00 10.89 21.23 12.97 18.97 13.03C18.72 13.03 18.47 13.03 18.42 13.02ZM4.64 12.24C3.78 12.15 2.85 11.89 2.10 11.51C1.65 11.29 1.04 10.90 1.08 10.86C1.09 10.85 1.22 10.88 1.38 10.92C3.11 11.36 5.30 11.19 7.55 10.44C8.91 9.99 9.99 9.49 12.63 8.11C15.63 6.53 17.13 6.13 18.56 6.55C19.86 6.92 20.62 8.03 20.33 9.12C20.22 9.57 19.80 10.06 19.46 10.17C19.39 10.19 19.39 10.18 19.48 9.99C19.92 9.11 19.36 8.17 18.22 7.86C17.90 7.78 17.03 7.78 16.62 7.86C15.57 8.09 14.35 8.64 11.81 10.03C8.25 11.98 6.71 12.45 4.64 12.24Z", pr = 6e4, mr = 2e3, hr = 1e4, gr = [1e3, 4e3], _r = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></svg>`, vr = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>`;
-function yr(e, t) {
+var _r = "M7.49 20.82C7.49 20.80 8.19 19.78 8.72 19.03C9.95 17.30 11.04 15.73 11.20 15.46C11.22 15.42 11.16 15.41 10.83 15.43C9.35 15.51 8.52 15.56 8.36 15.56L8.18 15.56L8.30 15.41C8.41 15.27 8.92 14.62 10.90 12.10L11.51 11.31L12.59 10.73C14.08 9.94 15.54 9.18 15.58 9.18C15.62 9.18 14.06 11.25 12.81 12.85L12.24 13.59L13.96 13.60L15.69 13.62L14.68 14.58C11.88 17.25 7.47 21.07 7.49 20.82ZM20.20 20.70C19.98 20.62 19.80 20.48 19.70 20.32L19.61 20.16L17.30 20.16L14.99 20.16L14.90 20.05C14.77 19.91 14.78 19.76 14.91 19.63L15.01 19.53L17.31 19.53L19.62 19.53L19.69 19.40C19.99 18.81 20.88 18.78 21.20 19.35L21.31 19.53L22.09 19.53L22.86 19.53L22.95 19.62C23.07 19.74 23.07 19.94 22.94 20.07L22.85 20.16L22.08 20.16L21.31 20.16L21.24 20.28C21.05 20.64 20.57 20.83 20.20 20.70ZM17.01 18.71C16.81 18.65 16.63 18.51 16.51 18.31L16.40 18.14L15.65 18.14C14.91 18.14 14.91 18.14 14.82 18.05C14.66 17.89 14.67 17.66 14.85 17.53C14.94 17.46 15.01 17.46 15.69 17.45L16.43 17.43L16.52 17.28C16.78 16.88 17.32 16.75 17.76 16.98C17.91 17.06 18.10 17.25 18.14 17.37C18.16 17.44 18.18 17.44 20.51 17.45L22.87 17.46L22.97 17.57C23.11 17.73 23.11 17.90 22.97 18.03L22.87 18.14L20.53 18.14L18.20 18.14L18.15 18.24C18.00 18.61 17.44 18.85 17.01 18.71ZM20.17 16.59C19.90 16.49 19.62 16.23 19.62 16.09C19.62 16.05 19.09 16.04 17.35 16.04C15.86 16.04 15.06 16.03 15.01 16.01C14.79 15.89 14.80 15.49 15.03 15.39C15.10 15.36 15.70 15.35 17.35 15.35L19.57 15.35L19.69 15.16C19.88 14.87 20.08 14.77 20.45 14.77C20.82 14.77 21.03 14.87 21.22 15.16L21.33 15.33L22.10 15.35L22.87 15.36L22.95 15.46C23.07 15.61 23.07 15.81 22.93 15.94L22.83 16.04L22.08 16.04L21.34 16.04L21.24 16.20C21.02 16.55 20.55 16.72 20.17 16.59ZM5.90 13.92C5.38 13.87 4.80 13.71 4.34 13.48C4.07 13.34 3.72 13.14 3.72 13.11C3.72 13.10 3.87 13.12 4.06 13.14C4.60 13.22 5.80 13.18 6.44 13.07C7.36 12.91 8.45 12.58 9.32 12.21C9.54 12.11 9.74 12.04 9.75 12.05C9.79 12.10 8.86 12.96 8.55 13.17C7.69 13.76 6.84 14.00 5.90 13.92ZM18.42 13.02C17.04 12.82 16.00 11.89 15.90 10.77C15.80 9.59 16.92 8.55 18.05 8.78L18.16 8.80L17.93 9.04C17.54 9.44 17.39 9.91 17.50 10.33C17.82 11.48 19.41 11.67 20.46 10.68C21.05 10.12 21.34 9.44 21.34 8.57C21.34 6.10 18.67 4.51 15.79 5.26C14.97 5.47 14.36 5.78 11.91 7.23C10.57 8.02 9.70 8.47 8.79 8.84C6.40 9.82 4.06 9.89 2.43 9.05C2.08 8.87 1.66 8.59 1.63 8.52C1.62 8.49 1.63 8.48 1.66 8.49C1.76 8.56 2.53 8.76 2.99 8.84C5.22 9.24 7.42 8.83 9.49 7.64C10.26 7.20 10.97 6.70 12.05 5.83C14.38 3.96 15.79 3.34 17.68 3.34C20.68 3.35 22.82 5.41 22.92 8.39C23.00 10.89 21.23 12.97 18.97 13.03C18.72 13.03 18.47 13.03 18.42 13.02ZM4.64 12.24C3.78 12.15 2.85 11.89 2.10 11.51C1.65 11.29 1.04 10.90 1.08 10.86C1.09 10.85 1.22 10.88 1.38 10.92C3.11 11.36 5.30 11.19 7.55 10.44C8.91 9.99 9.99 9.49 12.63 8.11C15.63 6.53 17.13 6.13 18.56 6.55C19.86 6.92 20.62 8.03 20.33 9.12C20.22 9.57 19.80 10.06 19.46 10.17C19.39 10.19 19.39 10.18 19.48 9.99C19.92 9.11 19.36 8.17 18.22 7.86C17.90 7.78 17.03 7.78 16.62 7.86C15.57 8.09 14.35 8.64 11.81 10.03C8.25 11.98 6.71 12.45 4.64 12.24Z", vr = 6e4, yr = 2e3, br = 1e4, xr = [1e3, 4e3], Sr = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></svg>`, Cr = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>`;
+function wr(e, t) {
 	let n = Math.floor(e / 60), r = e % 60;
 	return n ? I(t, "overview.hm", {
 		h: n,
 		m: r
 	}) : I(t, "overview.m", { m: r });
 }
-function br(e) {
+function Tr(e) {
 	let t = 2 * Math.PI * 26, n = Math.min(100, Math.max(0, e)) / 100;
 	return b`<svg class="ring" width="68" height="68" viewBox="0 0 68 68" role="img" aria-label="${Math.round(e)}%">
     <circle cx="34" cy="34" r=${26} fill="none" stroke="var(--z-track)" stroke-width="8" />
@@ -6431,7 +6643,7 @@ function br(e) {
     <text x="34" y="39" text-anchor="middle" font-size="15" font-weight="600" fill="var(--z-text)">${Math.round(e)}%</text>
   </svg>`;
 }
-function xr(e, t, n = !1, r = !1) {
+function Er(e, t, n = !1, r = !1) {
 	return b`<div class="stat">
     <span class="muted small">${e}</span
     ><span class="value ${n ? "muted" : ""} ${r ? "good" : ""}">${t}</span>
@@ -6440,7 +6652,7 @@ function xr(e, t, n = !1, r = !1) {
 var $ = class extends w {
 	constructor(...e) {
 		super(...e), this.narrow = !1, this.data = null, this.status = "loading", this.busy = "", this.error = null, this.planning = null, this.tab = "appliances", this.adding = !1, this.planView = { kind: "unknown" }, this.planViewAsked = 0, this.subscribing = !1, this.since = null, this.onChanged = () => {
-			for (let e of gr) window.setTimeout(() => void this.resubscribe(), e);
+			for (let e of xr) window.setTimeout(() => void this.resubscribe(), e);
 		};
 	}
 	get language() {
@@ -6487,10 +6699,10 @@ var $ = class extends w {
 			} catch (e) {
 				let t = Date.now();
 				this.since ??= t;
-				let n = t - this.since < pr;
+				let n = t - this.since < vr;
 				this.status = Je(e) === "not_loaded" && !n ? "not_loaded" : "reloading", this.retry = window.setTimeout(() => {
 					this.retry = void 0, this.subscribe();
-				}, n ? mr : hr);
+				}, n ? yr : br);
 			} finally {
 				this.subscribing = !1;
 			}
@@ -6543,7 +6755,7 @@ var $ = class extends w {
             aria-pressed=${this.tab === "settings" ? "true" : "false"}
             @click=${() => this.tab = "settings"}
           >
-            ${_r}${I(e, "tabs.settings")}
+            ${Sr}${I(e, "tabs.settings")}
           </button>
         </nav>
         ${t === "ok" ? b`<span class="link" title=${I(e, "link.ok")}
@@ -6588,7 +6800,7 @@ var $ = class extends w {
       </div>`;
 		}
 		if (!t.appliances.length && !t.chargers?.length && !t.climates?.length) return this.empty(e);
-		let n = t.appliances.filter((e) => !bt(e)), r = t.appliances.filter((e) => bt(e)), i = xt(t);
+		let n = t.appliances.filter((e) => !yt(e)), r = t.appliances.filter((e) => yt(e)), i = bt(t);
 		return b`
       ${this.status === "reloading" ? b`<div class="note">${I(e, "reloading")}</div>` : S}
       ${t.link.state === "ok" ? S : b`<div class="note bad">${I(e, `link.${t.link.state}`)}</div>`}
@@ -6638,14 +6850,14 @@ var $ = class extends w {
 		}), this.busy = "";
 	}
 	summary(e, t) {
-		let n = this.locale, r = Date.now(), { now: i, next: a } = St(t), o = t.chargers?.[0], s = [], c = (e, t, n, r = !1) => b`<div class="tile">
+		let n = this.locale, r = Date.now(), { now: i, next: a } = xt(t), o = t.chargers?.[0], s = [], c = (e, t, n, r = !1) => b`<div class="tile">
         <span class="muted small">${e}</span>
         <span class="tile-value ${r ? "good" : ""}">${t}</span>
         ${n ? b`<span class="muted small">${n}</span>` : S}
       </div>`;
 		if (i) {
-			let t = vt(i.planned_finish, r);
-			s.push(c(I(e, "overview.now"), i.name, t === null ? I(e, "state.running") : I(e, "overview.running_left", { time: yr(t, e) })));
+			let t = _t(i.planned_finish, r);
+			s.push(c(I(e, "overview.now"), i.name, t === null ? I(e, "state.running") : I(e, "overview.running_left", { time: wr(t, e) })));
 		} else o?.state === "charging" ? s.push(c(I(e, "overview.now"), o.name, `${I(e, "charger.state.charging")}${o.power_w ? ", " + O(o.power_w, n) : ""}`)) : s.push(c(I(e, "overview.now"), I(e, "overview.nothing"), I(e, "overview.nothing_runs")));
 		if (a) {
 			let t = N(a.planned_start ?? null, n), r = N(a.window_start, n);
@@ -6662,7 +6874,7 @@ var $ = class extends w {
 		let t = !!this.hass?.user?.is_admin;
 		return b`<div class="empty">
       <svg width="72" height="72" viewBox="0 0 24 24" aria-hidden="true">
-        <path fill="currentColor" fill-rule="evenodd" d=${fr} />
+        <path fill="currentColor" fill-rule="evenodd" d=${_r} />
       </svg>
       <h2>${I(e, "empty_title")}</h2>
       <p>${I(e, "empty_text")}</p>
@@ -6672,7 +6884,7 @@ var $ = class extends w {
 			this.adding = !0, this.tab = "settings";
 		}}
           >
-            ${vr}${I(e, "settings.add")}
+            ${Cr}${I(e, "settings.add")}
           </button>` : b`<p class="muted">${I(e, "empty_ask_admin")}</p>`}
     </div>`;
 	}
@@ -6690,7 +6902,7 @@ var $ = class extends w {
 			"waiting",
 			"starting",
 			"shadow"
-		].includes(t.state), s = this.sub(e, t), c = _t(t, r), l = t.state === "running" ? vt(t.planned_finish, r) : null, u = t.power_w != null && t.state === "running" ? O(t.power_w, n) : null;
+		].includes(t.state), s = this.sub(e, t), c = gt(t, r), l = t.state === "running" ? _t(t.planned_finish, r) : null, u = t.power_w != null && t.state === "running" ? O(t.power_w, n) : null;
 		return b`
       <section class="card">
         <div class="head">
@@ -6713,7 +6925,7 @@ var $ = class extends w {
         ${c === null ? this.stats(e, t, o) : b`<div class="progress">
               <div class="progress-text">
                 <span>${I(e, "overview.ready_at", { time: N(t.planned_finish, n) ?? "" })}</span>
-                ${l === null ? S : b`<span class="muted">${I(e, "overview.left", { time: yr(l, e) })}</span>`}
+                ${l === null ? S : b`<span class="muted">${I(e, "overview.left", { time: wr(l, e) })}</span>`}
               </div>
               <div class="track"><div class="fill" style="width:${c}%"></div></div>
             </div>`}
@@ -6750,7 +6962,7 @@ var $ = class extends w {
         <span class="chip ${Xe(t)}">${I(e, Ze(t))}</span>
       </div>
       ${a || t.soc != null ? b`<div class="ev">
-            ${t.soc == null ? S : br(t.soc)}
+            ${t.soc == null ? S : Tr(t.soc)}
             <div class="ev-text">
               ${a ? b`<span class="big">${a}</span>` : S}
               ${o.length ? b`<span class="muted small">${o.join(" · ")}</span>` : S}
@@ -6763,18 +6975,18 @@ var $ = class extends w {
 		let r = this.locale, i = [];
 		if (n) {
 			let n = N(t.planned_start, r);
-			if (n) i.push(xr(I(e, t.state === "planned" ? "label.start" : "label.planned_start"), n));
+			if (n) i.push(Er(I(e, t.state === "planned" ? "label.start" : "label.planned_start"), n));
 			else {
 				let n = N(t.window_start, r), a = N(t.window_end, r);
-				n && a && i.push(xr(I(e, "label.window"), I(e, "label.window_value", {
+				n && a && i.push(Er(I(e, "label.window"), I(e, "label.window_value", {
 					from: n,
 					to: a
 				})));
 			}
 			let a = N(t.planned_finish, r);
-			a && i.push(xr(I(e, "label.finish"), a)), t.cost_eur !== null && i.push(xr(I(e, "label.cost"), F(t.cost_eur, r)));
-			let o = yt(t);
-			o !== null && t.state === "planned" && i.push(xr(I(e, "overview.saved"), F(o, r), !1, !0));
+			a && i.push(Er(I(e, "label.finish"), a)), t.cost_eur !== null && i.push(Er(I(e, "label.cost"), F(t.cost_eur, r)));
+			let o = vt(t);
+			o !== null && t.state === "planned" && i.push(Er(I(e, "overview.saved"), F(o, r), !1, !0));
 		}
 		return i.length ? b`<div class="stats">${i}</div>` : S;
 	}
@@ -7220,4 +7432,4 @@ var $ = class extends w {
 	}
 };
 R([T({ attribute: !1 })], $.prototype, "hass", void 0), R([T({ type: Boolean })], $.prototype, "narrow", void 0), R([T({ attribute: !1 })], $.prototype, "panel", void 0), R([E()], $.prototype, "data", void 0), R([E()], $.prototype, "status", void 0), R([E()], $.prototype, "busy", void 0), R([E()], $.prototype, "error", void 0), R([E()], $.prototype, "planning", void 0), R([E()], $.prototype, "tab", void 0), R([E()], $.prototype, "adding", void 0), R([E()], $.prototype, "planView", void 0), $ = R([M("zephyr-control-panel")], $);
-export { gr as RESUBSCRIBE_AFTER_MS, $ as ZephyrControlPanel };
+export { xr as RESUBSCRIBE_AFTER_MS, $ as ZephyrControlPanel };

@@ -5,7 +5,7 @@ import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
 
 import { errorCode, errorText, type ClimateView } from "./api";
-import { BOOST_MODES, climateChip, climateNote, nextBlock, sgKey } from "./climate-rules";
+import { BOOST_MODES, climateChip, climateNote, hasAvoid, isOffByControl, nextBlock, sgKey } from "./climate-rules";
 import { kwh } from "./charger-rules";
 import { element } from "./define";
 import { clock, euro, number } from "./format";
@@ -15,6 +15,8 @@ import { theme } from "./theme";
 import type { Hass } from "./types";
 
 const DOMAIN = "zephyr_control";
+
+const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Control's entity of this device with this translation key (several climates can exist). */
 export function deviceEntity(hass: Hass, deviceKey: string, key: string): string | null {
@@ -39,6 +41,16 @@ export async function setClimateMode(hass: Hass, climateId: string, mode: string
   }
 }
 
+/** Off at expensive moments on or off (C6d). */
+export async function setAvoid(hass: Hass, climateId: string, avoid: boolean): Promise<void> {
+  await hass.callWS!({ type: `${DOMAIN}/climate_avoid`, climate_id: climateId, avoid });
+}
+
+/** The user turns the airco back on as it was (C6d): Control does not do this by itself. */
+export async function turnBackOn(hass: Hass, climateId: string): Promise<void> {
+  await hass.callWS!({ type: `${DOMAIN}/climate_turn_on`, climate_id: climateId });
+}
+
 @element("zephyr-control-climate")
 export class ZephyrControlClimate extends LitElement {
   @property({ attribute: false }) hass?: Hass;
@@ -58,17 +70,33 @@ export class ZephyrControlClimate extends LitElement {
     return v === null || v === undefined ? null : `${number(v, this.locale, v % 1 ? 1 : 0)} °C`;
   }
 
-  private async mode(m: string): Promise<void> {
-    if (!this.hass || !this.climate || m === this.climate.mode) return;
+  private async act(fn: () => Promise<void>): Promise<void> {
     this.busy = true;
     this.error = "";
     try {
-      await setClimateMode(this.hass, this.climate.id, m);
+      await fn();
     } catch (err) {
       this.error = errorText(err);
     } finally {
       this.busy = false;
     }
+  }
+
+  private async mode(m: string): Promise<void> {
+    if (!this.hass || !this.climate || m === this.climate.mode) return;
+    const id = this.climate.id;
+    await this.act(() => setClimateMode(this.hass!, id, m));
+  }
+
+  /** "verwarmen, 21 °C": how the airco was before Control switched it off. */
+  private wasText(c: ClimateView): string {
+    const b = c.before_off;
+    if (!b) return "";
+    const key = `climate.hvac.${b.hvac}`;
+    const text = t(this.language, key);
+    const hvac = text === key ? b.hvac : text;
+    const sp = this.deg(b.setpoint);
+    return sp ? `${hvac}, ${sp}` : hvac;
   }
 
   override render(): TemplateResult | typeof nothing {
@@ -103,11 +131,14 @@ export class ZephyrControlClimate extends LitElement {
               limit: this.deg(c.setpoint) ?? "",
               n: c.sg_state ?? "",
               state: c.sg_state ? t(lang, sgKey(c.sg_state)).toLowerCase() : "",
-              until: clock(c.blocked_until, this.locale) ?? "",
+              until: clock(c.blocked_until ?? c.avoid_until ?? null, this.locale) ?? "",
+              since: clock(c.left_off_since ?? null, this.locale) ?? "",
+              min: c.avoid_limits?.min_temp != null ? this.deg(c.avoid_limits.min_temp) ?? "" : "",
             })}
           </div>`
         : nothing}
-      ${this.body(c, next)}
+      ${isOffByControl(c) ? this.offBody(c) : this.body(c, next)}
+      ${hasAvoid(c) ? this.avoidRow(c) : nothing}
       <div class="modes" role="group" aria-label=${t(lang, "climate.modes")}>
         ${BOOST_MODES.map(
           (m) => html`<button
@@ -123,6 +154,66 @@ export class ZephyrControlClimate extends LitElement {
       ${this.error ? html`<div class="note bad">${t(lang, "failed", { error: this.error })}</div>` : nothing}
       ${this.stats(c, next)}
     </section>`;
+  }
+
+  /** Switched off by Control: the room now and how it was; after the expensive moment, the button. */
+  private offBody(c: ClimateView): TemplateResult {
+    const lang = this.language;
+    const before = this.wasText(c);
+    const room = this.deg(c.current_temperature);
+    return html`<div class="temps">
+        ${room
+          ? html`<div class="temp">
+              <span class="muted small">${t(lang, "climate.room_now")}</span>
+              <span class="big">${room}</span>
+            </div>`
+          : nothing}
+        <div class="temp">
+          <span class="muted small">${cap(t(lang, `climate.kind.${c.kind}`))}</span>
+          <span class="big"
+            >${t(lang, "climate.off")}${before
+              ? html` <span class="muted small plain">${t(lang, "climate.was", { before })}</span>`
+              : nothing}</span
+          >
+        </div>
+      </div>
+      ${c.reason === "left_off"
+        ? html`<div class="again">
+            <button class="main" ?disabled=${this.busy} @click=${() => this.act(() => turnBackOn(this.hass!, c.id))}>
+              ${before ? t(lang, "climate.turn_on_as", { before }) : t(lang, "climate.turn_on")}
+            </button>
+            <span class="muted small">${t(lang, "climate.turn_on_you")}</span>
+          </div>`
+        : nothing}`;
+  }
+
+  /** The setting *Op dure momenten uit*, with its limits. */
+  private avoidRow(c: ClimateView): TemplateResult {
+    const lang = this.language;
+    const l = c.avoid_limits;
+    const parts: string[] = [];
+    if (l) {
+      parts.push(t(lang, "climate.avoid_block", { min: l.block_min }));
+      parts.push(t(lang, "climate.avoid_day", { hours: number(l.day_min / 60, this.locale, l.day_min % 60 ? 1 : 0) }));
+      if (c.hvac === "cool" && l.max_temp != null) parts.push(t(lang, "climate.avoid_max", { temp: this.deg(l.max_temp) ?? "" }));
+      else if (l.min_temp != null) parts.push(t(lang, "climate.avoid_min", { temp: this.deg(l.min_temp) ?? "" }));
+    }
+    return html`<label class="avoid">
+      <input
+        type="checkbox"
+        role="switch"
+        .checked=${Boolean(c.avoid)}
+        ?disabled=${this.busy}
+        @change=${(e: Event) => {
+          const on = (e.target as HTMLInputElement).checked;
+          void this.act(() => setAvoid(this.hass!, c.id, on));
+        }}
+      />
+      <span class="avoid-text">
+        <b>${t(lang, "climate.avoid")}</b>
+        ${parts.length ? html`<span class="muted small">${parts.join(" · ")}</span>` : nothing}
+      </span>
+    </label>`;
   }
 
   private body(c: ClimateView, next: ReturnType<typeof nextBlock>): TemplateResult | typeof nothing {
@@ -184,6 +275,14 @@ export class ZephyrControlClimate extends LitElement {
     if (next && !next.now)
       items.push([t(lang, "climate.next"), `${clock(next.start, loc)} – ${clock(next.end, loc)}`]);
     if (c.cost_eur !== null && c.cost_eur !== undefined) items.push([t(lang, "label.cost"), euro(c.cost_eur, loc)]);
+    const offs = c.avoid ? (c.avoid_blocks ?? []) : [];
+    if (offs.length)
+      items.push([
+        t(lang, "climate.off_blocks"),
+        offs.map((b) => `${clock(b.start, loc)} – ${clock(b.end, loc)}`).join(", "),
+      ]);
+    if (c.avoid && c.avoid_saving_eur != null && c.avoid_saving_eur > 0)
+      items.push([t(lang, "climate.saves"), euro(c.avoid_saving_eur, loc)]);
     if (!items.length) return nothing;
     return html`<div class="stats">
       ${items.map(([l, v]) => html`<div class="stat"><span class="muted small">${l}</span><span class="value">${v}</span></div>`)}
@@ -287,6 +386,68 @@ export class ZephyrControlClimate extends LitElement {
       }
       .good {
         color: var(--z-good-text);
+      }
+      .again {
+        display: grid;
+        gap: 6px;
+        justify-items: start;
+      }
+      button.main {
+        min-height: 44px;
+        padding: 0 16px;
+        border-radius: 10px;
+        border: 0;
+        background: var(--z-accent);
+        color: var(--z-on-accent);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .avoid {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: var(--z-bg);
+        cursor: pointer;
+      }
+      .avoid input {
+        appearance: none;
+        flex: none;
+        width: 40px;
+        height: 24px;
+        margin: 0;
+        border-radius: 999px;
+        background: var(--z-track);
+        position: relative;
+        cursor: pointer;
+      }
+      .avoid input::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #fff;
+        transition: left 0.15s;
+      }
+      .avoid input:checked {
+        background: var(--z-accent);
+      }
+      .avoid input:checked::after {
+        left: 19px;
+      }
+      .avoid input:focus-visible {
+        outline: 2px solid var(--z-accent);
+        outline-offset: 2px;
+      }
+      .avoid-text {
+        display: grid;
+        gap: 2px;
+        font-size: 14px;
       }
       .sg {
         display: grid;

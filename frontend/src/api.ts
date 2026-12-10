@@ -63,6 +63,14 @@ export interface ClimateView {
   cost_eur: number | null;
   blocks: { start: string; end: string; power_w?: number | null }[];
   blocked_until: string | null;
+  /** C6d (ONTWERP-C6 §8): off at expensive moments. Absent while Control has not built it. */
+  avoid?: boolean;
+  avoid_blocks?: { start: string; end: string }[];
+  avoid_until?: string | null;
+  avoid_saving_eur?: number | null;
+  avoid_limits?: { block_min: number; day_min: number; min_temp: number | null; max_temp: number | null } | null;
+  left_off_since?: string | null;
+  before_off?: { hvac: string; setpoint: number | null } | null;
 }
 
 export interface TimelineQuarter {

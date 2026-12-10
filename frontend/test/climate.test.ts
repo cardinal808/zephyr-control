@@ -57,3 +57,31 @@ describe("climate blocks", () => {
     expect(lanesOf({ ...d, climates: [c({ blocks, mode: "off" })] })).toHaveLength(0);
   });
 });
+
+import { hasAvoid, isOffByControl } from "../src/climate-rules";
+import { plannedDevices } from "../src/zephyr/plan-view";
+
+describe("off at expensive moments (C6d)", () => {
+  it("says off, and still off after the moment", () => {
+    expect(climateChip(c({ state: "avoiding" }))).toEqual({ key: "climate.chip.avoiding", tone: "warn" });
+    expect(climateNote(c({ state: "avoiding" }))?.key).toBe("climate.note.avoiding");
+    expect(climateChip(c({ reason: "left_off" })).key).toBe("climate.chip.left_off");
+    expect(climateNote(c({ reason: "left_off" }))?.key).toBe("climate.note.left_off");
+    expect(isOffByControl(c({ reason: "left_off" }))).toBe(true);
+    expect(isOffByControl(c({}))).toBe(false);
+  });
+
+  it("shows the setting only when Control sends it", () => {
+    expect(hasAvoid(c({}))).toBe(false);
+    expect(hasAvoid(c({ avoid: false }))).toBe(true);
+  });
+
+  it("draws the off blocks striped, not as a column in the prices chart", () => {
+    const d = { link: { state: "ok", zephyr_version: null }, now: NOW, horizon_end: "2026-12-11T12:00:00Z", appliances: [], chargers: [] } as Snapshot;
+    const off = { start: "2026-12-10T17:30:00Z", end: "2026-12-10T18:30:00Z" };
+    const lanes = lanesOf({ ...d, climates: [c({ avoid: true, avoid_blocks: [off] })] });
+    expect(lanes[0].spans.map((s) => s.kind)).toEqual(["avoid"]);
+    expect(plannedDevices({ ...d, climates: [c({ avoid: true, avoid_blocks: [off] })] })).toEqual([]);
+    expect(lanesOf({ ...d, climates: [c({ avoid: false, avoid_blocks: [off] })] })).toHaveLength(0);
+  });
+});

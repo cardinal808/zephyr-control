@@ -33,5 +33,8 @@ export function pushedView(d: Snapshot | null): PlanView | null {
 
 /** The planned and running appliances and chargers, for the pills and columns on the card. */
 export function plannedDevices(d: Snapshot): PlannedDevice[] {
-  return lanesOf(d).map((l) => ({ id: l.id, name: l.name, kind: l.kind, blocks: l.times }));
+  // An airco that is off at an expensive moment uses nothing then: no column or label for it.
+  return lanesOf(d)
+    .map((l) => ({ id: l.id, name: l.name, kind: l.kind, blocks: l.times.filter((_, i) => l.spans[i]?.kind !== "avoid") }))
+    .filter((p) => p.blocks.length);
 }
