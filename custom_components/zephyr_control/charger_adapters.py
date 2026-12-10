@@ -57,6 +57,8 @@ class ChargerAdapter:
 
     def connected(self) -> bool | None:
         """Is a car plugged in? None: unknown (unavailable)."""
+        if self.charger.connected_entity is None:
+            return True if self.charger.assumed_connected else None
         state = self._state(self.charger.connected_entity)
         if state in _GONE:
             return None
@@ -106,6 +108,8 @@ class ChargerAdapter:
         )
 
     async def async_switch(self, on: bool) -> None:
+        if self.charger.charge_switch is None:
+            return  # external: never written
         await self.hass.services.async_call(
             "switch", "turn_on" if on else "turn_off", {"entity_id": self.charger.charge_switch}, blocking=True
         )

@@ -47,7 +47,17 @@ def async_register_commands(hass: HomeAssistant) -> None:
     if hass.data.get(_REGISTERED):
         return
     hass.data[_REGISTERED] = True
-    for command in (ws_subscribe, ws_plan_preview, ws_plan, ws_start_now, ws_cancel, ws_charger_mode, ws_charger_goal):
+    for command in (
+        ws_subscribe,
+        ws_plan_preview,
+        ws_plan,
+        ws_start_now,
+        ws_cancel,
+        ws_charger_mode,
+        ws_charger_goal,
+        ws_charger_car,
+        ws_charger_accept_power,
+    ):
         async_register_command(hass, command)
 
 
@@ -114,6 +124,7 @@ def snapshot(entry: ZephyrControlConfigEntry) -> dict[str, Any]:
         "today": runtime.log.today(),
         "appliances": [_appliance(r) for r in runners],
         "chargers": [{"id": c.charger.id, "name": c.charger.name, **c.as_dict()} for c in runtime.chargers.values()],
+        "cars": [car.as_dict() for car in runtime.cars.values()],
         "evcc": [{"id": e.source.id, "name": e.source.name, **e.as_dict()} for e in runtime.evcc.values()],
         "climates": [{"id": c.climate.id, "name": c.climate.name, **c.as_dict()} for c in runtime.climates.values()],
     }
@@ -271,3 +282,19 @@ async def ws_charger_mode(hass: HomeAssistant, connection: ActiveConnection, msg
 async def ws_charger_goal(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
     """*Ready by* and the goal together: one new plan for both."""
     await _run_charger(hass, connection, msg, lambda r: r.async_set_goal(ready_by=_time(msg.get("ready_by")), target=msg.get("goal")))
+
+
+@websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/charger_car", vol.Required("charger_id"): str, vol.Required("car_id"): vol.Any(None, str)}
+)
+@async_response
+async def ws_charger_car(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """The car at this charger for this session (C9)."""
+    await _run_charger(hass, connection, msg, lambda r: r.async_set_car(msg["car_id"]))
+
+
+@websocket_command({vol.Required("type"): f"{DOMAIN}/charger_accept_power", vol.Required("charger_id"): str})
+@async_response
+async def ws_charger_accept_power(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """A charger the car's app steers: take over the measured power (C9, B4)."""
+    await _run_charger(hass, connection, msg, lambda r: r.async_accept_power())

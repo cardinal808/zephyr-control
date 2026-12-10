@@ -17,7 +17,10 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: ZephyrControlConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
     for subentry_id, runner in entry.runtime_data.chargers.items():
-        async_add_entities([ChargerModeSelect(runner)], config_subentry_id=subentry_id)
+        selects: list[SelectEntity] = [] if runner.charger.external else [ChargerModeSelect(runner)]
+        if runner.cars:
+            selects.append(ChargerCarSelect(runner))
+        async_add_entities(selects, config_subentry_id=subentry_id)
     for subentry_id, climate in entry.runtime_data.climates.items():
         async_add_entities([BoostModeSelect(climate)], config_subentry_id=subentry_id)
 
@@ -46,3 +49,20 @@ class BoostModeSelect(ClimateBoostEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         await self.runner.async_set_mode(option)
+
+
+class ChargerCarSelect(ChargerEntity, SelectEntity):
+    """Which car is at this charger (C9)."""
+
+    def __init__(self, runner: ChargerRunner) -> None:
+        super().__init__(runner, "car")
+        self._by_name = {car.name: car.id for car in runner.cars.values()}
+        self._attr_options = list(self._by_name)
+
+    @property
+    def current_option(self) -> str | None:
+        car = self.runner.car
+        return car.name if car is not None else None
+
+    async def async_select_option(self, option: str) -> None:
+        await self.runner.async_set_car(self._by_name.get(option))

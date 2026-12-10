@@ -17,18 +17,24 @@ from .appliances import ApplianceConfigError
 from .const import (
     CHARGER_ADAPTERS,
     CONF_ADAPTER,
+    CONF_ASSUMED,
     CONF_BATTERY_KWH,
     CONF_CHARGE_SWITCH,
     CONF_CONNECTED,
     CONF_CONNECTED_STATES,
     CONF_CURRENT,
+    CONF_DEFAULT_CAR,
     CONF_DEVICE,
     CONF_EFFICIENCY,
     CONF_ENERGY,
+    CONF_FIXED_W,
     CONF_MAX_A,
     CONF_MIN_A,
+    CONF_PHASE_LINE,
     CONF_PHASE_SWITCH,
     CONF_PHASES,
+    CONF_PLAN_END,
+    CONF_PLAN_START,
     CONF_POWER,
     CONF_READY_BY,
     CONF_SESSION_ENERGY,
@@ -44,8 +50,10 @@ from .const import (
     DEFAULT_TARGET_KWH,
     DEFAULT_TARGET_SOC,
     EVCC,
+    EXTERNAL,
     LOGGER,
     PEBLAR,
+    PHASE_LINES,
     SUBENTRY_CHARGER,
     VOLTAGE,
 )
@@ -56,8 +64,10 @@ class Charger:
     id: str
     name: str
     adapter: str
-    charge_switch: str
-    connected_entity: str
+    charge_switch: str | None
+    """None for a charger the car's app steers (external)."""
+    connected_entity: str | None
+    """None: a car is assumed to be there (``assumed_connected``)."""
     current_entity: str | None = None
     connected_states: tuple[str, ...] = ()
     """With a sensor as *car connected*: its states that mean connected (lower case)."""
@@ -76,6 +86,18 @@ class Charger:
     ready_by: time = time(7, 0)
     target_kwh: float = DEFAULT_TARGET_KWH
     target_soc: int = DEFAULT_TARGET_SOC
+    assumed_connected: bool = False
+    default_car: str | None = None
+    fixed_power_w: int | None = None
+    """What the car draws on a charger without a current setting (W); a car's own power comes first."""
+    phase_line: str | None = None
+    planned_start_entity: str | None = None
+    planned_end_entity: str | None = None
+
+    @property
+    def external(self) -> bool:
+        """Steered by the car's app: Control reads, counts and advises, never writes."""
+        return self.adapter == EXTERNAL
 
     @property
     def watts_per_amp(self) -> int:
@@ -110,8 +132,8 @@ class Charger:
             id=charger_id,
             name=name,
             adapter=data[CONF_ADAPTER],
-            charge_switch=data[CONF_CHARGE_SWITCH],
-            connected_entity=data[CONF_CONNECTED],
+            charge_switch=data.get(CONF_CHARGE_SWITCH) or None,
+            connected_entity=data.get(CONF_CONNECTED) or None,
             current_entity=data.get(CONF_CURRENT) or None,
             connected_states=tuple(str(v).strip().lower() for v in data.get(CONF_CONNECTED_STATES) or () if str(v).strip()),
             power_entity=data.get(CONF_POWER) or None,
@@ -129,6 +151,12 @@ class Charger:
             ready_by=time.fromisoformat(data.get(CONF_READY_BY) or DEFAULT_READY_BY),
             target_kwh=float(data.get(CONF_TARGET_KWH, DEFAULT_TARGET_KWH)),
             target_soc=int(data.get(CONF_TARGET_SOC, DEFAULT_TARGET_SOC)),
+            assumed_connected=bool(data.get(CONF_ASSUMED, False)),
+            default_car=data.get(CONF_DEFAULT_CAR) or None,
+            fixed_power_w=int(data[CONF_FIXED_W]) if data.get(CONF_FIXED_W) else None,
+            phase_line=data.get(CONF_PHASE_LINE) or None,
+            planned_start_entity=data.get(CONF_PLAN_START) or None,
+            planned_end_entity=data.get(CONF_PLAN_END) or None,
         )
 
     def as_diagnostics(self) -> dict[str, Any]:
@@ -146,6 +174,10 @@ class Charger:
             "has_energy": self.energy_entity is not None,
             "has_smart_mode": self.smart_mode_entity is not None,
             "has_phase_switch": self.phase_switch_entity is not None,
+            "assumed_connected": self.assumed_connected,
+            "has_default_car": self.default_car is not None,
+            "fixed_power_w": self.fixed_power_w,
+            "phase_line": self.phase_line,
             "uses_soc": self.uses_soc,
             "battery_kwh": self.battery_kwh,
             "efficiency": self.efficiency,
@@ -162,10 +194,18 @@ def validate_charger(data: dict[str, Any]) -> None:
         raise ApplianceConfigError("unknown_adapter")
     if adapter == PEBLAR and not data.get(CONF_DEVICE):
         raise ApplianceConfigError("device_required")
-    if not data.get(CONF_CHARGE_SWITCH) or not data.get(CONF_CONNECTED):
+    assumed = bool(data.get(CONF_ASSUMED))
+    if adapter == EXTERNAL:
+        if not data.get(CONF_PLAN_START) or not data.get(CONF_PLAN_END):
+            raise ApplianceConfigError("planned_window_required")
+    elif not data.get(CONF_CHARGE_SWITCH):
         raise ApplianceConfigError("charger_entities_required")
-    connected = str(data.get(CONF_CONNECTED))
-    if adapter != PEBLAR and connected.startswith("sensor.") and not data.get(CONF_CONNECTED_STATES):
+    if not data.get(CONF_CONNECTED) and not assumed:
+        raise ApplianceConfigError("charger_entities_required")
+    if data.get(CONF_PHASE_LINE) and data.get(CONF_PHASE_LINE) not in PHASE_LINES:
+        raise ApplianceConfigError("phase_line_unknown")
+    connected = str(data.get(CONF_CONNECTED) or "")
+    if adapter != PEBLAR and connected.startswith("sensor.") and not data.get(CONF_CONNECTED_STATES) and not assumed:
         raise ApplianceConfigError("connected_states_required")
     if int(data.get(CONF_PHASES, DEFAULT_PHASES)) not in (1, 3):
         raise ApplianceConfigError("phases_1_or_3")

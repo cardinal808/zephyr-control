@@ -97,6 +97,9 @@
           "shadow": "Schaduw (niets sturen)",
           "off": "Uit"
         }
+      },
+      "car": {
+        "name": "Auto"
       }
     },
     "time": {
@@ -275,7 +278,7 @@
           "data_description": {
             "adapter": "Peblar (lokaal), of een andere integratie waarvan je de entiteiten kiest."
           },
-          "description": "De laadpaal die ZEPHYR Control volgens het plan van ZEPHYR stuurt (één in deze versie)."
+          "description": "Een laadpunt dat ZEPHYR Control op ZEPHYR's plan stuurt, of een dat de app van de auto stuurt (Control telt alleen mee en adviseert). Meer laadpunten delen de netruimte."
         },
         "device": {
           "title": "Laadpaal",
@@ -296,7 +299,10 @@
             "session_energy_entity": "Energie deze sessie",
             "energy_entity": "Energieteller (totaal)",
             "smart_mode_entity": "Slim laden",
-            "phase_switch_entity": "Eén fase (schakelaar)"
+            "phase_switch_entity": "Eén fase (schakelaar)",
+            "assumed_connected": "Er staat altijd een auto aan",
+            "planned_start_entity": "Geplande start (app)",
+            "planned_end_entity": "Geplande stop (app)"
           },
           "data_description": {
             "charge_switch": "Start en pauzeert het laden.",
@@ -306,7 +312,10 @@
             "session_energy_entity": "kWh van deze sessie.",
             "energy_entity": "Hiermee meldt Control de laadpaal bij ZEPHYR aan als grote verbruiker.",
             "smart_mode_entity": "Control stuurt alleen als dit op Default staat; anders volgt de laadpaal zijn eigen logica.",
-            "phase_switch_entity": "Optioneel, bij een laadpaal op drie fasen: een schakelaar die één fase afdwingt (Peblar: Force single phase). Bij weinig zon laadt Control dan op één fase, vanaf ongeveer 1,4 kW in plaats van 4,1 kW."
+            "phase_switch_entity": "Optioneel, bij een laadpaal op drie fasen: een schakelaar die één fase afdwingt (Peblar: Force single phase). Bij weinig zon laadt Control dan op één fase, vanaf ongeveer 1,4 kW in plaats van 4,1 kW.",
+            "assumed_connected": "Geen entiteit *auto verbonden*: Control begint elke dag een sessie met het standaarddoel; neemt de auto geen stroom meer, dan is hij vol of afwezig (geen fout).",
+            "planned_start_entity": "Uit de integratie van de auto: de start van het laden dat de app plande (een tijd, of datum en tijd).",
+            "planned_end_entity": "Het einde van dat laden."
           },
           "description": "Control heeft de entiteiten van de laadpaal voorgesteld; controleer ze."
         },
@@ -321,14 +330,20 @@
             "soc_entity": "Accu van de auto (%)",
             "battery_kwh": "Accu van de auto",
             "target_soc": "Laden tot",
-            "efficiency": "Laadrendement"
+            "efficiency": "Laadrendement",
+            "default_car": "Auto die hier meestal staat",
+            "fixed_power_w": "Vermogen zonder stroominstelling",
+            "phase_line": "Fase (1-fase-laadpunt)"
           },
           "data_description": {
             "max_current": "Wat de installatie toestaat (zekering, kabel, laadpaal).",
             "ready_by": "Het standaarddoel van een sessie; per sessie aan te passen.",
             "target_kwh": "Zonder accusensor: de standaard kWh per sessie.",
             "soc_entity": "Optioneel: de laadstand van de auto, uit zijn eigen integratie.",
-            "target_soc": "Met een accusensor: het standaard % per sessie."
+            "target_soc": "Met een accusensor: het standaard % per sessie.",
+            "default_car": "De auto van een nieuwe sessie; per sessie te wisselen in het paneel.",
+            "fixed_power_w": "Een laadpunt met alleen een schakelaar trekt wat de auto trekt; het vermogen van de auto gaat voor. Een stopcontact: ongeveer 2300 W.",
+            "phase_line": "Met een P1-meter per fase: de ruimte op deze fase telt."
           }
         },
         "reconfigure": {
@@ -351,7 +366,13 @@
             "target_soc": "Laden tot",
             "efficiency": "Laadrendement",
             "connected_states": "Standen voor auto aangesloten",
-            "phase_switch_entity": "Eén fase (schakelaar)"
+            "phase_switch_entity": "Eén fase (schakelaar)",
+            "assumed_connected": "Er staat altijd een auto aan",
+            "planned_start_entity": "Geplande start (app)",
+            "planned_end_entity": "Geplande stop (app)",
+            "default_car": "Auto die hier meestal staat",
+            "fixed_power_w": "Vermogen zonder stroominstelling",
+            "phase_line": "Fase (1-fase-laadpunt)"
           },
           "data_description": {
             "charge_switch": "Start en pauzeert het laden.",
@@ -367,7 +388,13 @@
             "soc_entity": "Optioneel: de laadstand van de auto, uit zijn eigen integratie.",
             "target_soc": "Met een accusensor: het standaard % per sessie.",
             "connected_states": "Alle andere standen tellen als geen auto.",
-            "phase_switch_entity": "Optioneel, bij een laadpaal op drie fasen: een schakelaar die één fase afdwingt (Peblar: Force single phase). Bij weinig zon laadt Control dan op één fase, vanaf ongeveer 1,4 kW in plaats van 4,1 kW."
+            "phase_switch_entity": "Optioneel, bij een laadpaal op drie fasen: een schakelaar die één fase afdwingt (Peblar: Force single phase). Bij weinig zon laadt Control dan op één fase, vanaf ongeveer 1,4 kW in plaats van 4,1 kW.",
+            "assumed_connected": "Geen entiteit *auto verbonden*: Control begint elke dag een sessie met het standaarddoel; neemt de auto geen stroom meer, dan is hij vol of afwezig (geen fout).",
+            "planned_start_entity": "Uit de integratie van de auto: de start van het laden dat de app plande (een tijd, of datum en tijd).",
+            "planned_end_entity": "Het einde van dat laden.",
+            "default_car": "De auto van een nieuwe sessie; per sessie te wisselen in het paneel.",
+            "fixed_power_w": "Een laadpunt met alleen een schakelaar trekt wat de auto trekt; het vermogen van de auto gaat voor. Een stopcontact: ongeveer 2300 W.",
+            "phase_line": "Met een P1-meter per fase: de ruimte op deze fase telt."
           }
         },
         "connected_states": {
@@ -422,7 +449,7 @@
         "running_w_positive": "Het vermogen moet boven 0 W liggen.",
         "zephyr_appliance_taken": "Een ander apparaat in Control volgt dit ZEPHYR-apparaat al.",
         "start_entity_required": "Kies wat het apparaat start.",
-        "charger_entities_required": "Kies de schakelaar en wat zegt dat er een auto aangesloten is.",
+        "charger_entities_required": "Kies de schakelaar, en *auto verbonden* of *er staat altijd een auto aan*.",
         "phases_1_or_3": "Kies 1 of 3 fasen.",
         "current_range": "Minimale en maximale stroom: 6–63 A, het minimum niet boven het maximum.",
         "battery_required": "Vul bij een accusensor ook de grootte van de accu in.",
@@ -430,7 +457,9 @@
         "evcc_url_required": "Vul het adres van EVCC in.",
         "evcc_cannot_connect": "EVCC antwoordt niet op dit adres.",
         "loadpoint_not_found": "EVCC heeft geen laadpunt met dit nummer.",
-        "evcc_taken": "Dit EVCC-laadpunt zit al in Control."
+        "evcc_taken": "Dit EVCC-laadpunt zit al in Control.",
+        "planned_window_required": "Kies de geplande start en stop uit de integratie van de auto.",
+        "phase_line_unknown": "Kies L1, L2 of L3."
       },
       "abort": {
         "single_charger": "Deze versie stuurt één laadpaal; die is al ingesteld.",
@@ -507,6 +536,51 @@
       "abort": {
         "reconfigure_successful": "Opgeslagen."
       }
+    },
+    "car": {
+      "initiate_flow": {
+        "user": "Auto toevoegen"
+      },
+      "entry_type": "Auto",
+      "step": {
+        "user": {
+          "title": "Auto",
+          "description": "Een auto die aan een van de laadpunten laadt; per sessie kies je welke auto er staat.",
+          "data": {
+            "name": "Naam",
+            "battery_kwh": "Accu",
+            "soc_entity": "Accustand (%)",
+            "charge_power_w": "Laadvermogen",
+            "continuous": "Liever in één keer"
+          },
+          "data_description": {
+            "soc_entity": "Optioneel: dan is het doel een %.",
+            "charge_power_w": "Wat de auto trekt tijdens het laden, bijv. 3000 W; voor een laadpunt met alleen een schakelaar, of een stopcontact.",
+            "continuous": "Eén keer zonder pauzes (auto's die na een pauze niet hervatten)."
+          }
+        },
+        "reconfigure": {
+          "title": "Auto",
+          "data": {
+            "battery_kwh": "Accu",
+            "soc_entity": "Accustand (%)",
+            "charge_power_w": "Laadvermogen",
+            "continuous": "Liever in één keer"
+          },
+          "data_description": {
+            "soc_entity": "Optioneel: dan is het doel een %.",
+            "charge_power_w": "Wat de auto trekt tijdens het laden, bijv. 3000 W; voor een laadpunt met alleen een schakelaar, of een stopcontact.",
+            "continuous": "Eén keer zonder pauzes (auto's die na een pauze niet hervatten)."
+          }
+        }
+      },
+      "error": {
+        "battery_required": "Vul bij een accustand-sensor ook de accu in.",
+        "charge_power_range": "Het laadvermogen moet tussen 500 en 50.000 W liggen."
+      },
+      "abort": {
+        "reconfigure_successful": "Opgeslagen."
+      }
     }
   },
   "selector": {
@@ -537,7 +611,8 @@
       "options": {
         "peblar": "Peblar",
         "generic": "Andere integratie (kies de entiteiten)",
-        "evcc": "EVCC (alleen lezen: EVCC stuurt de laadpaal)"
+        "evcc": "EVCC (alleen lezen: EVCC stuurt de laadpaal)",
+        "external": "De app van de auto (alleen lezen: Control telt mee en adviseert)"
       }
     },
     "phases": {
@@ -550,6 +625,13 @@
       "options": {
         "airco": "Airco",
         "heat_pump": "Warmtepomp"
+      }
+    },
+    "phase_line": {
+      "options": {
+        "L1": "L1",
+        "L2": "L2",
+        "L3": "L3"
       }
     }
   },
@@ -613,6 +695,18 @@
     },
     "reason_running_unknown": {
       "message": "de vermogenssensor zegt niet of het apparaat stilstaat"
+    },
+    "unknown_car": {
+      "message": "Onbekende auto."
+    },
+    "no_power_estimate": {
+      "message": "Nog niets gemeten."
+    },
+    "charger_other_captain": {
+      "message": "{name}: iemand anders schakelt het laadpunt ook (een automation of een schema?). Control stopt tot je opnieuw een laadstand kiest. Zet die andere uit, zodat Control de enige kapitein is."
+    },
+    "charger_external_grid": {
+      "message": "{name} laadt via de app van de auto terwijl de aansluiting vol is. Control kan het niet uitzetten: zet het lager in de app, of zet iets anders uit."
     }
   }
 }

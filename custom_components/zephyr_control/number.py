@@ -22,7 +22,7 @@ class ChargeGoalNumber(ChargerEntity, NumberEntity):
     _attr_mode = NumberMode.BOX
 
     def __init__(self, runner: ChargerRunner) -> None:
-        soc = runner.charger.uses_soc
+        soc = runner.uses_soc()
         super().__init__(runner, "goal_soc" if soc else "goal_kwh")
         self._attr_native_unit_of_measurement = "%" if soc else "kWh"
         self._attr_native_min_value = 10 if soc else 1
@@ -35,7 +35,7 @@ class ChargeGoalNumber(ChargerEntity, NumberEntity):
         if session is not None:
             return session.target
         charger = self.runner.charger
-        return float(charger.target_soc if charger.uses_soc else charger.target_kwh)
+        return float(charger.target_soc if self.runner.uses_soc() else charger.target_kwh)
 
     async def async_set_native_value(self, value: float) -> None:
         await self.runner.async_set_goal(target=value)
