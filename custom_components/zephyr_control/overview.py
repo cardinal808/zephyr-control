@@ -32,6 +32,8 @@ class Overview:
         self.calculated_at: str | None = None
         self.slots: list[dict[str, Any]] = []
         """{start (datetime, UTC), end, price, solar_kw, indicative}, in time order."""
+        self.conflicts: dict[str, list[dict[str, Any]]] = {}
+        """Z9 (feature plan_feedback): per load with fixed blocks, where it and the house go over the grid limit."""
 
     @callback
     def async_start(self) -> Callable[[], None]:
@@ -71,6 +73,13 @@ class Overview:
             return
         self.calculated_at = calculated_at if isinstance(calculated_at, str) else None
         self.slots = _slots(plan.get("timeline"))
+        flexible = plan.get("flexible")
+        loads = flexible.get("loads") if isinstance(flexible, dict) else None
+        self.conflicts = {
+            str(load): read_conflicts(data.get("conflicts"))
+            for load, data in (loads.items() if isinstance(loads, dict) else [])
+            if isinstance(data, dict) and "conflicts" in data
+        }
         async_dispatcher_send(self.hass, SIGNAL_UPDATE)
 
     def price_at(self, when: datetime) -> float | None:
@@ -132,3 +141,23 @@ def _slots(timeline: Any) -> list[dict[str, Any]]:
             }
         )
     return slots
+
+
+def read_conflicts(raw: Any) -> list[dict[str, Any]]:
+    """ZEPHYR's plan feedback (Z9) for the panel: the kinds Control knows, times local."""
+    out = []
+    for item in raw if isinstance(raw, list) else []:
+        if not isinstance(item, dict) or item.get("kind") != "grid_limit":
+            continue  # ignore kinds this Control does not know (docs/API.md)
+        start, end = dt_util.parse_datetime(str(item.get("start") or "")), dt_util.parse_datetime(str(item.get("end") or ""))
+        if start is None or end is None:
+            continue
+        out.append(
+            {
+                "start": dt_util.as_local(start).isoformat(),
+                "end": dt_util.as_local(end).isoformat(),
+                "kind": "grid_limit",
+                "over_w": _number(item.get("over_w")),
+            }
+        )
+    return out

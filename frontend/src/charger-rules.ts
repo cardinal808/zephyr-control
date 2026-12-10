@@ -5,6 +5,7 @@ import type { Tone } from "./appliances";
 export const MODES = ["plan", "now", "solar", "off"] as const;
 
 export function chargerTone(c: ChargerView): Tone {
+  if (c.control === "external" || c.reason === "full_or_absent" || c.reason === "no_surplus") return "neutral";
   switch (c.state) {
     case "charging":
     case "done":
@@ -20,6 +21,9 @@ export function chargerTone(c: ChargerView): Tone {
 
 /** The chip's text key: the state, but *Alleen zon* while charging on solar (mock). */
 export function chipKey(c: ChargerView): string {
+  if (c.control === "external") return "charger.state.external";
+  if (c.reason === "full_or_absent") return "charger.state.full_or_absent";
+  if (c.reason === "no_surplus") return "charger.state.wait_sun";
   if (c.mode === "solar" && (c.state === "charging" || c.state === "connected"))
     return "charger.state.solar";
   return `charger.state.${c.state}`;
@@ -39,13 +43,19 @@ const REASON_TONE: Record<string, NoteTone> = {
   charger_smart_mode: "info",
   evcc_found: "info",
   plan_failed: "bad",
+  no_surplus: "info",
+  full_or_absent: "info",
 };
 
-/** The messages under the mode buttons: the reason, a plan without pauses, not reachable. */
-export function notesOf(c: ChargerView): Note[] {
+/** The messages under the mode buttons: the reason, a plan without pauses, not reachable.
+ * `others` = other chargers in the snapshot: with one of them charging, a grid limit is explained
+ * as the room going to the other charger and the house (C9). */
+export function notesOf(c: ChargerView, others: ChargerView[] = []): Note[] {
   const out: Note[] = [];
   const reason = c.reason?.split(":")[0].trim();
-  if (reason && reason in REASON_TONE)
+  if (reason === "grid_limit" && others.some((o) => o.id !== c.id && o.state === "charging"))
+    out.push({ key: "charger.reason.grid_limit_other", tone: "warn" });
+  else if (reason && reason in REASON_TONE)
     out.push({ key: `charger.reason.${reason}`, tone: REASON_TONE[reason] });
   if (c.continuous && c.state !== "idle")
     out.push({ key: "charger.continuous", tone: "info" });
@@ -110,4 +120,28 @@ export function hhmmOf(iso: string | null): string | null {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+/** Adjacent blocks as one window, in time order. */
+export function windowsOf(blocks: ChargerBlock[]): { start: string; end: string }[] {
+  const out: { start: string; end: string }[] = [];
+  for (const b of [...blocks].sort((x, y) => x.start.localeCompare(y.start))) {
+    const last = out[out.length - 1];
+    if (last && Date.parse(b.start) <= Date.parse(last.end)) {
+      if (Date.parse(b.end) > Date.parse(last.end)) last.end = b.end;
+    } else out.push({ start: b.start, end: b.end });
+  }
+  return out;
+}
+
+/** "01:00 – 02:30 en 04:00 – 05:00": the windows as a sentence, with `and` in the user's language. */
+export function windowsText(windows: { start: string; end: string }[], and: string): string | null {
+  if (!windows.length) return null;
+  const parts = windows.map((w) => `${hhmmOf(w.start)} – ${hhmmOf(w.end)}`);
+  return parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} ${and} ${parts[parts.length - 1]}`;
+}
+
+/** The car's name as the card title, else the charger's. */
+export function titleOf(c: ChargerView): string {
+  return c.car?.name ?? c.name;
 }

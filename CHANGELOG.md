@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+### 0.1.41 — Charger tab: two charge points, cars and the car's app
+OPDRACHT-control-ui-twee-laadpunten (C9) and OPDRACHT-control-ui-laadpaal (C5), mocks approved 10-12.
+- Charger tab: the charge points side by side, each named after its car, with a car choice; the plan as a concrete window ("01:00 – 05:00 · 12 kWh").
+- A charge point the car's app steers: no mode buttons; the app's window, ZEPHYR's advice for the app (or "the app's window is good"), the assumed power and the measured power with "Take over".
+- "Full or no car" as a neutral state, "a car is always plugged in", the grid room going to the other charge point, "waiting for sun", solar to spare next to the power, and a line when the charger works through the cloud.
+- Timeline: the app's window dashed; adjacent blocks as one span.
+
+### 0.1.40 — Overview: climate cards
+OPDRACHT-control-ui-klimaat (C6a–c, mock approved 10-12).
+- Overview: a "Climate" section with a card per air conditioner, heat pump or boiler: temperature now and the set point with the boost arrow, the water temperature and target, the SG-ready state in words, or the switch on/off; the reason in plain words and the four boost modes (Control's `climate_mode`, else the select *Boost mode*). Their boost blocks are on the timeline and in the prices chart.
+
+### 0.1.39 — Panel: ZEPHYR's view "Prices and plan"
+OPDRACHT-control-api-plan-view (UI-chat).
+- New panel command `zephyr_control/plan_view`: ZEPHYR's view *Prices and plan* (its action `get_plan_view`) passed on unchanged, at most every 30 s; `null` when ZEPHYR does not have it yet.
+
+### 0.1.38 — ZEPHYR's feedback on EVCC's and the app's plan
+OPDRACHT-zephyr-api-consumer-feedback §2 (ZEPHYR feature `plan_feedback`).
+- For a charger EVCC or the car's app steers, the panel snapshot has `conflicts`: where its plan and the house go over the grid limit, from ZEPHYR's event `zephyr_plan_feedback` and, after a restart, from `get_plan`. Kinds Control does not know are left out; null with a ZEPHYR without the feature.
+
 ### 0.1.37 — Overview: ZEPHYR's "Prices and plan" card with the appliances
 OPDRACHT-control-api-plan-view (C8, mock approved 10-12).
 - Overview: the "Prices and plan" card of ZEPHYR (today, tomorrow or 48 hours, tiles, home battery and solar strips, expected charge), with the planned appliances and the charger as labels and columns in the chart instead of the lowest and highest price. Shown when Control passes ZEPHYR's plan view on (`zephyr_control/plan_view`, or `plan_view` in the snapshot); otherwise the 24-hour chart stays.

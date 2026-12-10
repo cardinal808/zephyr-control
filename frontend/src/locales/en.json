@@ -182,7 +182,10 @@
       "charging": "Charging",
       "done": "Done",
       "blocked": "Blocked",
-      "solar": "Solar only"
+      "solar": "Solar only",
+      "external": "Via the app",
+      "full_or_absent": "Full or no car",
+      "wait_sun": "Waiting for sun"
     },
     "mode": {
       "plan": "By plan",
@@ -219,7 +222,10 @@
       "other_captain": "Someone else is driving the charger (for example the charger's app). Choose a mode to take over.",
       "charger_smart_mode": "The charger follows its own smart charging. Turn that off in the charger's app, then Control drives it.",
       "evcc_found": "EVCC also drives this charger. Choose a mode to take over, or leave it to EVCC.",
-      "plan_failed": "ZEPHYR could not make a plan. Control tries again."
+      "plan_failed": "ZEPHYR could not make a plan. Control tries again.",
+      "no_surplus": "Waiting for sun: there is too little solar to spare now. Control starts after 1 minute of enough sun.",
+      "full_or_absent": "The car took no power for 5 minutes: full or no car. This session is done.",
+      "grid_limit_other": "Slower for now: the grid room goes to the other charger and the house. Control continues as soon as there is room."
     },
     "continuous": "The car does not resume after a pause by itself. Control therefore plans without pauses.",
     "unreachable": "Not full in time: {goal} does not fit before {time}. Control charges as much as it can.",
@@ -231,7 +237,33 @@
       "replan": "ZEPHYR plans again after saving.",
       "cancel": "Cancel",
       "save": "Save"
-    }
+    },
+    "by_switch": "switch",
+    "one_phase": "1 phase ({line})",
+    "app_steers": "the app of {car} steers",
+    "the_car": "the car",
+    "and": "and",
+    "charges": "Charges",
+    "charging": "Charging",
+    "solar_over": "Solar to spare",
+    "assumed_hint": "A car is always plugged in: Control plans a session every day, ready by {time}.",
+    "cloud": "Works through the cloud: reacts slowly to the grid.",
+    "car": "Car",
+    "other_car": "Other car",
+    "app_charges": "The app charges",
+    "no_app_window": "No window from the app known yet.",
+    "advice": "ZEPHYR's advice",
+    "advice_good": "The app's window is good",
+    "advice_set": "Set in the app of {app}: {from} – {to}",
+    "advice_good_sub": "it cannot be cheaper before {time}",
+    "advice_sub": "saves {saving} · {energy} for {cost}",
+    "power": "Power",
+    "assumed": "(assumed)",
+    "measured": "measured ± {power}",
+    "accept": "Take over",
+    "external_note": "Control does not steer this charger: it counts in the plan and the grid room.",
+    "legend_app": "The app's window",
+    "legend_advice": "Advice for the app"
   },
   "overview": {
     "next24": "Next 24 hours",
@@ -283,5 +315,78 @@
       "user": "by you",
       "other": "by someone else"
     }
+  },
+  "climate": {
+    "section": "Climate",
+    "kind": {
+      "airco": "air conditioner",
+      "heat_pump": "heat pump",
+      "boiler": "electric water heater"
+    },
+    "hvac": {
+      "heat": "heating",
+      "cool": "cooling",
+      "heat_cool": "heat/cool",
+      "auto": "auto",
+      "dry": "dry",
+      "fan_only": "fan only",
+      "heat_pump": "heat pump",
+      "eco": "eco",
+      "electric": "electric",
+      "performance": "performance",
+      "high_demand": "high demand"
+    },
+    "switch": "switch",
+    "ready_by": "boost ready by {time}",
+    "modes": "Boost",
+    "mode": {
+      "plan": "By plan",
+      "solar": "Solar only",
+      "shadow": "Shadow",
+      "off": "Off"
+    },
+    "chip": {
+      "boosting": "Boost",
+      "sg_3": "Recommended on",
+      "on": "On",
+      "blocked": "Waits until tomorrow",
+      "other_state": "Other state",
+      "other_captain": "Someone else controls it",
+      "off": "Off",
+      "device_off": "Switched off",
+      "shadow": "Shadow",
+      "planned": "Planned",
+      "wait_sun": "Waiting for sun",
+      "idle": "Nothing planned"
+    },
+    "note": {
+      "blocked": "Changed by you. Control waits until tomorrow and sets nothing back.",
+      "other_state_sg": "In another state ({n}, {state}) — Control does nothing until it is back on normal.",
+      "other_state_switch": "Already switched on by someone else — Control does nothing.",
+      "other_captain": "Someone else controls this device. Choose a mode to take over.",
+      "device_off_airco": "The air conditioner is off. Control only boosts when it is on heating or cooling, and never switches it on itself.",
+      "device_off": "Switched off. Control only boosts when it is on, and never switches it on itself.",
+      "at_limit": "Already at the limit ({limit}): Control does not boost further now.",
+      "grid_limit": "Not now: the grid is full.",
+      "no_zephyr": "No connection with ZEPHYR: no boost.",
+      "solar": "Solar only: Control boosts as soon as there is solar to spare."
+    },
+    "sg": {
+      "1": "Blocked by the grid operator",
+      "2": "Normal",
+      "3": "Recommended on (boost)",
+      "4": "Forced on"
+    },
+    "switch_label": "Switch",
+    "on": "On",
+    "off": "Off",
+    "until_by_control": "until {time}, by Control",
+    "now": "Now",
+    "water_now": "Water now",
+    "setpoint": "Set to",
+    "target": "Target",
+    "boost": "boost",
+    "boost_today": "Boost today",
+    "next": "Next"
   }
 }

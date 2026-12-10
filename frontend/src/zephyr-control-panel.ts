@@ -8,7 +8,7 @@ import { property, state } from "lit/decorators.js";
 
 import { actionsOf, minutesLeft, reasonKey, toneOf, type ButtonKey } from "./appliances";
 import { errorCode, errorText, type ApplianceView, type ChargerView, type Snapshot } from "./api";
-import { chargerTone, chipKey, hhmmOf, kw, kwh } from "./charger-rules";
+import { chargerTone, chipKey, hhmmOf, kw, kwh, titleOf } from "./charger-rules";
 import { kindBadge } from "./kinds";
 import "./log";
 import {
@@ -26,6 +26,7 @@ import { element } from "./define";
 import "./dialog";
 import { CHANGED_EVENT } from "./settings";
 import "./charger";
+import "./climate";
 import { clock, euro } from "./format";
 import { language, t, type Lang } from "./i18n";
 import { theme } from "./theme";
@@ -270,7 +271,7 @@ export class ZephyrControlPanel extends LitElement {
               }}
             ></zephyr-control-settings>`
           : this.tab === "charger" && this.data?.chargers?.length
-            ? html`${this.data.chargers.map(
+            ? html`<div class="chargers ${this.data.chargers.length > 1 ? "two" : ""}">${this.data.chargers.map(
                 (c) => html`<zephyr-control-charger
                   .hass=${this.hass}
                   .language=${lang}
@@ -278,7 +279,7 @@ export class ZephyrControlPanel extends LitElement {
                   .charger=${c}
                   ?dark=${Boolean(this.hass?.themes?.darkMode)}
                 ></zephyr-control-charger>`,
-              )}`
+              )}</div>`
             : this.body(lang)}
       </main>
       ${planning
@@ -306,7 +307,7 @@ export class ZephyrControlPanel extends LitElement {
         ${text}
       </div>`;
     }
-    if (!d.appliances.length && !d.chargers?.length) return this.empty(lang);
+    if (!d.appliances.length && !d.chargers?.length && !d.climates?.length) return this.empty(lang);
     const active = d.appliances.filter((a) => !isQuiet(a));
     const quiet = d.appliances.filter((a) => isQuiet(a));
     const tonight = plannableTonight(d);
@@ -337,6 +338,20 @@ export class ZephyrControlPanel extends LitElement {
         ${(d.chargers ?? []).map((c) => this.chargerCard(lang, c))}
         ${quiet.map((a) => this.quietRow(lang, a))}
       </div>
+      ${d.climates?.length
+        ? html`<h2 class="section">${t(lang, "climate.section")}</h2>
+            <div class="grid">
+              ${d.climates.map(
+                (c) => html`<zephyr-control-climate
+                  .hass=${this.hass}
+                  .language=${lang}
+                  .climate=${c}
+                  .now=${d.now}
+                  ?dark=${Boolean(this.hass?.themes?.darkMode)}
+                ></zephyr-control-climate>`,
+              )}
+            </div>`
+        : nothing}
       <zephyr-control-log ?dark=${Boolean(this.hass?.themes?.darkMode)} .hass=${this.hass} .language=${lang} .data=${d}></zephyr-control-log>
     `;
   }
@@ -504,7 +519,8 @@ export class ZephyrControlPanel extends LitElement {
   private chargerCard(lang: Lang, c: ChargerView): TemplateResult {
     const loc = this.locale;
     const ready = hhmmOf(c.ready_by) ?? c.default_ready_by ?? null;
-    const sub = [t(lang, `charger.mode.${c.mode}`).toLowerCase()];
+    const sub = [c.control === "external" ? t(lang, "charger.app_steers", { car: c.car?.name ?? t(lang, "charger.the_car") }) : t(lang, `charger.mode.${c.mode}`).toLowerCase()];
+    if (c.car) sub.unshift(c.name);
     if (ready && c.state !== "idle") sub.push(t(lang, "charger.ready_by", { time: ready }).toLowerCase());
     const power = c.state !== "idle" ? kw(c.power_w, loc) : null;
     const detail: string[] = [];
@@ -514,7 +530,7 @@ export class ZephyrControlPanel extends LitElement {
       <div class="head">
         ${kindBadge("charger")}
         <div class="title">
-          <h3>${c.name}</h3>
+          <h3>${titleOf(c)}</h3>
           <span class="muted small">${sub.join(" · ")}</span>
         </div>
         <span class="chip ${chargerTone(c)}">${t(lang, chipKey(c))}</span>
@@ -664,6 +680,14 @@ export class ZephyrControlPanel extends LitElement {
         height: 8px;
         border-radius: 50%;
         background: var(--z-ok);
+      }
+      .chargers {
+        display: grid;
+        gap: 16px;
+        align-items: start;
+      }
+      .chargers.two {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
       }
       main {
         max-width: 1040px;

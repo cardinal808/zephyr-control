@@ -1,0 +1,66 @@
+// Rules of the climate cards (mock C6, approved 10-12): the chip, the note in plain words, the
+// line under the name and the next block. Pure functions, so they are tested without a browser.
+import type { ClimateView } from "./api";
+
+export type Tone = "good" | "info" | "neutral" | "warn" | "bad";
+
+export const BOOST_MODES = ["plan", "solar", "shadow", "off"] as const;
+
+/** The chip: a text key and a tone. */
+export function climateChip(c: ClimateView): { key: string; tone: Tone } {
+  if (c.state === "boosting") {
+    if (c.control === "sg_ready") return { key: "climate.chip.sg_3", tone: "good" };
+    if (c.control === "switch") return { key: "climate.chip.on", tone: "good" };
+    return { key: "climate.chip.boosting", tone: "good" };
+  }
+  if (c.state === "blocked") return { key: "climate.chip.blocked", tone: "warn" };
+  if (c.reason === "other_state") return { key: "climate.chip.other_state", tone: "warn" };
+  if (c.reason === "other_captain") return { key: "climate.chip.other_captain", tone: "warn" };
+  if (c.state === "off" || c.mode === "off") return { key: "climate.chip.off", tone: "neutral" };
+  if (c.reason === "device_off") return { key: "climate.chip.device_off", tone: "neutral" };
+  if (c.state === "shadow") return { key: "climate.chip.shadow", tone: "neutral" };
+  if (c.state === "planned") return { key: "climate.chip.planned", tone: "info" };
+  if (c.mode === "solar") return { key: "climate.chip.wait_sun", tone: "neutral" };
+  return { key: "climate.chip.idle", tone: "neutral" };
+}
+
+/** The note on the card, or null. Params are filled in by the card. */
+export function climateNote(c: ClimateView): { key: string; tone: "info" | "warn" | "bad" } | null {
+  if (c.state === "blocked") return { key: "climate.note.blocked", tone: "warn" };
+  switch (c.reason) {
+    case "other_state":
+      return {
+        key: c.control === "sg_ready" ? "climate.note.other_state_sg" : "climate.note.other_state_switch",
+        tone: "warn",
+      };
+    case "other_captain":
+      return { key: "climate.note.other_captain", tone: "warn" };
+    case "device_off":
+      return { key: c.kind === "airco" ? "climate.note.device_off_airco" : "climate.note.device_off", tone: "info" };
+    case "at_limit":
+      return { key: "climate.note.at_limit", tone: "info" };
+    case "grid_limit":
+      return { key: "climate.note.grid_limit", tone: "warn" };
+    case "no_zephyr":
+      return { key: "climate.note.no_zephyr", tone: "bad" };
+  }
+  if (c.mode === "solar" && c.state !== "boosting") return { key: "climate.note.solar", tone: "info" };
+  return null;
+}
+
+/** The block that runs now or comes next, or null. */
+export function nextBlock(c: ClimateView, nowIso: string): { start: string; end: string; now: boolean } | null {
+  const now = Date.parse(nowIso);
+  for (const b of [...c.blocks].sort((x, y) => x.start.localeCompare(y.start))) {
+    const s = Date.parse(b.start);
+    const e = Date.parse(b.end);
+    if (e <= now) continue;
+    return { start: b.start, end: b.end, now: s <= now };
+  }
+  return null;
+}
+
+/** The text key of the SG-ready state 1–4. */
+export function sgKey(n: number): string {
+  return `climate.sg.${n}`;
+}

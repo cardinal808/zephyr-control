@@ -1,6 +1,6 @@
 // Rules of the overview (mock C8, Overzicht): the summary tiles, the rows of the 24-hour timeline,
 // the price and solar band with the best moments, progress of what runs, and what was saved.
-import type { ApplianceView, ChargerView, Snapshot, TimelineQuarter } from "./api";
+import type { ApplianceView, ChargerView, ClimateView, Snapshot, TimelineQuarter } from "./api";
 
 const QUARTER_MS = 15 * 60_000;
 
@@ -50,11 +50,29 @@ export function chargerSpans(d: Snapshot, c: ChargerView): Span[] {
   const at = scale(d.now, d.horizon_end);
   if (!at) return [];
   const out: Span[] = [];
+  if (c.control === "external") {
+    // The app's window, not ZEPHYR's plan: drawn lighter (C9).
+    const w = c.external_window;
+    const s = w ? span(at, w.start, w.end, "window") : null;
+    return s ? [s] : [];
+  }
   for (const b of c.blocks) {
     const s = span(at, b.start, b.end, c.mode === "solar" ? "solar" : "planned");
     if (s) out.push(s.from === 0 && c.state === "charging" ? { ...s, kind: c.mode === "solar" ? "solar" : "running" } : s);
   }
   return out;
+}
+
+/** The boost blocks of a climate: the one running now green, the rest planned. */
+export function climateSpans(d: Snapshot, c: ClimateView): Span[] {
+  const at = scale(d.now, d.horizon_end);
+  if (!at || c.mode === "off") return [];
+  const out: Span[] = [];
+  for (const b of c.blocks) {
+    const s = span(at, b.start, b.end, "planned");
+    if (s) out.push(s.from === 0 && c.state === "boosting" ? { ...s, kind: "running" } : s);
+  }
+  return out.sort((x, y) => x.from - y.from);
 }
 
 /** Where *ready by* falls (the next HH:MM, or an ISO time), or null outside the bar. */
@@ -225,8 +243,15 @@ export function lanesOf(d: Snapshot): Lane[] {
   const now = Date.parse(d.now);
   const end = Date.parse(d.horizon_end);
   const iso = (f: number) => new Date(Math.round((now + f * (end - now)) / 60_000) * 60_000).toISOString();
-  const lane = (id: string, name: string, kind: string, spans: Span[]): Lane | null => {
-    if (!spans.length) return null;
+  const lane = (id: string, name: string, kind: string, raw: Span[]): Lane | null => {
+    if (!raw.length) return null;
+    // Adjacent blocks of the same kind as one span: 01:00 – 05:00, not 01:00 – 03:00, 03:00 – 05:00.
+    const spans: Span[] = [];
+    for (const s of [...raw].sort((x, y) => x.from - y.from)) {
+      const last = spans[spans.length - 1];
+      if (last && last.kind === s.kind && s.from - last.to < 1e-6) last.to = Math.max(last.to, s.to);
+      else spans.push({ ...s });
+    }
     return {
       id,
       name,
@@ -242,7 +267,11 @@ export function lanesOf(d: Snapshot): Lane[] {
     if (l) out.push(l);
   }
   for (const c of d.chargers ?? []) {
-    const l = lane(c.id, c.name, "charger", chargerSpans(d, c));
+    const l = lane(c.id, c.car?.name ?? c.name, "charger", chargerSpans(d, c));
+    if (l) out.push(l);
+  }
+  for (const c of d.climates ?? []) {
+    const l = lane(c.id, c.name, c.kind, climateSpans(d, c));
     if (l) out.push(l);
   }
   return out.sort((x, y) => x.spans[0].from - y.spans[0].from);
