@@ -385,7 +385,9 @@ async def test_add_a_peblar_and_only_one(hass: HomeAssistant) -> None:
     assert runner.charger.phases == 1 and runner.charger.max_w == 32 * 230
 
     result = await flows.async_init((entry.entry_id, SUBENTRY_CHARGER), context={"source": "user"})
-    assert result["type"] is FlowResultType.ABORT and result["reason"] == "single_charger"
+    assert result["type"] is FlowResultType.FORM  # a second charger only through EVCC (read only)
+    adapter = next(k for k in result["data_schema"].schema if k == "adapter")
+    assert result["data_schema"].schema[adapter].config["options"] == ["evcc"]
 
 
 async def test_the_panel_gets_the_charger(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> None:

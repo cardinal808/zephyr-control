@@ -114,6 +114,7 @@ def snapshot(entry: ZephyrControlConfigEntry) -> dict[str, Any]:
         "today": runtime.log.today(),
         "appliances": [_appliance(r) for r in runners],
         "chargers": [{"id": c.charger.id, "name": c.charger.name, **c.as_dict()} for c in runtime.chargers.values()],
+        "evcc": [{"id": e.source.id, "name": e.source.name, **e.as_dict()} for e in runtime.evcc.values()],
     }
 
 

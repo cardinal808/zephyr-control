@@ -24,6 +24,8 @@ from .appliances import Appliance, appliances_of
 from .charger_runner import ChargerRunner
 from .chargers import chargers_of
 from .const import CHARGER_STORAGE_KEY, SIGNAL_UPDATE, STORAGE_KEY, STORAGE_VERSION
+from .evcc import evcc_sources_of
+from .evcc_runner import EvccRunner
 from .link import ZephyrLink
 from .overview import Overview
 from .runner import ApplianceRunner
@@ -41,6 +43,7 @@ class ControlRuntime:
     chargers: dict[str, ChargerRunner]
     overview: Overview
     log: ActivityLog
+    evcc: dict[str, EvccRunner]
 
 
 type ZephyrControlConfigEntry = ConfigEntry[ControlRuntime]
@@ -84,7 +87,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrControlConfigEntry
         runner.log, runner.overview = log, overview
     for charger_runner in chargers.values():
         charger_runner.log, charger_runner.overview = log, overview
-    entry.runtime_data = ControlRuntime(link, appliances, runners, store, chargers, overview, log)
+    # EVCC drives a charger; Control reads it and reports its plan to ZEPHYR (read only).
+    evcc = {sid: EvccRunner(hass, link, source) for sid, source in evcc_sources_of(entry).items()}
+    entry.runtime_data = ControlRuntime(link, appliances, runners, store, chargers, overview, log, evcc)
     entry.async_on_unload(overview.async_start())
     entry.async_on_unload(link.async_start())
     entry.async_on_unload(link.async_add_listener(lambda: async_dispatcher_send(hass, SIGNAL_UPDATE)))
@@ -92,6 +97,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrControlConfigEntry
         entry.async_on_unload(runner.async_start())
     for charger_runner in chargers.values():
         entry.async_on_unload(charger_runner.async_start())
+    for evcc_runner in evcc.values():
+        entry.async_on_unload(evcc_runner.async_start())
     # An appliance added, changed or removed (subentries) reloads Control with the new set.
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

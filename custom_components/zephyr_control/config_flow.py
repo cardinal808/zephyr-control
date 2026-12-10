@@ -29,8 +29,10 @@ from .const import (
     CONF_DOOR,
     CONF_EFFICIENCY,
     CONF_ENERGY,
+    CONF_EVCC_URL,
     CONF_GRACE_MIN,
     CONF_KIND,
+    CONF_LOADPOINT,
     CONF_MAX_A,
     CONF_MIN_A,
     CONF_MODE,
@@ -52,6 +54,7 @@ from .const import (
     CONF_ZEPHYR_APPLIANCE,
     DEFAULT_CONFIRM_MIN,
     DEFAULT_EFFICIENCY,
+    DEFAULT_EVCC_URL,
     DEFAULT_GRACE_MIN,
     DEFAULT_MAX_A,
     DEFAULT_MIN_A,
@@ -62,6 +65,7 @@ from .const import (
     DEFAULT_TARGET_SOC,
     DOMAIN,
     ELECTROLUX,
+    EVCC,
     HOME_CONNECT,
     KINDS,
     LG_THINQ,
@@ -75,6 +79,7 @@ from .const import (
     WASHER,
     ZEPHYR,
 )
+from .evcc import EvccError, async_read_state, normalize_url, read_loadpoint, validate_evcc
 
 
 class ZephyrControlConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -514,6 +519,25 @@ def _clean_charger(base: dict[str, Any], user_input: dict[str, Any]) -> dict[str
     return data
 
 
+def _evcc_fields(values: dict[str, Any]) -> dict[Any, Any]:
+    return {
+        _req(CONF_EVCC_URL, values): selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.URL)),
+        vol.Required(CONF_LOADPOINT, default=values.get(CONF_LOADPOINT, 1)): selector.NumberSelector(
+            selector.NumberSelectorConfig(min=1, max=20, step=1, mode=selector.NumberSelectorMode.BOX)
+        ),
+        _req(CONF_ENERGY, values): _entity(["sensor"], "energy"),
+        _opt(CONF_POWER, values): _entity(["sensor"], "power"),
+    }
+
+
+def _clean_evcc(user_input: dict[str, Any]) -> dict[str, Any]:
+    data = {k: v for k, v in user_input.items() if v not in (None, "")}
+    data[CONF_ADAPTER] = EVCC
+    data[CONF_EVCC_URL] = normalize_url(str(data.get(CONF_EVCC_URL, "")))
+    data[CONF_LOADPOINT] = int(data.get(CONF_LOADPOINT, 1))
+    return data
+
+
 class ChargerSubentryFlow(ConfigSubentryFlow):
     """The EV charger (one in version 1, D4): how Control reaches it, then the installation, car and goal."""
 
@@ -523,21 +547,62 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         entry = self._get_entry()
-        if any(s.subentry_type == SUBENTRY_CHARGER for s in entry.subentries.values()):
-            return self.async_abort(reason="single_charger")
         if user_input is not None:
             self._name = str(user_input[CONF_NAME]).strip()
             self._base = {CONF_ADAPTER: user_input[CONF_ADAPTER]}
+            if user_input[CONF_ADAPTER] == EVCC:
+                return await self.async_step_evcc()
+            if any(s.subentry_type == SUBENTRY_CHARGER and s.data.get(CONF_ADAPTER) != EVCC for s in entry.subentries.values()):
+                return self.async_abort(reason="single_charger")
             if user_input[CONF_ADAPTER] == PEBLAR:
                 return await self.async_step_device()
             return await self.async_step_entities()
+        # One charger Control drives (D4); more chargers only through EVCC, which Control just reads.
+        driven = any(s.subentry_type == SUBENTRY_CHARGER and s.data.get(CONF_ADAPTER) != EVCC for s in entry.subentries.values())
         schema = vol.Schema(
             {
                 vol.Required(CONF_NAME): selector.TextSelector(),
-                vol.Required(CONF_ADAPTER, default=PEBLAR): _select(CHARGER_ADAPTERS, "charger_adapter"),
+                vol.Required(CONF_ADAPTER, default=EVCC if driven else PEBLAR): _select(
+                    (EVCC,) if driven else (*CHARGER_ADAPTERS, EVCC), "charger_adapter"
+                ),
             }
         )
         return self.async_show_form(step_id="user", data_schema=schema)
+
+    async def async_step_evcc(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """EVCC drives the charger: where Control reads it, and the charger's meters for ZEPHYR."""
+        errors: dict[str, str] = {}
+        values: dict[str, Any] = {CONF_EVCC_URL: DEFAULT_EVCC_URL, CONF_LOADPOINT: 1}
+        if user_input is not None:
+            data = _clean_evcc(user_input)
+            values = data
+            errors = await self._check_evcc(data, None)
+            if not errors:
+                return self.async_create_entry(title=self._name, data=data)
+        return self.async_show_form(step_id="evcc", data_schema=vol.Schema(_evcc_fields(values)), errors=errors)
+
+    async def _check_evcc(self, data: dict[str, Any], except_id: str | None) -> dict[str, str]:
+        try:
+            validate_evcc(data)
+        except ApplianceConfigError as err:
+            return {"base": str(err.args[0])}
+        taken = any(
+            s.subentry_type == SUBENTRY_CHARGER
+            and s.subentry_id != except_id
+            and s.data.get(CONF_ADAPTER) == EVCC
+            and normalize_url(str(s.data.get(CONF_EVCC_URL))) == data[CONF_EVCC_URL]
+            and s.data.get(CONF_LOADPOINT) == data[CONF_LOADPOINT]
+            for s in self._get_entry().subentries.values()
+        )
+        if taken:
+            return {CONF_LOADPOINT: "evcc_taken"}
+        try:
+            state = await async_read_state(self.hass, data[CONF_EVCC_URL])
+        except EvccError:
+            return {CONF_EVCC_URL: "evcc_cannot_connect"}
+        if read_loadpoint(state, data[CONF_LOADPOINT]) is None:
+            return {CONF_LOADPOINT: "loadpoint_not_found"}
+        return {}
 
     async def async_step_device(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         if user_input is not None:
@@ -596,6 +661,8 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
         """Everything but the adapter and the device (for those: remove and add again)."""
         entry = self._get_entry()
         subentry = self._get_reconfigure_subentry()
+        if subentry.data.get(CONF_ADAPTER) == EVCC:
+            return await self._reconfigure_evcc(user_input)
         base = {k: subentry.data[k] for k in (CONF_ADAPTER, CONF_DEVICE) if k in subentry.data}
         values: dict[str, Any] = dict(subentry.data)
         errors: dict[str, str] = {}
@@ -618,3 +685,16 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
             }
         fields = {**fields, **_charger_settings_fields(values)}
         return self.async_show_form(step_id="reconfigure", data_schema=vol.Schema(fields), errors=errors)
+
+    async def _reconfigure_evcc(self, user_input: dict[str, Any] | None) -> SubentryFlowResult:
+        entry = self._get_entry()
+        subentry = self._get_reconfigure_subentry()
+        values: dict[str, Any] = dict(subentry.data)
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            data = _clean_evcc(user_input)
+            values = data
+            errors = await self._check_evcc(data, subentry.subentry_id)
+            if not errors:
+                return self.async_update_and_abort(entry, subentry, data=data)
+        return self.async_show_form(step_id="reconfigure_evcc", data_schema=vol.Schema(_evcc_fields(values)), errors=errors)
