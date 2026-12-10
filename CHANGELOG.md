@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.1.31 — EVCC: report the plan with `origin`
+ZEPHYR's contract (feature `fixed_blocks`).
+- EVCC's plan is sent to ZEPHYR with `origin: evcc`, as ZEPHYR's contract has it; `source` stays for any or solar only. Before, ZEPHYR refused the request and heard nothing of EVCC's plan.
+
 ### 0.1.30 — Price chart as in ZEPHYR, with the planned appliances
 SPEC-zephyr-control C8, after the approved mock.
 - *Next 24 hours* is now ZEPHYR's price chart: a bar per quarter, green when cheap, grey when normal, red when dear (the same colours and rule as in ZEPHYR), with the price now and the range.
