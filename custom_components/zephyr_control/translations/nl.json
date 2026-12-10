@@ -44,6 +44,17 @@
           "done": "Klaar",
           "blocked": "Wordt door een ander gestuurd"
         }
+      },
+      "climate_state": {
+        "name": "Boost",
+        "state": {
+          "idle": "Rust",
+          "planned": "Gepland",
+          "boosting": "Boost actief",
+          "blocked": "Gepauzeerd tot morgen",
+          "shadow": "Schaduw (zou boosten)",
+          "off": "Uit"
+        }
       }
     },
     "button": {
@@ -65,6 +76,15 @@
           "now": "Nu laden",
           "solar": "Alleen zon",
           "off": "Niet laden"
+        }
+      },
+      "boost_mode": {
+        "name": "Boostmodus",
+        "state": {
+          "plan": "Volgens plan",
+          "solar": "Alleen zon",
+          "shadow": "Schaduw (niets sturen)",
+          "off": "Uit"
         }
       }
     },
@@ -362,6 +382,77 @@
         "single_charger": "Deze versie stuurt één laadpaal; die is al ingesteld.",
         "reconfigure_successful": "Het apparaat is gewijzigd."
       }
+    },
+    "climate": {
+      "initiate_flow": {
+        "user": "Airco of warmtepomp toevoegen",
+        "reconfigure": "Wijzigen"
+      },
+      "entry_type": "Verwarmen en koelen",
+      "step": {
+        "user": {
+          "title": "Airco of warmtepomp",
+          "description": "Control verwarmt of koelt iets voor in ZEPHYR's goedkoopste of zonnigste uren. Nooit minder comfort: alleen omhoog bij verwarmen, alleen omlaag bij koelen.",
+          "data": {
+            "name": "Naam",
+            "kind": "Soort",
+            "climate_entity": "Klimaatentiteit",
+            "power_entity": "Vermogen",
+            "energy_entity": "Energiemeter (totaal)",
+            "offset": "Boost",
+            "max_heat": "Verwarm hoogstens tot",
+            "min_cool": "Koel hoogstens tot",
+            "boost_kwh": "Boost-energie per dag",
+            "power_w": "Vermogen tijdens boost",
+            "earliest": "Niet voor",
+            "ready_by": "Klaar om"
+          },
+          "data_description": {
+            "name": "Optioneel; anders de naam van de klimaatentiteit.",
+            "climate_entity": "De airco of de kamerunit van de warmtepomp. Control boost alleen als hij al verwarmt of koelt; hij zet hem nooit aan of uit en verandert de modus niet.",
+            "power_entity": "Optioneel: om te zien wat de boost verbruikt.",
+            "energy_entity": "Optioneel: hiermee meldt Control het apparaat bij ZEPHYR aan als grootverbruiker.",
+            "offset": "Graden bij het setpoint (verwarmen) of eraf (koelen) in goedkope of zonnige uren.",
+            "boost_kwh": "Energie die ZEPHYR per dag in de goedkoopste of zonnigste uren mag zetten.",
+            "power_w": "Ongeveer wat het apparaat trekt tijdens een boost.",
+            "ready_by": "De boost van een dag is dan klaar, voor de dure avond."
+          }
+        },
+        "reconfigure": {
+          "title": "Airco of warmtepomp",
+          "data": {
+            "climate_entity": "Klimaatentiteit",
+            "power_entity": "Vermogen",
+            "energy_entity": "Energiemeter (totaal)",
+            "offset": "Boost",
+            "max_heat": "Verwarm hoogstens tot",
+            "min_cool": "Koel hoogstens tot",
+            "boost_kwh": "Boost-energie per dag",
+            "power_w": "Vermogen tijdens boost",
+            "earliest": "Niet voor",
+            "ready_by": "Klaar om"
+          },
+          "data_description": {
+            "climate_entity": "De airco of de kamerunit van de warmtepomp. Control boost alleen als hij al verwarmt of koelt; hij zet hem nooit aan of uit en verandert de modus niet.",
+            "power_entity": "Optioneel: om te zien wat de boost verbruikt.",
+            "energy_entity": "Optioneel: hiermee meldt Control het apparaat bij ZEPHYR aan als grootverbruiker.",
+            "offset": "Graden bij het setpoint (verwarmen) of eraf (koelen) in goedkope of zonnige uren.",
+            "boost_kwh": "Energie die ZEPHYR per dag in de goedkoopste of zonnigste uren mag zetten.",
+            "power_w": "Ongeveer wat het apparaat trekt tijdens een boost.",
+            "ready_by": "De boost van een dag is dan klaar, voor de dure avond."
+          }
+        }
+      },
+      "error": {
+        "climate_required": "Kies een klimaatentiteit.",
+        "offset_range": "De boost moet tussen 0 en 5 °C liggen.",
+        "boost_positive": "Boost-energie en vermogen moeten groter dan nul zijn.",
+        "climate_taken": "Deze klimaatentiteit zit al in Control.",
+        "unknown_kind": "Onbekende soort."
+      },
+      "abort": {
+        "reconfigure_successful": "Opgeslagen."
+      }
     }
   },
   "selector": {
@@ -398,6 +489,12 @@
       "options": {
         "1": "1 fase",
         "3": "3 fasen"
+      }
+    },
+    "climate_kind": {
+      "options": {
+        "airco": "Airco",
+        "heat_pump": "Warmtepomp"
       }
     }
   },

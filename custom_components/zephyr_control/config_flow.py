@@ -13,13 +13,18 @@ from homeassistant.helpers import selector
 
 from .appliances import ApplianceConfigError, validate, zephyr_name_taken
 from .chargers import validate_charger
+from .climates import validate_climate
 from .const import (
     ADAPTERS,
+    AIRCO,
     BRAND_ADAPTERS,
     CHARGER_ADAPTERS,
+    CLIMATE_KINDS,
     CONF_ADAPTER,
     CONF_BATTERY_KWH,
+    CONF_BOOST_KWH,
     CONF_CHARGE_SWITCH,
+    CONF_CLIMATE,
     CONF_CONFIRM_MIN,
     CONF_CONNECTED,
     CONF_CONNECTED_STATES,
@@ -27,17 +32,22 @@ from .const import (
     CONF_DEVICE,
     CONF_DONE_BY,
     CONF_DOOR,
+    CONF_EARLIEST,
     CONF_EFFICIENCY,
     CONF_ENERGY,
     CONF_GRACE_MIN,
     CONF_KIND,
     CONF_MAX_A,
+    CONF_MAX_HEAT,
     CONF_MIN_A,
+    CONF_MIN_COOL,
     CONF_MODE,
     CONF_NAME,
+    CONF_OFFSET,
     CONF_PHASE_SWITCH,
     CONF_PHASES,
     CONF_POWER,
+    CONF_POWER_W,
     CONF_READY,
     CONF_READY_BY,
     CONF_RUNNING_W,
@@ -50,12 +60,18 @@ from .const import (
     CONF_TARGET_KWH,
     CONF_TARGET_SOC,
     CONF_ZEPHYR_APPLIANCE,
+    DEFAULT_BOOST_KWH,
+    DEFAULT_CLIMATE_READY_BY,
     DEFAULT_CONFIRM_MIN,
     DEFAULT_EFFICIENCY,
     DEFAULT_GRACE_MIN,
     DEFAULT_MAX_A,
+    DEFAULT_MAX_HEAT,
     DEFAULT_MIN_A,
+    DEFAULT_MIN_COOL,
+    DEFAULT_OFFSET,
     DEFAULT_PHASES,
+    DEFAULT_POWER_W,
     DEFAULT_READY_BY,
     DEFAULT_RUNNING_W,
     DEFAULT_TARGET_KWH,
@@ -72,6 +88,7 @@ from .const import (
     PLUG,
     SUBENTRY_APPLIANCE,
     SUBENTRY_CHARGER,
+    SUBENTRY_CLIMATE,
     WASHER,
     ZEPHYR,
 )
@@ -83,7 +100,11 @@ class ZephyrControlConfigFlow(ConfigFlow, domain=DOMAIN):
     @classmethod
     @callback
     def async_get_supported_subentry_types(cls, config_entry: ConfigEntry[Any]) -> dict[str, type[ConfigSubentryFlow]]:
-        return {SUBENTRY_APPLIANCE: ApplianceSubentryFlow, SUBENTRY_CHARGER: ChargerSubentryFlow}
+        return {
+            SUBENTRY_APPLIANCE: ApplianceSubentryFlow,
+            SUBENTRY_CHARGER: ChargerSubentryFlow,
+            SUBENTRY_CLIMATE: ClimateSubentryFlow,
+        }
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
@@ -618,3 +639,89 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
             }
         fields = {**fields, **_charger_settings_fields(values)}
         return self.async_show_form(step_id="reconfigure", data_schema=vol.Schema(fields), errors=errors)
+
+
+def _box(minimum: float, maximum: float, step: float, unit: str) -> selector.NumberSelector:
+    return selector.NumberSelector(
+        selector.NumberSelectorConfig(min=minimum, max=maximum, step=step, unit_of_measurement=unit, mode=selector.NumberSelectorMode.BOX)
+    )
+
+
+def _climate_fields(values: dict[str, Any]) -> dict[Any, Any]:
+    """The climate entity, optional meters, and how far and how much Control may boost."""
+    return {
+        _req(CONF_CLIMATE, values): _entity(["climate"]),
+        _opt(CONF_POWER, values): _entity(["sensor"], "power"),
+        _opt(CONF_ENERGY, values): _entity(["sensor"], "energy"),
+        vol.Required(CONF_OFFSET, default=values.get(CONF_OFFSET, DEFAULT_OFFSET)): _box(0.5, 5, 0.5, "°C"),
+        vol.Required(CONF_MAX_HEAT, default=values.get(CONF_MAX_HEAT, DEFAULT_MAX_HEAT)): _box(15, 28, 0.5, "°C"),
+        vol.Required(CONF_MIN_COOL, default=values.get(CONF_MIN_COOL, DEFAULT_MIN_COOL)): _box(16, 28, 0.5, "°C"),
+        vol.Required(CONF_BOOST_KWH, default=values.get(CONF_BOOST_KWH, DEFAULT_BOOST_KWH)): _box(0.5, 30, 0.5, "kWh"),
+        vol.Required(CONF_POWER_W, default=values.get(CONF_POWER_W, DEFAULT_POWER_W)): _box(200, 10000, 50, "W"),
+        _opt(CONF_EARLIEST, values): selector.TimeSelector(),
+        vol.Required(CONF_READY_BY, default=values.get(CONF_READY_BY, DEFAULT_CLIMATE_READY_BY)): selector.TimeSelector(),
+    }
+
+
+def _clean_climate(base: dict[str, Any], user_input: dict[str, Any]) -> dict[str, Any]:
+    data = {**base, **{k: v for k, v in user_input.items() if v not in (None, "")}}
+    for key in (CONF_POWER, CONF_ENERGY, CONF_EARLIEST):
+        if user_input.get(key) in (None, ""):
+            data.pop(key, None)
+    for key in (CONF_OFFSET, CONF_MAX_HEAT, CONF_MIN_COOL, CONF_BOOST_KWH):
+        if key in data:
+            data[key] = float(data[key])
+    if CONF_POWER_W in data:
+        data[CONF_POWER_W] = int(data[CONF_POWER_W])
+    return data
+
+
+class ClimateSubentryFlow(ConfigSubentryFlow):
+    """An airco or heat pump Control may boost (C6a): only when it already heats or cools, never on or off."""
+
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        errors: dict[str, str] = {}
+        values: dict[str, Any] = {CONF_KIND: AIRCO}
+        if user_input is not None:
+            name = str(user_input.pop(CONF_NAME, "")).strip()
+            data = _clean_climate({}, user_input)
+            values = {**data, CONF_NAME: name}
+            errors = self._check(data, None)
+            if not errors:
+                return self.async_create_entry(title=name or self._title(data), data=data)
+        schema = vol.Schema(
+            {
+                _opt(CONF_NAME, values): selector.TextSelector(),
+                vol.Required(CONF_KIND, default=values.get(CONF_KIND, AIRCO)): _select(CLIMATE_KINDS, "climate_kind"),
+                **_climate_fields(values),
+            }
+        )
+        return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
+
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        entry = self._get_entry()
+        subentry = self._get_reconfigure_subentry()
+        values: dict[str, Any] = dict(subentry.data)
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            data = _clean_climate({CONF_KIND: subentry.data[CONF_KIND]}, user_input)
+            values = data
+            errors = self._check(data, subentry.subentry_id)
+            if not errors:
+                return self.async_update_and_abort(entry, subentry, data=data)
+        return self.async_show_form(step_id="reconfigure", data_schema=vol.Schema(_climate_fields(values)), errors=errors)
+
+    def _title(self, data: dict[str, Any]) -> str:
+        state = self.hass.states.get(str(data.get(CONF_CLIMATE)))
+        return str(state.name) if state is not None else str(data.get(CONF_CLIMATE))
+
+    def _check(self, data: dict[str, Any], except_id: str | None) -> dict[str, str]:
+        try:
+            validate_climate(data)
+        except ApplianceConfigError as err:
+            return {"base": str(err.args[0])}
+        taken = any(
+            s.subentry_type == SUBENTRY_CLIMATE and s.subentry_id != except_id and s.data.get(CONF_CLIMATE) == data.get(CONF_CLIMATE)
+            for s in self._get_entry().subentries.values()
+        )
+        return {CONF_CLIMATE: "climate_taken"} if taken else {}
