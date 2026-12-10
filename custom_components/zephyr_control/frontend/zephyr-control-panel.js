@@ -29,11 +29,11 @@ var e = globalThis, t = e.ShadowRoot && (e.ShadyCSS === void 0 || e.ShadyCSS.nat
 	let t = "";
 	for (let n of e.cssRules) t += n.cssText;
 	return a(t);
-})(e) : e, { is: l, defineProperty: u, getOwnPropertyDescriptor: d, getOwnPropertyNames: f, getOwnPropertySymbols: ee, getPrototypeOf: te } = Object, p = globalThis, ne = p.trustedTypes, re = ne ? ne.emptyScript : "", ie = p.reactiveElementPolyfillSupport, m = (e, t) => e, ae = {
+})(e) : e, { is: l, defineProperty: u, getOwnPropertyDescriptor: d, getOwnPropertyNames: f, getOwnPropertySymbols: ee, getPrototypeOf: p } = Object, m = globalThis, te = m.trustedTypes, ne = te ? te.emptyScript : "", re = m.reactiveElementPolyfillSupport, ie = (e, t) => e, ae = {
 	toAttribute(e, t) {
 		switch (t) {
 			case Boolean:
-				e = e ? re : null;
+				e = e ? ne : null;
 				break;
 			case Object:
 			case Array: e = e == null ? e : JSON.stringify(e);
@@ -66,7 +66,7 @@ var e = globalThis, t = e.ShadowRoot && (e.ShadyCSS === void 0 || e.ShadyCSS.nat
 	useDefault: !1,
 	hasChanged: oe
 };
-Symbol.metadata ??= Symbol("metadata"), p.litPropertyMetadata ??= /* @__PURE__ */ new WeakMap();
+Symbol.metadata ??= Symbol("metadata"), m.litPropertyMetadata ??= /* @__PURE__ */ new WeakMap();
 var h = class extends HTMLElement {
 	static addInitializer(e) {
 		this._$Ei(), (this.l ??= []).push(e);
@@ -103,13 +103,13 @@ var h = class extends HTMLElement {
 		return this.elementProperties.get(e) ?? se;
 	}
 	static _$Ei() {
-		if (this.hasOwnProperty(m("elementProperties"))) return;
-		let e = te(this);
+		if (this.hasOwnProperty(ie("elementProperties"))) return;
+		let e = p(this);
 		e.finalize(), e.l !== void 0 && (this.l = [...e.l]), this.elementProperties = new Map(e.elementProperties);
 	}
 	static finalize() {
-		if (this.hasOwnProperty(m("finalized"))) return;
-		if (this.finalized = !0, this._$Ei(), this.hasOwnProperty(m("properties"))) {
+		if (this.hasOwnProperty(ie("finalized"))) return;
+		if (this.finalized = !0, this._$Ei(), this.hasOwnProperty(ie("properties"))) {
 			let e = this.properties, t = [...f(e), ...ee(e)];
 			for (let n of t) this.createProperty(n, e[n]);
 		}
@@ -251,36 +251,36 @@ var h = class extends HTMLElement {
 	updated(e) {}
 	firstUpdated(e) {}
 };
-h.elementStyles = [], h.shadowRootOptions = { mode: "open" }, h[m("elementProperties")] = /* @__PURE__ */ new Map(), h[m("finalized")] = /* @__PURE__ */ new Map(), ie?.({ ReactiveElement: h }), (p.reactiveElementVersions ??= []).push("2.1.2");
+h.elementStyles = [], h.shadowRootOptions = { mode: "open" }, h[ie("elementProperties")] = /* @__PURE__ */ new Map(), h[ie("finalized")] = /* @__PURE__ */ new Map(), re?.({ ReactiveElement: h }), (m.reactiveElementVersions ??= []).push("2.1.2");
 // node_modules/lit-html/lit-html.js
-var ce = globalThis, le = (e) => e, ue = ce.trustedTypes, de = ue ? ue.createPolicy("lit-html", { createHTML: (e) => e }) : void 0, fe = "$lit$", g = `lit$${Math.random().toFixed(9).slice(2)}$`, pe = "?" + g, me = `<${pe}>`, _ = document, v = () => _.createComment(""), y = (e) => e === null || typeof e != "object" && typeof e != "function", he = Array.isArray, ge = (e) => he(e) || typeof e?.[Symbol.iterator] == "function", _e = "[ 	\n\f\r]", b = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, ve = /-->/g, ye = />/g, x = RegExp(`>|${_e}(?:([^\\s"'>=/]+)(${_e}*=${_e}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`, "g"), be = /'/g, xe = /"/g, Se = /^(?:script|style|textarea|title)$/i, Ce = (e) => (t, ...n) => ({
+var ce = globalThis, le = (e) => e, ue = ce.trustedTypes, de = ue ? ue.createPolicy("lit-html", { createHTML: (e) => e }) : void 0, fe = "$lit$", g = `lit$${Math.random().toFixed(9).slice(2)}$`, pe = "?" + g, me = `<${pe}>`, _ = document, he = () => _.createComment(""), ge = (e) => e === null || typeof e != "object" && typeof e != "function", _e = Array.isArray, ve = (e) => _e(e) || typeof e?.[Symbol.iterator] == "function", ye = "[ 	\n\f\r]", be = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, xe = /-->/g, Se = />/g, v = RegExp(`>|${ye}(?:([^\\s"'>=/]+)(${ye}*=${ye}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`, "g"), Ce = /'/g, we = /"/g, Te = /^(?:script|style|textarea|title)$/i, Ee = (e) => (t, ...n) => ({
 	_$litType$: e,
 	strings: t,
 	values: n
-}), S = Ce(1), C = Ce(2), w = Symbol.for("lit-noChange"), T = Symbol.for("lit-nothing"), we = /* @__PURE__ */ new WeakMap(), E = _.createTreeWalker(_, 129);
-function Te(e, t) {
-	if (!he(e) || !e.hasOwnProperty("raw")) throw Error("invalid template strings array");
+}), y = Ee(1), b = Ee(2), x = Symbol.for("lit-noChange"), S = Symbol.for("lit-nothing"), De = /* @__PURE__ */ new WeakMap(), C = _.createTreeWalker(_, 129);
+function Oe(e, t) {
+	if (!_e(e) || !e.hasOwnProperty("raw")) throw Error("invalid template strings array");
 	return de === void 0 ? t : de.createHTML(t);
 }
-var Ee = (e, t) => {
-	let n = e.length - 1, r = [], i, a = t === 2 ? "<svg>" : t === 3 ? "<math>" : "", o = b;
+var ke = (e, t) => {
+	let n = e.length - 1, r = [], i, a = t === 2 ? "<svg>" : t === 3 ? "<math>" : "", o = be;
 	for (let t = 0; t < n; t++) {
 		let n = e[t], s, c, l = -1, u = 0;
-		for (; u < n.length && (o.lastIndex = u, c = o.exec(n), c !== null);) u = o.lastIndex, o === b ? c[1] === "!--" ? o = ve : c[1] === void 0 ? c[2] === void 0 ? c[3] !== void 0 && (o = x) : (Se.test(c[2]) && (i = RegExp("</" + c[2], "g")), o = x) : o = ye : o === x ? c[0] === ">" ? (o = i ?? b, l = -1) : c[1] === void 0 ? l = -2 : (l = o.lastIndex - c[2].length, s = c[1], o = c[3] === void 0 ? x : c[3] === "\"" ? xe : be) : o === xe || o === be ? o = x : o === ve || o === ye ? o = b : (o = x, i = void 0);
-		let d = o === x && e[t + 1].startsWith("/>") ? " " : "";
-		a += o === b ? n + me : l >= 0 ? (r.push(s), n.slice(0, l) + fe + n.slice(l) + g + d) : n + g + (l === -2 ? t : d);
+		for (; u < n.length && (o.lastIndex = u, c = o.exec(n), c !== null);) u = o.lastIndex, o === be ? c[1] === "!--" ? o = xe : c[1] === void 0 ? c[2] === void 0 ? c[3] !== void 0 && (o = v) : (Te.test(c[2]) && (i = RegExp("</" + c[2], "g")), o = v) : o = Se : o === v ? c[0] === ">" ? (o = i ?? be, l = -1) : c[1] === void 0 ? l = -2 : (l = o.lastIndex - c[2].length, s = c[1], o = c[3] === void 0 ? v : c[3] === "\"" ? we : Ce) : o === we || o === Ce ? o = v : o === xe || o === Se ? o = be : (o = v, i = void 0);
+		let d = o === v && e[t + 1].startsWith("/>") ? " " : "";
+		a += o === be ? n + me : l >= 0 ? (r.push(s), n.slice(0, l) + fe + n.slice(l) + g + d) : n + g + (l === -2 ? t : d);
 	}
-	return [Te(e, a + (e[n] || "<?>") + (t === 2 ? "</svg>" : t === 3 ? "</math>" : "")), r];
-}, De = class e {
+	return [Oe(e, a + (e[n] || "<?>") + (t === 2 ? "</svg>" : t === 3 ? "</math>" : "")), r];
+}, Ae = class e {
 	constructor({ strings: t, _$litType$: n }, r) {
 		let i;
 		this.parts = [];
-		let a = 0, o = 0, s = t.length - 1, c = this.parts, [l, u] = Ee(t, n);
-		if (this.el = e.createElement(l, r), E.currentNode = this.el.content, n === 2 || n === 3) {
+		let a = 0, o = 0, s = t.length - 1, c = this.parts, [l, u] = ke(t, n);
+		if (this.el = e.createElement(l, r), C.currentNode = this.el.content, n === 2 || n === 3) {
 			let e = this.el.content.firstChild;
 			e.replaceWith(...e.childNodes);
 		}
-		for (; (i = E.nextNode()) !== null && c.length < s;) {
+		for (; (i = C.nextNode()) !== null && c.length < s;) {
 			if (i.nodeType === 1) {
 				if (i.hasAttributes()) for (let e of i.getAttributeNames()) if (e.endsWith(fe)) {
 					let t = u[o++], n = i.getAttribute(e).split(g), r = /([.?@])?(.*)/.exec(t);
@@ -289,21 +289,21 @@ var Ee = (e, t) => {
 						index: a,
 						name: r[2],
 						strings: n,
-						ctor: r[1] === "." ? Ae : r[1] === "?" ? je : r[1] === "@" ? Me : O
+						ctor: r[1] === "." ? Pe : r[1] === "?" ? Fe : r[1] === "@" ? Ie : Ne
 					}), i.removeAttribute(e);
 				} else e.startsWith(g) && (c.push({
 					type: 6,
 					index: a
 				}), i.removeAttribute(e));
-				if (Se.test(i.tagName)) {
+				if (Te.test(i.tagName)) {
 					let e = i.textContent.split(g), t = e.length - 1;
 					if (t > 0) {
 						i.textContent = ue ? ue.emptyScript : "";
-						for (let n = 0; n < t; n++) i.append(e[n], v()), E.nextNode(), c.push({
+						for (let n = 0; n < t; n++) i.append(e[n], he()), C.nextNode(), c.push({
 							type: 2,
 							index: ++a
 						});
-						i.append(e[t], v());
+						i.append(e[t], he());
 					}
 				}
 			} else if (i.nodeType === 8) {
@@ -327,12 +327,12 @@ var Ee = (e, t) => {
 		return n.innerHTML = e, n;
 	}
 };
-function D(e, t, n = e, r) {
-	if (t === w) return t;
-	let i = r === void 0 ? n._$Cl : n._$Co?.[r], a = y(t) ? void 0 : t._$litDirective$;
-	return i?.constructor !== a && (i?._$AO?.(!1), a === void 0 ? i = void 0 : (i = new a(e), i._$AT(e, n, r)), r === void 0 ? n._$Cl = i : (n._$Co ??= [])[r] = i), i !== void 0 && (t = D(e, i._$AS(e, t.values), i, r)), t;
+function w(e, t, n = e, r) {
+	if (t === x) return t;
+	let i = r === void 0 ? n._$Cl : n._$Co?.[r], a = ge(t) ? void 0 : t._$litDirective$;
+	return i?.constructor !== a && (i?._$AO?.(!1), a === void 0 ? i = void 0 : (i = new a(e), i._$AT(e, n, r)), r === void 0 ? n._$Cl = i : (n._$Co ??= [])[r] = i), i !== void 0 && (t = w(e, i._$AS(e, t.values), i, r)), t;
 }
-var Oe = class {
+var je = class {
 	constructor(e, t) {
 		this._$AV = [], this._$AN = void 0, this._$AD = e, this._$AM = t;
 	}
@@ -344,27 +344,27 @@ var Oe = class {
 	}
 	u(e) {
 		let { el: { content: t }, parts: n } = this._$AD, r = (e?.creationScope ?? _).importNode(t, !0);
-		E.currentNode = r;
-		let i = E.nextNode(), a = 0, o = 0, s = n[0];
+		C.currentNode = r;
+		let i = C.nextNode(), a = 0, o = 0, s = n[0];
 		for (; s !== void 0;) {
 			if (a === s.index) {
 				let t;
-				s.type === 2 ? t = new ke(i, i.nextSibling, this, e) : s.type === 1 ? t = new s.ctor(i, s.name, s.strings, this, e) : s.type === 6 && (t = new Ne(i, this, e)), this._$AV.push(t), s = n[++o];
+				s.type === 2 ? t = new Me(i, i.nextSibling, this, e) : s.type === 1 ? t = new s.ctor(i, s.name, s.strings, this, e) : s.type === 6 && (t = new Le(i, this, e)), this._$AV.push(t), s = n[++o];
 			}
-			a !== s?.index && (i = E.nextNode(), a++);
+			a !== s?.index && (i = C.nextNode(), a++);
 		}
-		return E.currentNode = _, r;
+		return C.currentNode = _, r;
 	}
 	p(e) {
 		let t = 0;
 		for (let n of this._$AV) n !== void 0 && (n.strings === void 0 ? n._$AI(e[t]) : (n._$AI(e, n, t), t += n.strings.length - 2)), t++;
 	}
-}, ke = class e {
+}, Me = class e {
 	get _$AU() {
 		return this._$AM?._$AU ?? this._$Cv;
 	}
 	constructor(e, t, n, r) {
-		this.type = 2, this._$AH = T, this._$AN = void 0, this._$AA = e, this._$AB = t, this._$AM = n, this.options = r, this._$Cv = r?.isConnected ?? !0;
+		this.type = 2, this._$AH = S, this._$AN = void 0, this._$AA = e, this._$AB = t, this._$AM = n, this.options = r, this._$Cv = r?.isConnected ?? !0;
 	}
 	get parentNode() {
 		let e = this._$AA.parentNode, t = this._$AM;
@@ -377,7 +377,7 @@ var Oe = class {
 		return this._$AB;
 	}
 	_$AI(e, t = this) {
-		e = D(this, e, t), y(e) ? e === T || e == null || e === "" ? (this._$AH !== T && this._$AR(), this._$AH = T) : e !== this._$AH && e !== w && this._(e) : e._$litType$ === void 0 ? e.nodeType === void 0 ? ge(e) ? this.k(e) : this._(e) : this.T(e) : this.$(e);
+		e = w(this, e, t), ge(e) ? e === S || e == null || e === "" ? (this._$AH !== S && this._$AR(), this._$AH = S) : e !== this._$AH && e !== x && this._(e) : e._$litType$ === void 0 ? e.nodeType === void 0 ? ve(e) ? this.k(e) : this._(e) : this.T(e) : this.$(e);
 	}
 	O(e) {
 		return this._$AA.parentNode.insertBefore(e, this._$AB);
@@ -386,24 +386,24 @@ var Oe = class {
 		this._$AH !== e && (this._$AR(), this._$AH = this.O(e));
 	}
 	_(e) {
-		this._$AH !== T && y(this._$AH) ? this._$AA.nextSibling.data = e : this.T(_.createTextNode(e)), this._$AH = e;
+		this._$AH !== S && ge(this._$AH) ? this._$AA.nextSibling.data = e : this.T(_.createTextNode(e)), this._$AH = e;
 	}
 	$(e) {
-		let { values: t, _$litType$: n } = e, r = typeof n == "number" ? this._$AC(e) : (n.el === void 0 && (n.el = De.createElement(Te(n.h, n.h[0]), this.options)), n);
+		let { values: t, _$litType$: n } = e, r = typeof n == "number" ? this._$AC(e) : (n.el === void 0 && (n.el = Ae.createElement(Oe(n.h, n.h[0]), this.options)), n);
 		if (this._$AH?._$AD === r) this._$AH.p(t);
 		else {
-			let e = new Oe(r, this), n = e.u(this.options);
+			let e = new je(r, this), n = e.u(this.options);
 			e.p(t), this.T(n), this._$AH = e;
 		}
 	}
 	_$AC(e) {
-		let t = we.get(e.strings);
-		return t === void 0 && we.set(e.strings, t = new De(e)), t;
+		let t = De.get(e.strings);
+		return t === void 0 && De.set(e.strings, t = new Ae(e)), t;
 	}
 	k(t) {
-		he(this._$AH) || (this._$AH = [], this._$AR());
+		_e(this._$AH) || (this._$AH = [], this._$AR());
 		let n = this._$AH, r, i = 0;
-		for (let a of t) i === n.length ? n.push(r = new e(this.O(v()), this.O(v()), this, this.options)) : r = n[i], r._$AI(a), i++;
+		for (let a of t) i === n.length ? n.push(r = new e(this.O(he()), this.O(he()), this, this.options)) : r = n[i], r._$AI(a), i++;
 		i < n.length && (this._$AR(r && r._$AB.nextSibling, i), n.length = i);
 	}
 	_$AR(e = this._$AA.nextSibling, t) {
@@ -415,7 +415,7 @@ var Oe = class {
 	setConnected(e) {
 		this._$AM === void 0 && (this._$Cv = e, this._$AP?.(e));
 	}
-}, O = class {
+}, Ne = class {
 	get tagName() {
 		return this.element.tagName;
 	}
@@ -423,47 +423,47 @@ var Oe = class {
 		return this._$AM._$AU;
 	}
 	constructor(e, t, n, r, i) {
-		this.type = 1, this._$AH = T, this._$AN = void 0, this.element = e, this.name = t, this._$AM = r, this.options = i, n.length > 2 || n[0] !== "" || n[1] !== "" ? (this._$AH = Array(n.length - 1).fill(/* @__PURE__ */ new String()), this.strings = n) : this._$AH = T;
+		this.type = 1, this._$AH = S, this._$AN = void 0, this.element = e, this.name = t, this._$AM = r, this.options = i, n.length > 2 || n[0] !== "" || n[1] !== "" ? (this._$AH = Array(n.length - 1).fill(/* @__PURE__ */ new String()), this.strings = n) : this._$AH = S;
 	}
 	_$AI(e, t = this, n, r) {
 		let i = this.strings, a = !1;
-		if (i === void 0) e = D(this, e, t, 0), a = !y(e) || e !== this._$AH && e !== w, a && (this._$AH = e);
+		if (i === void 0) e = w(this, e, t, 0), a = !ge(e) || e !== this._$AH && e !== x, a && (this._$AH = e);
 		else {
 			let r = e, o, s;
-			for (e = i[0], o = 0; o < i.length - 1; o++) s = D(this, r[n + o], t, o), s === w && (s = this._$AH[o]), a ||= !y(s) || s !== this._$AH[o], s === T ? e = T : e !== T && (e += (s ?? "") + i[o + 1]), this._$AH[o] = s;
+			for (e = i[0], o = 0; o < i.length - 1; o++) s = w(this, r[n + o], t, o), s === x && (s = this._$AH[o]), a ||= !ge(s) || s !== this._$AH[o], s === S ? e = S : e !== S && (e += (s ?? "") + i[o + 1]), this._$AH[o] = s;
 		}
 		a && !r && this.j(e);
 	}
 	j(e) {
-		e === T ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, e ?? "");
+		e === S ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, e ?? "");
 	}
-}, Ae = class extends O {
+}, Pe = class extends Ne {
 	constructor() {
 		super(...arguments), this.type = 3;
 	}
 	j(e) {
-		this.element[this.name] = e === T ? void 0 : e;
+		this.element[this.name] = e === S ? void 0 : e;
 	}
-}, je = class extends O {
+}, Fe = class extends Ne {
 	constructor() {
 		super(...arguments), this.type = 4;
 	}
 	j(e) {
-		this.element.toggleAttribute(this.name, !!e && e !== T);
+		this.element.toggleAttribute(this.name, !!e && e !== S);
 	}
-}, Me = class extends O {
+}, Ie = class extends Ne {
 	constructor(e, t, n, r, i) {
 		super(e, t, n, r, i), this.type = 5;
 	}
 	_$AI(e, t = this) {
-		if ((e = D(this, e, t, 0) ?? T) === w) return;
-		let n = this._$AH, r = e === T && n !== T || e.capture !== n.capture || e.once !== n.once || e.passive !== n.passive, i = e !== T && (n === T || r);
+		if ((e = w(this, e, t, 0) ?? S) === x) return;
+		let n = this._$AH, r = e === S && n !== S || e.capture !== n.capture || e.once !== n.once || e.passive !== n.passive, i = e !== S && (n === S || r);
 		r && this.element.removeEventListener(this.name, this, n), i && this.element.addEventListener(this.name, this, e), this._$AH = e;
 	}
 	handleEvent(e) {
 		typeof this._$AH == "function" ? this._$AH.call(this.options?.host ?? this.element, e) : this._$AH.handleEvent(e);
 	}
-}, Ne = class {
+}, Le = class {
 	constructor(e, t, n) {
 		this.element = e, this.type = 6, this._$AN = void 0, this._$AM = t, this.options = n;
 	}
@@ -471,18 +471,18 @@ var Oe = class {
 		return this._$AM._$AU;
 	}
 	_$AI(e) {
-		D(this, e);
+		w(this, e);
 	}
 };
-(0, ce.litHtmlPolyfillSupport)?.(De, ke), (ce.litHtmlVersions ??= []).push("3.3.3");
-var Pe = (e, t, n) => {
+(0, ce.litHtmlPolyfillSupport)?.(Ae, Me), (ce.litHtmlVersions ??= []).push("3.3.3");
+var Re = (e, t, n) => {
 	let r = n?.renderBefore ?? t, i = r._$litPart$;
 	if (i === void 0) {
 		let e = n?.renderBefore ?? null;
-		r._$litPart$ = i = new ke(t.insertBefore(v(), e), e, void 0, n ?? {});
+		r._$litPart$ = i = new Me(t.insertBefore(he(), e), e, void 0, n ?? {});
 	}
 	return i._$AI(e), i;
-}, Fe = globalThis, k = class extends h {
+}, ze = globalThis, T = class extends h {
 	constructor() {
 		super(...arguments), this.renderOptions = { host: this }, this._$Do = void 0;
 	}
@@ -492,7 +492,7 @@ var Pe = (e, t, n) => {
 	}
 	update(e) {
 		let t = this.render();
-		this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = Pe(t, this.renderRoot, this.renderOptions);
+		this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = Re(t, this.renderRoot, this.renderOptions);
 	}
 	connectedCallback() {
 		super.connectedCallback(), this._$Do?.setConnected(!0);
@@ -501,18 +501,18 @@ var Pe = (e, t, n) => {
 		super.disconnectedCallback(), this._$Do?.setConnected(!1);
 	}
 	render() {
-		return w;
+		return x;
 	}
 };
-k._$litElement$ = !0, k.finalized = !0, Fe.litElementHydrateSupport?.({ LitElement: k }), (0, Fe.litElementPolyfillSupport)?.({ LitElement: k }), (Fe.litElementVersions ??= []).push("4.2.2");
+T._$litElement$ = !0, T.finalized = !0, ze.litElementHydrateSupport?.({ LitElement: T }), (0, ze.litElementPolyfillSupport)?.({ LitElement: T }), (ze.litElementVersions ??= []).push("4.2.2");
 // node_modules/@lit/reactive-element/decorators/property.js
-var Ie = {
+var Be = {
 	attribute: !0,
 	type: String,
 	converter: ae,
 	reflect: !1,
 	hasChanged: oe
-}, Le = (e = Ie, t, n) => {
+}, Ve = (e = Be, t, n) => {
 	let { kind: r, metadata: i } = n, a = globalThis.litPropertyMetadata.get(i);
 	if (a === void 0 && globalThis.litPropertyMetadata.set(i, a = /* @__PURE__ */ new Map()), r === "setter" && ((e = Object.create(e)).wrapped = !0), a.set(n.name, e), r === "accessor") {
 		let { name: r } = n;
@@ -535,22 +535,22 @@ var Ie = {
 	}
 	throw Error("Unsupported decorator location: " + r);
 };
-function A(e) {
-	return (t, n) => typeof n == "object" ? Le(e, t, n) : ((e, t, n) => {
+function E(e) {
+	return (t, n) => typeof n == "object" ? Ve(e, t, n) : ((e, t, n) => {
 		let r = t.hasOwnProperty(n);
 		return t.constructor.createProperty(n, e), r ? Object.getOwnPropertyDescriptor(t, n) : void 0;
 	})(e, t, n);
 }
 // node_modules/@lit/reactive-element/decorators/state.js
-function j(e) {
-	return A({
+function D(e) {
+	return E({
 		...e,
 		state: !0,
 		attribute: !1
 	});
 }
 // src/appliances.ts
-function Re(e) {
+function He(e) {
 	switch (e) {
 		case "running":
 		case "done": return "good";
@@ -562,7 +562,7 @@ function Re(e) {
 		default: return "neutral";
 	}
 }
-function ze(e) {
+function Ue(e) {
 	switch (e) {
 		case "planned": return [
 			"plan",
@@ -576,12 +576,12 @@ function ze(e) {
 		default: return ["plan", "start_now"];
 	}
 }
-function Be(e, t) {
+function We(e, t) {
 	if (!e) return null;
 	let n = Date.parse(e);
 	return Number.isNaN(n) || n <= t ? null : Math.ceil((n - t) / 6e4);
 }
-var Ve = /* @__PURE__ */ new Set([
+var Ge = /* @__PURE__ */ new Set([
 	"remote_start_off",
 	"door_open",
 	"unavailable",
@@ -592,27 +592,27 @@ var Ve = /* @__PURE__ */ new Set([
 	"too_late",
 	"not_running"
 ]);
-function He(e) {
+function Ke(e) {
 	if (!e) return null;
 	let t = e.split(":").map((e) => e.trim());
-	for (let e of t.reverse()) if (Ve.has(e)) return e;
+	for (let e of t.reverse()) if (Ge.has(e)) return e;
 	return null;
 }
 // src/api.ts
-function Ue(e) {
+function qe(e) {
 	return e && typeof e == "object" && "code" in e ? String(e.code) : null;
 }
-function M(e) {
+function O(e) {
 	return e && typeof e == "object" && "message" in e ? String(e.message) : String(e);
 }
 // src/charger-rules.ts
-var We = [
+var Je = [
 	"plan",
 	"now",
 	"solar",
 	"off"
 ];
-function Ge(e) {
+function Ye(e) {
 	switch (e.state) {
 		case "charging":
 		case "done": return e.mode === "solar" && e.state === "charging" ? "info" : "good";
@@ -621,10 +621,10 @@ function Ge(e) {
 		default: return "neutral";
 	}
 }
-function Ke(e) {
+function Xe(e) {
 	return e.mode === "solar" && (e.state === "charging" || e.state === "connected") ? "charger.state.solar" : `charger.state.${e.state}`;
 }
-var qe = {
+var Ze = {
 	grid_limit: "warn",
 	no_headroom: "warn",
 	other_captain: "warn",
@@ -632,11 +632,11 @@ var qe = {
 	evcc_found: "info",
 	plan_failed: "bad"
 };
-function Je(e) {
+function Qe(e) {
 	let t = [], n = e.reason?.split(":")[0].trim();
-	return n && n in qe && t.push({
+	return n && n in Ze && t.push({
 		key: `charger.reason.${n}`,
-		tone: qe[n]
+		tone: Ze[n]
 	}), e.continuous && e.state !== "idle" && t.push({
 		key: "charger.continuous",
 		tone: "info"
@@ -645,21 +645,21 @@ function Je(e) {
 		tone: "bad"
 	}), t;
 }
-function Ye(e) {
+function $e(e) {
 	if (e.charged_kwh === null || e.remaining_kwh === null) return null;
 	let t = e.charged_kwh + e.remaining_kwh;
 	return t <= 0 ? e.charged_kwh > 0 ? 100 : null : Math.round(100 * e.charged_kwh / t);
 }
-function N(e, t) {
+function et(e, t) {
 	return e == null ? null : `${new Intl.NumberFormat(t, {
 		minimumFractionDigits: 1,
 		maximumFractionDigits: 1
 	}).format(e / 1e3)} kW`;
 }
-function P(e, t) {
+function k(e, t) {
 	return e == null ? null : `${new Intl.NumberFormat(t, { maximumFractionDigits: 1 }).format(e)} kWh`;
 }
-function Xe(e, t, n) {
+function tt(e, t, n) {
 	let r = Date.parse(e), i = Date.parse(t);
 	if (Number.isNaN(r) || Number.isNaN(i) || i <= r) return [];
 	let a = (e) => Math.min(1, Math.max(0, (e - r) / (i - r))), o = [];
@@ -672,7 +672,7 @@ function Xe(e, t, n) {
 	}
 	return o;
 }
-function Ze(e, t, n) {
+function nt(e, t, n) {
 	if (!n) return null;
 	let r = Date.parse(e), i = Date.parse(t), a = Date.parse(n);
 	return [
@@ -681,31 +681,31 @@ function Ze(e, t, n) {
 		a
 	].some(Number.isNaN) || a < r || a > i ? null : (a - r) / (i - r);
 }
-function F(e) {
+function rt(e) {
 	if (!e) return null;
 	let t = new Date(e);
 	return Number.isNaN(t.getTime()) ? null : `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
 }
 // src/kinds.ts
-var Qe = {
-	washer: C`<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="13" r="5"/><circle cx="8" cy="5.5" r="0.6"/>`,
-	dishwasher: C`<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 8h16"/><path d="M8 13h8M8 16h8"/>`,
-	dryer: C`<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="13" r="5"/><path d="M9.5 13a2.5 2.5 0 0 1 5 0"/>`,
-	charger: C`<rect x="4" y="3" width="11" height="18" rx="2"/><path d="M7 7h5"/><path d="M10.5 10 8 14h3l-2 4"/><path d="M15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-2-2"/>`
+var it = {
+	washer: b`<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="13" r="5"/><circle cx="8" cy="5.5" r="0.6"/>`,
+	dishwasher: b`<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 8h16"/><path d="M8 13h8M8 16h8"/>`,
+	dryer: b`<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="13" r="5"/><path d="M9.5 13a2.5 2.5 0 0 1 5 0"/>`,
+	charger: b`<rect x="4" y="3" width="11" height="18" rx="2"/><path d="M7 7h5"/><path d="M10.5 10 8 14h3l-2 4"/><path d="M15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-2-2"/>`
 };
-function I(e, t = 40) {
-	let n = e && e in Qe ? e : "washer", r = Math.round(t * .6);
-	return S`<span
+function A(e, t = 40) {
+	let n = e && e in it ? e : "washer", r = Math.round(t * .6);
+	return y`<span
     style="flex:none;width:${t}px;height:${t}px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--z-k-${n});color:var(--z-k-${n}-fg)"
-    ><svg width=${r} height=${r} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">${Qe[n]}</svg></span
+    ><svg width=${r} height=${r} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">${it[n]}</svg></span
   >`;
 }
 // src/define.ts
-function L(e) {
+function j(e) {
 	return (t) => (customElements.get(e) || customElements.define(e, t), t);
 }
 // src/format.ts
-function R(e, t, n = Date.now()) {
+function M(e, t, n = Date.now()) {
 	if (!e) return null;
 	let r = new Date(e);
 	if (Number.isNaN(r.getTime())) return null;
@@ -716,19 +716,19 @@ function R(e, t, n = Date.now()) {
 		minute: "2-digit"
 	}).format(r);
 }
-function z(e, t) {
+function N(e, t) {
 	return new Intl.DateTimeFormat(t, {
 		hour: "2-digit",
 		minute: "2-digit"
 	}).format(new Date(e));
 }
-function $e(e, t, n) {
+function at(e, t, n) {
 	return new Intl.NumberFormat(t, {
 		minimumFractionDigits: n,
 		maximumFractionDigits: n
 	}).format(e);
 }
-function B(e, t) {
+function P(e, t) {
 	let n = new Intl.NumberFormat(t, {
 		style: "currency",
 		currency: "EUR",
@@ -738,7 +738,7 @@ function B(e, t) {
 	return e < 0 ? "−" + n : n;
 }
 // src/i18n.ts
-var et = {
+var ot = {
 	nl: {
 		title: "Zephyr Control",
 		tabs: {
@@ -1314,10 +1314,10 @@ var et = {
 		}
 	}
 };
-function tt(e) {
+function st(e) {
 	return e?.toLowerCase().startsWith("nl") ? "nl" : "en";
 }
-function V(e, t, n = {}) {
+function F(e, t, n = {}) {
 	let r = (e) => {
 		let n = e;
 		for (let e of t.split(".")) {
@@ -1326,10 +1326,10 @@ function V(e, t, n = {}) {
 		}
 		return typeof n == "string" ? n : void 0;
 	};
-	return (r(et[e]) ?? r(et.en) ?? t).replace(/\{(\w+)\}/g, (e, t) => t in n ? String(n[t]) : e);
+	return (r(ot[e]) ?? r(ot.en) ?? t).replace(/\{(\w+)\}/g, (e, t) => t in n ? String(n[t]) : e);
 }
 // src/theme.ts
-var H = o`
+var I = o`
   :host {
     --z-bg: #f4f5f2;
     --z-card: #ffffff;
@@ -1400,14 +1400,14 @@ var H = o`
   }
 `;
 // \0@oxc-project+runtime@0.161.0/helpers/esm/decorate.js
-function U(e, t, n, r) {
+function L(e, t, n, r) {
 	var i = arguments.length, a = i < 3 ? t : r === null ? r = Object.getOwnPropertyDescriptor(t, n) : r, o;
 	if (typeof Reflect == "object" && typeof Reflect.decorate == "function") a = Reflect.decorate(e, t, n, r);
 	else for (var s = e.length - 1; s >= 0; s--) (o = e[s]) && (a = (i < 3 ? o(a) : i > 3 ? o(t, n, a) : o(t, n)) || a);
 	return i > 3 && a && Object.defineProperty(t, n, a), a;
 }
 // src/log.ts
-var W = class extends k {
+var R = class extends T {
 	constructor(...e) {
 		super(...e), this.language = "en", this.data = null, this.dark = !1;
 	}
@@ -1430,38 +1430,38 @@ var W = class extends k {
 		};
 	}
 	text(e, t) {
-		let n = this.language, r = `log.${e.event}`, i = V(n, r, {
+		let n = this.language, r = `log.${e.event}`, i = F(n, r, {
 			name: t,
-			energy: P(e.energy_kwh, this.locale) ?? ""
+			energy: k(e.energy_kwh, this.locale) ?? ""
 		});
 		if (i === r && (i = `${t}: ${e.event}`), e.event === "started" && e.by) {
-			let t = V(n, `log.by.${e.by}`);
+			let t = F(n, `log.by.${e.by}`);
 			t !== `log.by.${e.by}` && (i += `, ${t}`);
 		}
 		return i;
 	}
 	render() {
 		let e = this.data?.log ?? [];
-		if (!e.length) return S``;
+		if (!e.length) return y``;
 		let t = this.language, n = this.data?.today, r = [];
-		return n?.cost_eur != null && r.push(V(t, "log.today_cost", { amount: B(n.cost_eur, this.locale) })), n?.saved_eur != null && r.push(V(t, "log.today_saved", { amount: B(n.saved_eur, this.locale) })), S`<section class="card">
+		return n?.cost_eur != null && r.push(F(t, "log.today_cost", { amount: P(n.cost_eur, this.locale) })), n?.saved_eur != null && r.push(F(t, "log.today_saved", { amount: P(n.saved_eur, this.locale) })), y`<section class="card">
       <div class="head">
-        <h2>${V(t, "log.title")}</h2>
-        ${r.length ? S`<span class="muted small">${r.join(" · ")}</span>` : T}
+        <h2>${F(t, "log.title")}</h2>
+        ${r.length ? y`<span class="muted small">${r.join(" · ")}</span>` : S}
       </div>
       ${e.map((e) => {
 			let t = this.who(e.id);
-			return S`<div class="row">
-          <span class="time muted">${z(Date.parse(e.at), this.locale)}</span>
-          ${I(t.kind, 24)}
+			return y`<div class="row">
+          <span class="time muted">${N(Date.parse(e.at), this.locale)}</span>
+          ${A(t.kind, 24)}
           <span class="what ${e.event === "failed" ? "bad" : ""}">${this.text(e, t.name)}</span>
-          <span class="cost muted">${e.cost_eur == null ? "—" : B(e.cost_eur, this.locale)}</span>
+          <span class="cost muted">${e.cost_eur == null ? "—" : P(e.cost_eur, this.locale)}</span>
         </div>`;
 		})}
     </section>`;
 	}
 	static {
-		this.styles = [H, o`
+		this.styles = [I, o`
       :host {
         display: block;
       }
@@ -1519,13 +1519,13 @@ var W = class extends k {
     `];
 	}
 };
-U([A({ attribute: !1 })], W.prototype, "hass", void 0), U([A({ attribute: !1 })], W.prototype, "language", void 0), U([A({ attribute: !1 })], W.prototype, "data", void 0), U([A({
+L([E({ attribute: !1 })], R.prototype, "hass", void 0), L([E({ attribute: !1 })], R.prototype, "language", void 0), L([E({ attribute: !1 })], R.prototype, "data", void 0), L([E({
 	type: Boolean,
 	reflect: !0
-})], W.prototype, "dark", void 0), W = U([L("zephyr-control-log")], W);
+})], R.prototype, "dark", void 0), R = L([j("zephyr-control-log")], R);
 // src/overview-rules.ts
-var nt = 9e5;
-function G(e, t) {
+var ct = 9e5;
+function lt(e, t) {
 	let n = Date.parse(e), r = Date.parse(t);
 	return Number.isNaN(n) || Number.isNaN(r) || r <= n ? null : (e) => {
 		if (!e) return null;
@@ -1533,7 +1533,7 @@ function G(e, t) {
 		return Number.isNaN(t) ? null : Math.min(1, Math.max(0, (t - n) / (r - n)));
 	};
 }
-function rt(e, t, n, r) {
+function ut(e, t, n, r) {
 	let i = e(t), a = e(n);
 	return i === null || a === null || a <= i ? null : {
 		from: i,
@@ -1541,11 +1541,11 @@ function rt(e, t, n, r) {
 		kind: r
 	};
 }
-function it(e, t) {
-	let n = G(e.now, e.horizon_end);
+function dt(e, t) {
+	let n = lt(e.now, e.horizon_end);
 	if (!n) return [];
 	if (t.state === "running" || t.state === "starting") {
-		let r = rt(n, t.started_at ?? e.now, t.planned_finish, "running");
+		let r = ut(n, t.started_at ?? e.now, t.planned_finish, "running");
 		return r ? [r] : [];
 	}
 	if (![
@@ -1553,17 +1553,17 @@ function it(e, t) {
 		"waiting",
 		"shadow"
 	].includes(t.state)) return [];
-	let r = rt(n, t.planned_start, t.planned_finish, "planned");
+	let r = ut(n, t.planned_start, t.planned_finish, "planned");
 	if (r) return [r];
-	let i = rt(n, t.window_start, t.window_end, "window");
+	let i = ut(n, t.window_start, t.window_end, "window");
 	return i ? [i] : [];
 }
-function at(e, t) {
-	let n = G(e.now, e.horizon_end);
+function ft(e, t) {
+	let n = lt(e.now, e.horizon_end);
 	if (!n) return [];
 	let r = [];
 	for (let e of t.blocks) {
-		let i = rt(n, e.start, e.end, t.mode === "solar" ? "solar" : "planned");
+		let i = ut(n, e.start, e.end, t.mode === "solar" ? "solar" : "planned");
 		i && r.push(i.from === 0 && t.state === "charging" ? {
 			...i,
 			kind: t.mode === "solar" ? "solar" : "running"
@@ -1571,9 +1571,9 @@ function at(e, t) {
 	}
 	return r;
 }
-function ot(e, t) {
+function pt(e, t) {
 	if (!t) return null;
-	let n = G(e.now, e.horizon_end);
+	let n = lt(e.now, e.horizon_end);
 	if (!n) return null;
 	let r = t, i = /^(\d{1,2}):(\d{2})$/.exec(t);
 	if (i) {
@@ -1583,39 +1583,39 @@ function ot(e, t) {
 	let a = n(r);
 	return a === null || a <= 0 || a >= 1 ? null : a;
 }
-function st(e, t) {
+function mt(e, t) {
 	if (e.state !== "running") return null;
 	let n = e.started_at ? Date.parse(e.started_at) : NaN, r = e.planned_finish ? Date.parse(e.planned_finish) : NaN;
 	return Number.isNaN(n) || Number.isNaN(r) || r <= n ? null : Math.round(Math.min(100, Math.max(0, 100 * (t - n) / (r - n))));
 }
-function ct(e, t) {
+function ht(e, t) {
 	if (!e) return null;
 	let n = Date.parse(e);
 	return Number.isNaN(n) || n <= t ? null : Math.ceil((n - t) / 6e4);
 }
-function lt(e) {
+function gt(e) {
 	if (e.cost_eur === null || e.cost_now_eur === null) return null;
 	let t = e.cost_now_eur - e.cost_eur;
 	return t > .005 ? t : null;
 }
-function ut(e) {
+function _t(e) {
 	return (e.state === "idle" || e.state === "done") && !e.reason;
 }
-function dt(e) {
+function vt(e) {
 	return e.appliances.filter((e) => e.mode === "control" && [
 		"idle",
 		"done",
 		"failed"
 	].includes(e.state));
 }
-function ft(e) {
+function yt(e) {
 	return {
 		now: e.appliances.find((e) => e.state === "running" || e.state === "starting") ?? null,
 		next: e.appliances.filter((e) => ["planned", "waiting"].includes(e.state) && (e.planned_start || e.window_start)).sort((e, t) => Date.parse(e.planned_start ?? e.window_start) - Date.parse(t.planned_start ?? t.window_start))[0] ?? null
 	};
 }
-var pt = ["#65A982", "#238B57"], mt = ["#D77979", "#C74747"], ht = "#858B89", gt = .1;
-function _t(e, t) {
+var bt = ["#65A982", "#238B57"], xt = ["#D77979", "#C74747"], St = "#858B89", Ct = .1;
+function wt(e, t) {
 	try {
 		return new Intl.DateTimeFormat("en-CA", {
 			timeZone: t,
@@ -1627,11 +1627,11 @@ function _t(e, t) {
 		return e.slice(0, 10);
 	}
 }
-function vt(e, t) {
+function Tt(e, t) {
 	let n = /* @__PURE__ */ new Map();
 	for (let r of e) {
 		if (r.price === null || r.price === void 0) continue;
-		let e = _t(r.start, t), i = n.get(e);
+		let e = wt(r.start, t), i = n.get(e);
 		i ? i.push(r.price) : n.set(e, [r.price]);
 	}
 	let r = new Map([...n].map(([e, t]) => [e, {
@@ -1641,18 +1641,18 @@ function vt(e, t) {
 	}]));
 	return e.map((e) => {
 		if (e.price === null || e.price === void 0) return null;
-		let n = r.get(_t(e.start, t));
-		if (!n || n.mean <= 0) return ht;
-		let i = Math.abs(n.mean) * gt, a = n.mean - i, o = n.mean + i;
-		return e.price <= a ? pt[(n.lo < a ? (a - e.price) / (a - n.lo) : 1) < .5 ? 0 : 1] : e.price >= o ? mt[(n.hi > o ? (e.price - o) / (n.hi - o) : 1) < .5 ? 0 : 1] : ht;
+		let n = r.get(wt(e.start, t));
+		if (!n || n.mean <= 0) return St;
+		let i = Math.abs(n.mean) * Ct, a = n.mean - i, o = n.mean + i;
+		return e.price <= a ? bt[(n.lo < a ? (a - e.price) / (a - n.lo) : 1) < .5 ? 0 : 1] : e.price >= o ? xt[(n.hi > o ? (e.price - o) / (n.hi - o) : 1) < .5 ? 0 : 1] : St;
 	});
 }
-function yt(e, t) {
-	let n = (e.timeline ?? []).filter((e) => !Number.isNaN(Date.parse(e.start))), r = G(e.now, e.horizon_end);
+function Et(e, t) {
+	let n = (e.timeline ?? []).filter((e) => !Number.isNaN(Date.parse(e.start))), r = lt(e.now, e.horizon_end);
 	if (!r || !n.some((e) => e.price !== null && e.price !== void 0)) return null;
-	let i = n.map((e) => e.price).filter((e) => e != null), a = Math.min(0, ...i), o = Math.max(.01, ...i) - a, s = vt(n, t), c = [];
+	let i = n.map((e) => e.price).filter((e) => e != null), a = Math.min(0, ...i), o = Math.max(.01, ...i) - a, s = Tt(n, t), c = [];
 	return n.forEach((e, t) => {
-		let n = Date.parse(e.start), i = r(e.start), a = r(new Date(n + nt).toISOString());
+		let n = Date.parse(e.start), i = r(e.start), a = r(new Date(n + ct).toISOString());
 		i === null || a === null || a <= i || c.push({
 			from: i,
 			width: a - i,
@@ -1666,8 +1666,8 @@ function yt(e, t) {
 		zero: -a / o
 	} : null;
 }
-function bt(e) {
-	if (!G(e.now, e.horizon_end)) return [];
+function Dt(e) {
+	if (!lt(e.now, e.horizon_end)) return [];
 	let t = Date.parse(e.now), n = Date.parse(e.horizon_end), r = (e) => (/* @__PURE__ */ new Date(Math.round((t + e * (n - t)) / 6e4) * 6e4)).toISOString(), i = (e, t, n, i) => i.length ? {
 		id: e,
 		name: t,
@@ -1680,17 +1680,17 @@ function bt(e) {
 		alignEnd: i[0].from > .7
 	} : null, a = [];
 	for (let t of e.appliances) {
-		let n = i(t.id, t.name, t.kind ?? "washer", it(e, t));
+		let n = i(t.id, t.name, t.kind ?? "washer", dt(e, t));
 		n && a.push(n);
 	}
 	for (let t of e.chargers ?? []) {
-		let n = i(t.id, t.name, "charger", at(e, t));
+		let n = i(t.id, t.name, "charger", ft(e, t));
 		n && a.push(n);
 	}
 	return a.sort((e, t) => e.spans[0].from - t.spans[0].from);
 }
 // src/timeline.ts
-var xt = "plan-appliance", K = class extends k {
+var Ot = "plan-appliance", z = class extends T {
 	constructor(...e) {
 		super(...e), this.language = "en", this.data = null, this.dark = !1;
 	}
@@ -1702,125 +1702,125 @@ var xt = "plan-appliance", K = class extends k {
 			id: t.id,
 			name: t.name,
 			kind: t.kind ?? "washer",
-			spans: it(e, t),
-			goal: ["planned", "waiting"].includes(t.state) ? ot(e, t.done_by) : null,
+			spans: dt(e, t),
+			goal: ["planned", "waiting"].includes(t.state) ? pt(e, t.done_by) : null,
 			charger: !1
 		}));
 		for (let n of e.chargers ?? []) t.push({
 			id: n.id,
 			name: n.name,
 			kind: "charger",
-			spans: at(e, n),
-			goal: n.state === "idle" ? null : ot(e, n.ready_by),
+			spans: ft(e, n),
+			goal: n.state === "idle" ? null : pt(e, n.ready_by),
 			charger: !0
 		});
 		return t;
 	}
 	render() {
 		let e = this.data;
-		if (!e) return S``;
+		if (!e) return y``;
 		let t = this.rows(e);
-		if (!t.length) return S``;
-		let n = yt(e, this.hass?.config?.time_zone);
+		if (!t.length) return y``;
+		let n = Et(e, this.hass?.config?.time_zone);
 		return n ? this.chart(e, n, t) : this.plain(e, t);
 	}
 	chart(e, t, n) {
-		let r = this.language, i = this.locale, a = bt(e), o = t.bars.filter((e) => e.price !== null), s = o[0]?.price ?? null, c = Math.min(...o.map((e) => e.price)), l = Math.max(...o.map((e) => e.price)), u = [...new Set(n.map((e) => e.goal).filter((e) => e !== null).map((e) => e.toFixed(4)))].map(Number), d = 1e3, f = 100 * (1 - t.zero);
-		return S`<section class="card">
+		let r = this.language, i = this.locale, a = Dt(e), o = t.bars.filter((e) => e.price !== null), s = o[0]?.price ?? null, c = Math.min(...o.map((e) => e.price)), l = Math.max(...o.map((e) => e.price)), u = [...new Set(n.map((e) => e.goal).filter((e) => e !== null).map((e) => e.toFixed(4)))].map(Number), d = 1e3, f = 100 * (1 - t.zero);
+		return y`<section class="card">
       <div class="title">
-        <h2>${V(r, "overview.next24")}</h2>
-        ${s === null ? T : S`<span class="muted small"
-              >${V(r, "label.now")} <b class="now-price">${B(s, i)}</b> ·
-              ${V(r, "overview.price_range", {
-			lo: B(c, i),
-			hi: B(l, i)
+        <h2>${F(r, "overview.next24")}</h2>
+        ${s === null ? S : y`<span class="muted small"
+              >${F(r, "label.now")} <b class="now-price">${P(s, i)}</b> ·
+              ${F(r, "overview.price_range", {
+			lo: P(c, i),
+			hi: P(l, i)
 		})}</span
             >`}
       </div>
-      ${a.length ? S`<div class="lanes">
-            ${a.map((e) => S`<div class="lane">
+      ${a.length ? y`<div class="lanes">
+            ${a.map((e) => y`<div class="lane">
                 <span class="lane-label ${e.alignEnd ? "end" : ""}" style=${e.alignEnd ? `right:${(1 - e.spans[e.spans.length - 1].to) * 100}%` : `left:${e.spans[0].from * 100}%`}
-                  >${I(e.kind, 20)}<b>${e.name}</b
+                  >${A(e.kind, 20)}<b>${e.name}</b
                   ><span class="lane-times muted"
-                    >${e.times.map((e) => `${z(Date.parse(e.start), i)} – ${z(Date.parse(e.end), i)}`).join(", ")}</span
+                    >${e.times.map((e) => `${N(Date.parse(e.start), i)} – ${N(Date.parse(e.end), i)}`).join(", ")}</span
                   ></span
                 >
-                ${e.spans.map((t) => S`<span class="lane-line" style="left:${t.from * 100}%;width:${(t.to - t.from) * 100}%;background:var(--z-k-${e.kind}-fg)"></span>`)}
+                ${e.spans.map((t) => y`<span class="lane-line" style="left:${t.from * 100}%;width:${(t.to - t.from) * 100}%;background:var(--z-k-${e.kind}-fg)"></span>`)}
               </div>`)}
-          </div>` : T}
-      <svg class="chart" viewBox="0 0 ${d} ${100}" preserveAspectRatio="none" role="img" aria-label=${V(r, "overview.chart_label")}>
-        ${a.flatMap((e) => e.spans.map((t) => C`<rect class="col" x=${t.from * d} y="0" width=${(t.to - t.from) * d} height=${100} style="fill:var(--z-k-${e.kind}-fg)" />`))}
+          </div>` : S}
+      <svg class="chart" viewBox="0 0 ${d} ${100}" preserveAspectRatio="none" role="img" aria-label=${F(r, "overview.chart_label")}>
+        ${a.flatMap((e) => e.spans.map((t) => b`<rect class="col" x=${t.from * d} y="0" width=${(t.to - t.from) * d} height=${100} style="fill:var(--z-k-${e.kind}-fg)" />`))}
         ${t.bars.map((e) => {
 			let t = Math.abs(e.value) * 100, n = e.value >= 0 ? f - t : f;
-			return C`<rect x=${e.from * d + .6} y=${n} width=${Math.max(.8, e.width * d - 1.2)} height=${t} style="fill:${e.colour ?? "transparent"}"><title>${z(Date.parse(e.start), i)} · ${e.price === null ? "—" : B(e.price, i)}</title></rect>`;
+			return b`<rect x=${e.from * d + .6} y=${n} width=${Math.max(.8, e.width * d - 1.2)} height=${t} style="fill:${e.colour ?? "transparent"}"><title>${N(Date.parse(e.start), i)} · ${e.price === null ? "—" : P(e.price, i)}</title></rect>`;
 		})}
-        ${t.zero > .001 ? C`<rect x="0" y=${f - .3} width=${d} height="0.6" class="zero" />` : T}
+        ${t.zero > .001 ? b`<rect x="0" y=${f - .3} width=${d} height="0.6" class="zero" />` : S}
         <rect x="0" y="0" width="3" height=${100} class="nowline" />
-        ${u.map((e) => C`<rect x=${e * d - 1} y="0" width="3" height=${100} class="goalline" />`)}
+        ${u.map((e) => b`<rect x=${e * d - 1} y="0" width="3" height=${100} class="goalline" />`)}
       </svg>
       <div class="line">
         <div class="ticks">${this.ticks(e)}</div>
       </div>
       <div class="legend muted">
-        <span><i class="sw" style="background:${pt[1]}"></i>${V(r, "overview.legend.cheap")}</span>
-        <span><i class="sw" style="background:${ht}"></i>${V(r, "overview.legend.normal")}</span>
-        <span><i class="sw" style="background:${mt[1]}"></i>${V(r, "overview.legend.dear")}</span>
-        ${u.length ? S`<span><i class="goal-sw"></i>${V(r, "overview.legend.ready_by")}</span>` : T}
+        <span><i class="sw" style="background:${bt[1]}"></i>${F(r, "overview.legend.cheap")}</span>
+        <span><i class="sw" style="background:${St}"></i>${F(r, "overview.legend.normal")}</span>
+        <span><i class="sw" style="background:${xt[1]}"></i>${F(r, "overview.legend.dear")}</span>
+        ${u.length ? y`<span><i class="goal-sw"></i>${F(r, "overview.legend.ready_by")}</span>` : S}
       </div>
     </section>`;
 	}
 	plain(e, t) {
 		let n = this.language, r = t.every((e) => !e.spans.length), i = new Set(t.flatMap((e) => e.spans.map((e) => e.kind))), a = t.some((e) => e.goal !== null);
-		return S`<section class="card">
-      <div class="title"><h2>${V(n, "overview.next24")}</h2></div>
+		return y`<section class="card">
+      <div class="title"><h2>${F(n, "overview.next24")}</h2></div>
       ${t.map((e) => this.row(e, r))}
       <div class="line">
         <span class="label"></span>
         <div class="ticks">${this.ticks(e)}</div>
       </div>
       <div class="legend muted">
-        ${i.has("running") ? S`<span><i class="sw running"></i>${V(n, "overview.legend.running")}</span>` : T}
-        ${i.has("planned") ? S`<span><i class="sw planned"></i>${V(n, "overview.legend.planned")}</span>` : T}
-        ${i.has("window") ? S`<span><i class="sw window"></i>${V(n, "overview.legend.window")}</span>` : T}
-        ${i.has("solar") ? S`<span><i class="sw solar"></i>${V(n, "overview.legend.solar")}</span>` : T}
-        ${a ? S`<span><i class="goal-sw"></i>${V(n, "overview.legend.ready_by")}</span>` : T}
+        ${i.has("running") ? y`<span><i class="sw running"></i>${F(n, "overview.legend.running")}</span>` : S}
+        ${i.has("planned") ? y`<span><i class="sw planned"></i>${F(n, "overview.legend.planned")}</span>` : S}
+        ${i.has("window") ? y`<span><i class="sw window"></i>${F(n, "overview.legend.window")}</span>` : S}
+        ${i.has("solar") ? y`<span><i class="sw solar"></i>${F(n, "overview.legend.solar")}</span>` : S}
+        ${a ? y`<span><i class="goal-sw"></i>${F(n, "overview.legend.ready_by")}</span>` : S}
       </div>
     </section>`;
 	}
 	row(e, t) {
 		let n = this.language;
-		return S`<div class="line">
-      <span class="label">${I(e.kind, 24)}<span class="name">${e.name}</span></span>
+		return y`<div class="line">
+      <span class="label">${A(e.kind, 24)}<span class="name">${e.name}</span></span>
       <div class="track">
-        ${e.spans.map((e) => S`<div class="span ${e.kind}" style="left:${e.from * 100}%;width:${Math.max(.8, (e.to - e.from) * 100)}%"></div>`)}
-        ${e.goal === null ? T : S`<div class="goal" style="left:${e.goal * 100}%"></div>`}
-        ${t && !e.charger ? S`<span class="none muted">${V(n, "overview.nothing_planned")}</span>
-              ${S`<button
+        ${e.spans.map((e) => y`<div class="span ${e.kind}" style="left:${e.from * 100}%;width:${Math.max(.8, (e.to - e.from) * 100)}%"></div>`)}
+        ${e.goal === null ? S : y`<div class="goal" style="left:${e.goal * 100}%"></div>`}
+        ${t && !e.charger ? y`<span class="none muted">${F(n, "overview.nothing_planned")}</span>
+              ${y`<button
                     class="plan"
-                    @click=${() => this.dispatchEvent(new CustomEvent(xt, {
+                    @click=${() => this.dispatchEvent(new CustomEvent(Ot, {
 			detail: { id: e.id },
 			bubbles: !0,
 			composed: !0
 		}))}
                   >
-                    ${V(n, "button.plan")}
-                  </button>`}` : T}
+                    ${F(n, "button.plan")}
+                  </button>`}` : S}
       </div>
     </div>`;
 	}
 	ticks(e) {
-		let t = Date.parse(e.now), n = Date.parse(e.horizon_end), r = [S`<span style="left:0">${V(this.language, "label.now")}</span>`];
+		let t = Date.parse(e.now), n = Date.parse(e.horizon_end), r = [y`<span style="left:0">${F(this.language, "label.now")}</span>`];
 		if (Number.isNaN(t) || Number.isNaN(n) || n <= t) return r;
 		let i = new Date(t);
 		i.setMinutes(0, 0, 0), i.setHours(Math.ceil((i.getHours() + 1) / 6) * 6);
 		for (let e = i.getTime(); e < n; e += 216e5) {
 			let i = (e - t) / (n - t);
-			i > .08 && i < .92 && r.push(S`<span class="mid" style="left:${i * 100}%">${z(e, this.locale)}</span>`);
+			i > .08 && i < .92 && r.push(y`<span class="mid" style="left:${i * 100}%">${N(e, this.locale)}</span>`);
 		}
 		return r;
 	}
 	static {
-		this.styles = [H, o`
+		this.styles = [I, o`
       :host {
         display: block;
       }
@@ -2044,12 +2044,1810 @@ var xt = "plan-appliance", K = class extends k {
       `];
 	}
 };
-U([A({ attribute: !1 })], K.prototype, "hass", void 0), U([A({ attribute: !1 })], K.prototype, "language", void 0), U([A({ attribute: !1 })], K.prototype, "data", void 0), U([A({
+L([E({ attribute: !1 })], z.prototype, "hass", void 0), L([E({ attribute: !1 })], z.prototype, "language", void 0), L([E({ attribute: !1 })], z.prototype, "data", void 0), L([E({
 	type: Boolean,
 	reflect: !0
-})], K.prototype, "dark", void 0), K = U([L("zephyr-control-timeline")], K);
+})], z.prototype, "dark", void 0), z = L([j("zephyr-control-timeline")], z);
+// src/zephyr/format.ts
+var kt = "−", At = /* @__PURE__ */ new Map(), jt = /* @__PURE__ */ new Map();
+function Mt(e, t) {
+	let n = `${e}|${JSON.stringify(t)}`, r = At.get(n);
+	return r || (r = new Intl.DateTimeFormat(e, t), At.set(n, r)), r;
+}
+function Nt(e, t) {
+	let n = `${e}|${JSON.stringify(t)}`, r = jt.get(n);
+	return r || (r = new Intl.NumberFormat(e, t), jt.set(n, r)), r;
+}
+function Pt(e, t, n) {
+	return Nt(t, {
+		minimumFractionDigits: n,
+		maximumFractionDigits: n
+	}).format(e);
+}
+function B(e, t) {
+	let n = Nt(t, {
+		style: "currency",
+		currency: "EUR",
+		minimumFractionDigits: 2,
+		maximumFractionDigits: 2
+	}).format(Math.abs(e));
+	return e < 0 ? kt + n : n;
+}
+function V(e, t, n = 1) {
+	return `${Pt(e, t, n)} kWh`;
+}
+function Ft(e, t) {
+	return `${Pt(Math.round(e), t, 0)} %`;
+}
+function H(e, t, n) {
+	return Mt(t, {
+		hour: "2-digit",
+		minute: "2-digit",
+		hour12: !1,
+		timeZone: n
+	}).format(new Date(e));
+}
+function It(e, t, n) {
+	return Mt(t, {
+		weekday: "short",
+		day: "numeric",
+		month: "short",
+		timeZone: n
+	}).format(new Date(e));
+}
+// src/zephyr/i18n.ts
+var Lt = {
+	nl: {
+		plan: {
+			title: "Prijzen en plan",
+			title_today: "vandaag",
+			title_tomorrow: "morgen",
+			title_both: "vandaag en morgen",
+			period: "Periode",
+			today: "Vandaag",
+			tomorrow: "Morgen",
+			both: "48 uur",
+			now: "Nu · {time}",
+			per_kwh: "per kWh, all-in",
+			unknown: "nog niet bekend",
+			expected_at: "meestal rond 13:00",
+			known_at: "bekend sinds {time}",
+			sun_day: "zon verwacht {kwh}",
+			sun_today: "zon vandaag {kwh}",
+			sun_rest: "nog {kwh}",
+			stats: "gem. {avg} · laagst {low} · hoogst {high}",
+			no_prices: "Geen prijzen voor nu. ZEPHYR houdt het net op nul tot er weer prijzen zijn.",
+			reserve: "Bewaarde prijzen: de prijsbron heeft nog geen prijs voor nu.",
+			indicative: "De prijzen van morgen zijn nog niet bekend. Het plan voor morgen is indicatief (patroon van vandaag, gestreept).",
+			indicative_forecast: "De prijzen van morgen zijn nog niet bekend. Het plan voor morgen rekent met de verwachting van {name} (gestreept).",
+			no_quarters: "Geen prijzen voor deze periode.",
+			now_short: "nu",
+			indicative_short: "indicatief",
+			tip_buy: "Inkoop {price}",
+			tip_sell: "Teruglevering {price}",
+			tip_soc: "SOC na dit kwartier {soc}",
+			tip_energy: "Zon {solar} · huis {load}",
+			aria: "Prijzen per kwartier; laagst {low} om {low_time}, hoogst {high} om {high_time}. Pijltjestoetsen tonen een kwartier.",
+			legend_price: "Prijs per kwartier",
+			legend_soc: "SOC verwacht",
+			legend_past: "Lichter = voorbij (wat er echt gebeurde)",
+			mode_note: "Zo zou het plan zijn. ZEPHYR volgt nu de modus {mode}.",
+			shadow_note: "ZEPHYR rekent dit plan mee, maar stuurt de accu niet (schaduwmodus).",
+			tip_empty: "Accu leeg: leveren zodra er weer lading is",
+			legend_empty: "Accu leeg (niets meer boven minimum en buffer)",
+			legend_soc_past: "SOC gemeten",
+			actual: "werkelijk",
+			no_record: "Niet vastgelegd (HA stond uit)",
+			tip_soc_past: "SOC na dit kwartier {soc} (gemeten)",
+			tip_energy_past: "Zon {solar} · huis {load}",
+			legend_solar: "Zon",
+			tip_airco: "Niet uit de accu {kwh}",
+			legend_solar_over: "Zon over (accu kan laden)",
+			spread: "prijsverschil {value}",
+			spread_title: "Hoeveel duurder het duurste kwartier is dan het gemiddelde van de dag. Ruwe maat voor wat leveren op de duurste momenten oplevert, vóór verlies (± 14 %) en slijtage. Bij een gemiddelde rond nul of negatief: het verschil in euro.",
+			tip_appliances: "Apparaten: {kwh}",
+			runs_label: "Geplande apparaten",
+			curtail_mark: "Zonne-overschot wordt afgeknepen",
+			tip_curtail: "Terugleverprijs {price}: zonne-overschot {kwh} wordt afgeknepen",
+			tip_export_cost: "Teruglevering kost {euro} (geen afknijpen ingesteld)",
+			neg_today: "Vandaag {hours} uur negatieve terugleverprijs. Afknijpen staat uit; dat kost naar verwachting {euro}.",
+			neg_tomorrow: "Morgen {hours} uur negatieve terugleverprijs. Afknijpen staat uit; dat kost naar verwachting {euro}.",
+			neg_both: "Vandaag en morgen {hours} uur negatieve terugleverprijs. Afknijpen staat uit; dat kost naar verwachting {euro}.",
+			neg_link: "Instelling aanpassen →",
+			legend_negative: "Negatieve terugleverprijs",
+			fc_would: "zou nu {action}",
+			fc_used: "plan rekent mee",
+			fc_source: "bron: {name}",
+			fc_action_L: "laden",
+			fc_action_H: "vasthouden",
+			fc_action_H0: "vasthouden, zon naar het net",
+			fc_action_N: "leveren",
+			fc_action_X: "terugleveren",
+			fc_label: "Verwacht",
+			fc_stats: "gem. {avg} · laagst {lowat} · hoogst {at}",
+			fc_info: "alleen ter info",
+			legend_price_bands: "Prijs: goedkoop · normaal · duur",
+			fc_info_label: "Wat de verwachting in de grafiek betekent",
+			fc_info_bar_low: "Staaf: de prijs waarmee de planner rekent, de lage kant van de verwachting.",
+			fc_info_bar_mid: "Staaf: de prijs waarmee de planner rekent, de middelste verwachting.",
+			fc_info_line: "Stippellijn: de middelste verwachting.",
+			fc_info_band: "Vlak: de band van laag tot hoog. Ongeveer 8 van de 10 prijzen vallen erbinnen.",
+			fc_info_careful: "De planner rekent voorzichtig met de lage kant van de verwachting.",
+			fc_old: "Verwachting van {when}: {h} uur oud bij het eerste verwachte kwartier.",
+			fc_anchor: "Bijgesteld met {d} op de laatste echte prijzen, aflopend over 24 uur.",
+			force: "Laden forceren",
+			force_title: "Accu vol laden?",
+			force_more: "Laadt de accu vol op de goedkoopste kwartieren van de bekende prijzen, ook als het niet loont. Gaat vanzelf uit als de accu vol is.",
+			force_on: "Laden geforceerd sinds {time} – tot vol.",
+			force_stop: "Stoppen",
+			force_link: "Toch vol laden",
+			force_now: "Laden geforceerd – laadt nu tot vol.",
+			force_at: "Laden geforceerd – laadt vanaf {time} tot vol.",
+			force_at_tomorrow: "Laden geforceerd – laadt morgen vanaf {time} tot vol.",
+			force_full: "Laden geforceerd – de accu is al vol.",
+			force_none: "Laden geforceerd, maar het plan heeft geen laadkwartier binnen de bekende prijzen.",
+			force_since: "Aan sinds {time}"
+		},
+		action: {
+			standby: "Stand-by",
+			charge: "Laden",
+			deliver: "Leveren",
+			hold: "Vasthouden",
+			hold_export: "Vasthouden, zon naar het net",
+			export: "Terugleveren",
+			blocked: "Geblokkeerd",
+			calibration: "Kalibratie"
+		},
+		card: {
+			now: "Nu",
+			tomorrow_at: "na 13:00",
+			not_loaded: "ZEPHYR is niet geladen.",
+			sets_title: "Accu",
+			sets_sub: "{sets} sets · {packs} accu's · {kwh} kWh",
+			delivering: "leveren",
+			charging: "laden",
+			idle: "stil",
+			cycles: "Cycli",
+			cycles_n: "{n} cycli",
+			offline: "Offline",
+			pack: "Accu {n}",
+			name_prices: "ZEPHYR prijzen en plan",
+			desc_prices: "Prijzen, plan en accu-lading, zoals in het ZEPHYR-paneel.",
+			name_sets: "ZEPHYR sets",
+			desc_sets: "Vermogen, lading per accu en cycli per set.",
+			opt: {
+				title: "Titel (leeg = standaard)",
+				period: "Periode",
+				lane: "Strook met acties",
+				height: "Hoogte van de grafiek",
+				packs: "Accu's per set",
+				buttons: "Knoppen vandaag/morgen/48 uur"
+			},
+			prices_short: "Prijzen",
+			now_short: "nu",
+			today_short: "vandaag",
+			tomorrow_short: "morgen",
+			sets_sub_1: "1 set · {packs} accu's · {kwh} kWh",
+			state_del: "Leveren",
+			state_chg: "Laden",
+			state_idle: "Stil"
+		}
+	},
+	en: {
+		plan: {
+			title: "Prices and plan",
+			title_today: "today",
+			title_tomorrow: "tomorrow",
+			title_both: "today and tomorrow",
+			period: "Period",
+			today: "Today",
+			tomorrow: "Tomorrow",
+			both: "48 hours",
+			now: "Now · {time}",
+			per_kwh: "per kWh, all-in",
+			unknown: "not known yet",
+			expected_at: "usually around 13:00",
+			known_at: "known since {time}",
+			sun_day: "sun expected {kwh}",
+			sun_today: "sun today {kwh}",
+			sun_rest: "{kwh} still to come",
+			stats: "avg {avg} · lowest {low} · highest {high}",
+			no_prices: "No prices for now. ZEPHYR keeps the grid at zero until prices are back.",
+			reserve: "Saved prices: the price source has no price for now yet.",
+			indicative: "Tomorrow's prices are not known yet. The plan for tomorrow is indicative (today's pattern, striped).",
+			indicative_forecast: "Tomorrow's prices are not known yet. The plan for tomorrow uses the {name} forecast (striped).",
+			no_quarters: "No prices for this period.",
+			now_short: "now",
+			indicative_short: "indicative",
+			tip_buy: "Buy {price}",
+			tip_sell: "Export {price}",
+			tip_soc: "SOC after this quarter {soc}",
+			tip_energy: "Solar {solar} · house {load}",
+			aria: "Prices per quarter; lowest {low} at {low_time}, highest {high} at {high_time}. Arrow keys show a quarter.",
+			legend_price: "Price per quarter",
+			legend_soc: "SOC expected",
+			legend_past: "Lighter = past (what actually happened)",
+			mode_note: "This is what the plan would be. ZEPHYR now follows the mode {mode}.",
+			shadow_note: "ZEPHYR calculates this plan but does not control the battery (shadow mode).",
+			tip_empty: "Battery empty: delivers as soon as there is charge again",
+			legend_empty: "Battery empty (nothing left above minimum and buffer)",
+			legend_soc_past: "SOC measured",
+			actual: "actual",
+			no_record: "Not recorded (HA was off)",
+			tip_soc_past: "SOC after this quarter {soc} (measured)",
+			tip_energy_past: "Solar {solar} · house {load}",
+			legend_solar: "Solar",
+			tip_airco: "Not from the battery {kwh}",
+			legend_solar_over: "Solar to spare (battery can charge)",
+			spread: "spread {value}",
+			spread_title: "How much more the most expensive quarter costs than the day's mean. A rough measure of what delivering at the most expensive moments earns, before losses (about 14 %) and wear. With a mean around zero or negative: the difference in euro.",
+			tip_appliances: "Appliances: {kwh}",
+			runs_label: "Planned appliances",
+			curtail_mark: "Solar surplus is curtailed",
+			tip_curtail: "Export price {price}: solar surplus {kwh} is curtailed",
+			tip_export_cost: "Exporting costs {euro} (no curtailing set up)",
+			neg_today: "Today {hours} h of negative export price. Curtailing is off; that is expected to cost {euro}.",
+			neg_tomorrow: "Tomorrow {hours} h of negative export price. Curtailing is off; that is expected to cost {euro}.",
+			neg_both: "Today and tomorrow {hours} h of negative export price. Curtailing is off; that is expected to cost {euro}.",
+			neg_link: "Change the setting →",
+			legend_negative: "Negative export price",
+			fc_would: "would {action} now",
+			fc_used: "plan uses it",
+			fc_source: "source: {name}",
+			fc_action_L: "charge",
+			fc_action_H: "hold",
+			fc_action_H0: "hold, solar to the grid",
+			fc_action_N: "deliver",
+			fc_action_X: "export",
+			fc_label: "Forecast",
+			fc_stats: "avg. {avg} · lowest {lowat} · highest {at}",
+			fc_info: "for information only",
+			legend_price_bands: "Price: cheap · normal · dear",
+			fc_info_label: "What the forecast in the chart means",
+			fc_info_bar_low: "Bar: the price the planner uses, the low side of the forecast.",
+			fc_info_bar_mid: "Bar: the price the planner uses, the middle forecast.",
+			fc_info_line: "Dashed line: the middle forecast.",
+			fc_info_band: "Area: the band from low to high. About 8 in 10 prices fall inside it.",
+			fc_info_careful: "The planner is careful and uses the low side of the forecast.",
+			fc_old: "Forecast of {when}: {h} hours old at the first forecast quarter.",
+			fc_anchor: "Adjusted by {d} to the last known prices, fading over 24 hours.",
+			force: "Force charging",
+			force_title: "Fill the battery?",
+			force_more: "Charges the battery full on the cheapest quarters of the known prices, also when it does not pay. Switches off by itself when the battery is full.",
+			force_on: "Charging forced since {time} – until full.",
+			force_stop: "Stop",
+			force_link: "Fill it anyway",
+			force_now: "Charging forced – charging now until full.",
+			force_at: "Charging forced – charges from {time} until full.",
+			force_at_tomorrow: "Charging forced – charges tomorrow from {time} until full.",
+			force_full: "Charging forced – the battery is already full.",
+			force_none: "Charging forced, but the plan has no charging quarter within the known prices.",
+			force_since: "On since {time}"
+		},
+		action: {
+			standby: "Standby",
+			charge: "Charging",
+			deliver: "Delivering",
+			hold: "Holding",
+			hold_export: "Holding, solar to the grid",
+			export: "Exporting",
+			blocked: "Blocked",
+			calibration: "Calibration"
+		},
+		card: {
+			now: "Now",
+			tomorrow_at: "after 13:00",
+			not_loaded: "ZEPHYR is not loaded.",
+			sets_title: "Battery",
+			sets_sub: "{sets} sets · {packs} batteries · {kwh} kWh",
+			delivering: "delivering",
+			charging: "charging",
+			idle: "idle",
+			cycles: "Cycles",
+			cycles_n: "{n} cycles",
+			offline: "Offline",
+			pack: "Battery {n}",
+			name_prices: "ZEPHYR prices and plan",
+			desc_prices: "Prices, plan and battery charge, as in the ZEPHYR panel.",
+			name_sets: "ZEPHYR sets",
+			desc_sets: "Power, charge per battery and cycles per set.",
+			opt: {
+				title: "Title (empty = default)",
+				period: "Period",
+				lane: "Lane with actions",
+				height: "Chart height",
+				packs: "Batteries per set",
+				buttons: "Buttons today/tomorrow/48 h"
+			},
+			prices_short: "Prices",
+			now_short: "now",
+			today_short: "today",
+			tomorrow_short: "tomorrow",
+			sets_sub_1: "1 set · {packs} batteries · {kwh} kWh",
+			state_del: "Delivering",
+			state_chg: "Charging",
+			state_idle: "Idle"
+		}
+	}
+};
+function Rt(e, t, n = {}) {
+	let r = (e) => {
+		let n = e;
+		for (let e of t.split(".")) {
+			if (typeof n != "object" || !n) return;
+			n = n[e];
+		}
+		return typeof n == "string" ? n : void 0;
+	};
+	return (r(Lt[e]) ?? r(Lt.en) ?? t).replace(/\{(\w+)\}/g, (e, t) => t in n ? String(n[t]) : e);
+}
+// src/zephyr/plan.ts
+function zt(e, t) {
+	return Math.max(0, Math.min(100, (e - t.lo) / (t.hi - t.lo) * 100));
+}
+function Bt(e, t, n) {
+	if (!t?.length) return [];
+	let r = new Map(t.map((e) => [new Date(e.start).getTime(), e])), i = [], a = [], o = () => {
+		if (a.length) {
+			let e = (e) => (100 - zt(e, n)).toFixed(2), t = a.map(({ i: t, f: n }) => `${t + .5},${e(n.buy)}`).join(" "), r = a.map(({ i: t, f: n }) => `${t + .5},${e(n.buy_high)}`), o = a.map(({ i: t, f: n }) => `${t + .5},${e(n.buy_low)}`).reverse();
+			i.push({
+				line: t,
+				band: [...r, ...o].join(" ")
+			});
+		}
+		a = [];
+	};
+	return e.forEach((e, t) => {
+		let n = r.get(new Date(e.start).getTime());
+		n ? a.push({
+			i: t,
+			f: n
+		}) : o();
+	}), o(), i;
+}
+function Vt(e) {
+	return e.mode === "use" ? "fc_used" : e.compare?.first_action_differs ? "fc_would" : "fc_info";
+}
+function Ht(e, t, n) {
+	if (!e?.length) return [];
+	let r = new Set(t.map((e) => U(e.start, n))), i = /* @__PURE__ */ new Map();
+	for (let t of e) {
+		let e = U(t.start, n);
+		r.has(e) || i.set(e, [...i.get(e) ?? [], t]);
+	}
+	return [...i.entries()].map(([e, t]) => ({
+		day: e,
+		avg: t.reduce((e, t) => e + t.buy, 0) / t.length,
+		max: t.reduce((e, t) => t.buy > e.buy ? t : e),
+		min: t.reduce((e, t) => t.buy < e.buy ? t : e)
+	}));
+}
+var U = (e, t) => Mt("en-CA", {
+	year: "numeric",
+	month: "2-digit",
+	day: "2-digit",
+	timeZone: t
+}).format(new Date(e));
+function Ut(e, t) {
+	let n = [];
+	for (let r of e) {
+		let e = U(r.start, t);
+		n[n.length - 1] !== e && n.push(e);
+	}
+	return n;
+}
+function Wt(e, t, n) {
+	if (t === "both") return e;
+	let r = Ut(e, n)[t === "today" ? 0 : 1];
+	return r ? e.filter((e) => U(e.start, n) === r) : [];
+}
+function Gt(e, t, n) {
+	let r = Ut(e, n)[t];
+	return r ? e.filter((e) => U(e.start, n) === r) : [];
+}
+function Kt(e) {
+	let t = e.filter((e) => e.buy !== null && !e.indicative);
+	if (!t.length) return null;
+	let n = t[0], r = t[0], i = 0;
+	for (let e of t) {
+		let t = e.buy;
+		t < n.buy && (n = e), t > r.buy && (r = e), i += t;
+	}
+	return {
+		min: n,
+		max: r,
+		avg: i / t.length
+	};
+}
+function W(e, t = Date.now()) {
+	let n = e.findIndex((e) => !e.past);
+	if (n !== 0) return n;
+	let r = new Date(e[0].start).getTime();
+	return t >= r && t < r + 9e5 ? 0 : -1;
+}
+function qt(e) {
+	let t = [];
+	return e.forEach((e, n) => {
+		let r = t[t.length - 1], i = e.empty && !e.past ? "empty" : e.action;
+		r && r.action === i && r.past === e.past ? r.count += 1 : t.push({
+			action: i,
+			past: e.past,
+			from: n,
+			count: 1
+		});
+	}), t;
+}
+function Jt(e) {
+	let t = e.flatMap((e) => [e.buy, e.sell !== null && e.sell < 0 ? e.sell : null]).filter((e) => e !== null);
+	if (!t.length) return {
+		lo: 0,
+		hi: .4
+	};
+	let n = Math.min(0, Math.floor(Math.min(...t) * 20) / 20);
+	return {
+		lo: n,
+		hi: Math.max(n + .05, Math.ceil(Math.max(...t) * 20) / 20)
+	};
+}
+function Yt(e, t) {
+	let n = t.hi - t.lo, r = Math.min(e, 0), i = Math.max(e, 0);
+	return {
+		bottom: (r - t.lo) / n * 100,
+		height: Math.max((i - r) / n * 100, .8)
+	};
+}
+function Xt(e, t, n) {
+	let r = Mt("en-GB", {
+		hour: "2-digit",
+		minute: "2-digit",
+		hour12: !1,
+		timeZone: n
+	}), i = [];
+	return e.forEach((e, n) => {
+		let [a, o] = r.format(new Date(e.start)).split(":").map(Number);
+		o === 0 && a % t === 0 && i.push(n);
+	}), i;
+}
+function Zt(e, t) {
+	let n = W(e), r = [];
+	if (n >= 0 && t !== null) r.push(`${n},${(100 - t).toFixed(1)}`);
+	else if (n < 0) {
+		let t = e.find((e) => !e.past && e.soc !== null);
+		t && t.soc !== null && r.push(`0,${(100 - t.soc).toFixed(1)}`);
+	}
+	return e.forEach((e, t) => {
+		!e.past && e.soc !== null && r.push(`${t + 1},${(100 - e.soc).toFixed(1)}`);
+	}), r.join(" ");
+}
+function Qt(e, t) {
+	let n = W(e), r = [], i = [];
+	return e.forEach((e, t) => {
+		e.past && (e.soc === null ? (i.length && r.push(i), i = []) : i.push(`${t + 1},${(100 - e.soc).toFixed(1)}`));
+	}), i.length && (n >= 0 && t !== null && i[i.length - 1].startsWith(`${n},`) && i.push(`${n},${(100 - t).toFixed(1)}`), r.push(i)), r.filter((e) => e.length > 1).map((e) => e.join(" "));
+}
+function $t(e) {
+	if (!e.some((e) => e.solar !== null)) return null;
+	let t = Math.max(.05, ...e.map((e) => e.solar ?? 0));
+	return e.map((e) => {
+		let n = e.solar ?? 0, r = (e.load ?? 0) + (e.excluded ?? 0) + (e.appliances ?? 0);
+		return {
+			height: n > 0 ? Math.round(n / t * 1e3) / 10 : 0,
+			past: e.past,
+			over: n > 0 && e.load !== null && n > r
+		};
+	});
+}
+function en(e, t) {
+	return e <= .005 ? null : Math.round((t - e) / e * 100);
+}
+function tn(e, t) {
+	if (!e.length) return [];
+	let n = new Date(e[0].start).getTime(), r = e.length, i = [], a = [];
+	for (let e of [...t].sort((e, t) => e.start.localeCompare(t.start))) {
+		let t = (new Date(e.start).getTime() - n) / 9e5, o = Math.max(.5, e.minutes / 15);
+		if (t + o <= 0 || t >= r) continue;
+		let s = Math.max(0, t), c = Math.min(r, t + o), l = a.findIndex((e) => e <= s);
+		l < 0 && (l = a.length), a[l] = c, i.push({
+			name: e.name,
+			fixed: e.fixed,
+			left: s,
+			width: c - s,
+			row: l
+		});
+	}
+	return i;
+}
+function nn(e, t) {
+	let n = e.filter((e) => !e.past && e.sell !== null && e.sell < 0);
+	if (!n.length) return null;
+	let r = Ut(e, t)[0], i = n.some((e) => U(e.start, t) === r), a = n.some((e) => U(e.start, t) !== r);
+	return {
+		hours: n.length / 4,
+		cost: n.reduce((e, t) => e + (t.export_cost ?? 0), 0),
+		when: i && a ? "both" : i ? "today" : "tomorrow"
+	};
+}
+var rn = .1;
+function an(e, t, n = rn) {
+	let r = /* @__PURE__ */ new Map();
+	for (let n of e) {
+		if (n.buy === null) continue;
+		let e = U(n.start, t), i = r.get(e);
+		i ? i.push(n.buy) : r.set(e, [n.buy]);
+	}
+	let i = new Map([...r].map(([e, t]) => [e, {
+		mean: t.reduce((e, t) => e + t, 0) / t.length,
+		lo: Math.min(...t),
+		hi: Math.max(...t)
+	}])), a = /* @__PURE__ */ new Map();
+	for (let r of e) {
+		if (r.buy === null) continue;
+		let e = i.get(U(r.start, t));
+		if (!e) continue;
+		let o = Math.abs(e.mean) * n, s = e.mean - o, c = e.mean + o;
+		e.mean > 0 && r.buy <= s ? a.set(r.start, {
+			band: "cheap",
+			k: e.lo < s ? (s - r.buy) / (s - e.lo) : 1
+		}) : e.mean > 0 && r.buy >= c ? a.set(r.start, {
+			band: "dear",
+			k: e.hi > c ? (r.buy - c) / (e.hi - c) : 1
+		}) : a.set(r.start, {
+			band: "mid",
+			k: 0
+		});
+	}
+	return a;
+}
+var on = ["#65A982", "#238B57"], sn = ["#D77979", "#C74747"];
+function cn(e) {
+	if (!e || e.band === "mid") return null;
+	let t = e.k < .5 ? 0 : 1;
+	return (e.band === "cheap" ? on : sn)[t];
+}
+function ln(e) {
+	if (!e.some((e) => e.solar !== null)) return null;
+	let t = 0, n = 0;
+	for (let r of e) t += r.solar ?? 0, r.past || (n += r.solar ?? 0);
+	return {
+		total: t,
+		rest: n
+	};
+}
+function un(e, t, n) {
+	if (!e.force_charge) return null;
+	let r = e.why_notes?.find((e) => e.code === "force_charge_none");
+	if (r) return { key: r.cause === "full" ? "force_full" : "force_none" };
+	let i = e.force_charge_at;
+	if (!i) return { key: "force_on" };
+	if (Date.parse(i) <= t) return { key: "force_now" };
+	let a = U(new Date(t).toISOString(), n);
+	return {
+		key: U(i, n) === a ? "force_at" : "force_at_tomorrow",
+		at: i
+	};
+}
+// src/zephyr/theme.ts
+var dn = o`
+  :host {
+    --z-charge: #1f5fc4;
+    --z-deliver: #f0a04b;
+    --z-hold: #a7b0b8;
+    --z-empty: #c9ced2;
+    --z-export: #16917a;
+    --z-import: #c62828;
+    --z-solar: #f2c230;
+    --z-solar-over: #b5ac5a;
+    --z-bar: #8c9792;
+  }
+`, fn = o`
+  :host([dark]) {
+    --z-charge: #668eb8;
+    --z-deliver: #c18d60;
+    --z-hold: #78838c;
+    --z-empty: #41494f;
+    --z-export: #65a69a;
+    --z-import: #ff7a7a;
+    --z-solar: #c5ab59;
+    --z-solar-over: #a9a16b;
+    --z-bar: #858b89;
+  }
+`;
+function G(e) {
+	switch (e) {
+		case "charge": return "var(--z-charge)";
+		case "deliver": return "var(--z-deliver)";
+		case "export": return "var(--z-export)";
+		case "hold": return "var(--z-hold)";
+		case "hold_export": return "linear-gradient(var(--z-export) 0 30%, var(--z-hold) 30% 100%)";
+		case "empty": return "var(--z-empty)";
+		default: return "var(--z-muted)";
+	}
+}
+// src/zephyr/device-pills.ts
+var pn = 9e5;
+function mn(e, t, n = .22) {
+	let r = e.length;
+	if (!r) return {
+		columns: [],
+		pills: [],
+		rows: 0
+	};
+	let i = Date.parse(e[0].start), a = (e) => (Date.parse(e) - i) / pn, o = [], s = [];
+	for (let e of t) {
+		let t = null;
+		for (let n of e.blocks) {
+			let i = a(n.start), s = a(n.end);
+			if (Number.isNaN(i) || Number.isNaN(s) || s <= 0 || i >= r || s <= i) continue;
+			let c = Math.max(0, i), l = Math.min(r, s);
+			o.push({
+				kind: e.kind,
+				left: c,
+				width: l - c
+			}), (!t || c < t.left) && (t = {
+				start: n.start,
+				left: c
+			});
+		}
+		t && s.push({
+			d: e,
+			...t
+		});
+	}
+	s.sort((e, t) => e.left - t.left);
+	let c = [];
+	return {
+		columns: o,
+		pills: s.map(({ d: e, start: t, left: i }) => {
+			let a = i / r, o = a + n > 1, s = o ? 1 - n : a, l = c.findIndex((e) => e <= s);
+			return l < 0 && (l = c.length), c[l] = s + n, {
+				id: e.id,
+				name: e.name,
+				kind: e.kind,
+				start: t,
+				left: a * 100,
+				right: o,
+				row: l
+			};
+		}),
+		rows: c.length
+	};
+}
+// src/zephyr/prices-plan.ts
+var hn = "zephyr_control.period", gn = (e, t) => Nt(t, { maximumFractionDigits: 2 }).format(e), _n = [
+	["today", "plan.today"],
+	["tomorrow", "plan.tomorrow"],
+	["both", "plan.both"]
+];
+function vn() {
+	try {
+		let e = window.localStorage.getItem(hn);
+		return e === "today" || e === "tomorrow" ? e : "both";
+	} catch {
+		return "both";
+	}
+}
+var K = class extends T {
+	constructor(...e) {
+		super(...e), this.uiLang = "en", this.locale = "en", this.timeZone = "UTC", this.narrow = !1, this.runs = [], this.devices = [], this.dark = !1, this.embedded = !1, this.opts = {}, this.period = vn(), this.sel = null, this.fcInfo = !1, this.scrolledFor = "";
+	}
+	tr(e, t = {}) {
+		return Rt(this.uiLang, e, t);
+	}
+	pick(e) {
+		this.period = e, this.dispatchEvent(new CustomEvent("zephyr-period", {
+			detail: e,
+			bubbles: !0,
+			composed: !0
+		})), this.sel = null, this.scrolledFor = "";
+		try {
+			window.localStorage.setItem(hn, e);
+		} catch {}
+	}
+	updated(e) {
+		let t = this.renderRoot.querySelector(".scroll"), n = this.visible(), r = `${this.period}|${this.view?.now ?? ""}`;
+		if (!t || t.scrollWidth <= t.clientWidth || this.scrolledFor === r) return;
+		this.scrolledFor = r;
+		let i = W(n);
+		i > 0 && (t.scrollLeft = Math.max(0, i - 8) / n.length * t.scrollWidth);
+	}
+	visible() {
+		return this.view ? Wt(this.view.quarters, this.period, this.timeZone) : [];
+	}
+	render() {
+		let e = this.view;
+		if (!e) return y`<section class="card">
+        <div class="skeleton" aria-hidden="true"></div>
+      </section>`;
+		let t = this.visible(), n = Gt(e.quarters, 0, this.timeZone), r = Gt(e.quarters, 1, this.timeZone), i = Kt(n), a = Kt(r), o = W(e.quarters), s = o >= 0 ? e.quarters[o] : void 0, c = this.period === "today" ? "plan.title_today" : this.period === "tomorrow" ? "plan.title_tomorrow" : "plan.title_both";
+		return this.embedded ? this.renderEmbedded(e, t) : y`<section class="card" aria-label=${this.tr("plan.title")}>
+      <div class="head">
+        <h2>
+          ${this.tr("plan.title")} · ${this.tr(c)}
+          ${e.price_forecast?.slots.length ? y`<button
+                  type="button"
+                  class=${this.fcInfo ? "info on" : "info"}
+                  aria-expanded=${this.fcInfo ? "true" : "false"}
+                  aria-label=${this.tr("plan.fc_info_label")}
+                  @click=${() => this.fcInfo = !this.fcInfo}
+                >
+                  i
+                </button>` : S}
+        </h2>
+        <div class="tabs" role="group" aria-label=${this.tr("plan.period")}>
+          ${_n.map(([e, t]) => y`<button
+                type="button"
+                class=${this.period === e ? "on" : ""}
+                aria-pressed=${this.period === e ? "true" : "false"}
+                @click=${() => this.pick(e)}
+              >
+                ${this.tr(t)}
+              </button>`)}
+        </div>
+      </div>
+      ${this.fcInfo ? this.forecastInfo(e) : S}
+      <div class="prices">
+        <div class="cell now">
+          <span class="cap"
+            >${this.tr("plan.now", { time: s ? H(s.start, this.locale, this.timeZone) : "–" })}</span
+          >
+          <span class="value"
+            >${s?.buy == null ? "–" : B(s.buy, this.locale)}</span
+          >
+          <span class="sub">${this.tr("plan.per_kwh")}</span>
+        </div>
+        ${this.statCell(n, i, "plan.today")}
+        ${this.statCell(r, a, "plan.tomorrow", !0)}
+      </div>
+      ${this.notes(e, a)}${this.forecastNotes(e, t)}
+      ${t.length ? this.chart(t) : y`<p class="empty">${this.tr("plan.no_quarters")}</p>`}
+      ${this.legend(t)}
+      <slot></slot>
+    </section>`;
+	}
+	renderEmbedded(e, t) {
+		let n = W(e.quarters), r = n >= 0 ? e.quarters[n] : void 0, i = Kt(Gt(e.quarters, 0, this.timeZone)), a = Kt(Gt(e.quarters, 1, this.timeZone)), o = (e) => e ? `${B(e.min.buy, this.locale)} – ${B(e.max.buy, this.locale)}` : null, s = this.opts.title ?? this.tr("card.prices_short"), c = this.opts.buttons ? y`<div
+          class="cbuttons"
+          role="group"
+          aria-label=${this.tr("plan.period")}
+        >
+          ${_n.map(([e, t]) => y`<button
+                type="button"
+                class=${this.period === e ? "on" : ""}
+                aria-pressed=${this.period === e ? "true" : "false"}
+                @click=${() => this.pick(e)}
+              >
+                ${this.tr(t)}
+              </button>`)}
+        </div>` : S;
+		return y`<section
+      class="card embedded compact"
+      aria-label=${s || this.tr("card.prices_short")}
+    >
+      <div class="chead">
+        <div class="ctop">
+          <span
+            >${s ? y`<b class="ctitle">${s}</b>` : S}
+            <span class="cmuted">${this.tr("card.now_short")}</span>
+            <b class="cnow"
+              >${r?.buy == null ? "–" : B(r.buy, this.locale)}</b
+            ></span
+          >
+          ${c}
+        </div>
+        <span class="cmuted cranges"
+          >${i ? y`${this.tr("card.today_short")} <b>${o(i)}</b>` : S}
+          ${i ? " · " : ""}${this.tr("card.tomorrow_short")}
+          <b>${o(a) ?? this.tr("card.tomorrow_at")}</b></span
+        >
+      </div>
+      ${t.length ? this.chart(t) : y`<p class="empty">${this.tr("plan.no_quarters")}</p>`}
+    </section>`;
+	}
+	spreadText(e) {
+		let t = e.max.buy, n = en(e.avg, t);
+		return n === null ? this.tr("plan.spread", { value: B(t - e.avg, this.locale) }) : this.tr("plan.spread", { value: `${n} %` });
+	}
+	statCell(e, t, n, r = !1) {
+		let i = e.length ? It(e[0].start, this.locale, this.timeZone) : "";
+		if (!t) return y`<div class="cell">
+        <span class="cap">${this.tr(n)} · ${i}</span>
+        <span class="value small">${this.tr("plan.unknown")}</span>
+        <span class="sub">${r ? this.tr("plan.expected_at") : ""}</span>
+      </div>`;
+		let a = r && this.view?.tomorrow_known_at ? ` · ${this.tr("plan.known_at", { time: H(this.view.tomorrow_known_at, this.locale, this.timeZone) })}` : "";
+		return y`<div class="cell">
+      <span class="cap">${this.tr(n)} · ${i}</span>
+      <span class="value"
+        >${B(t.min.buy, this.locale)} –
+        ${B(t.max.buy, this.locale)}<span
+          class="spread"
+          title=${this.tr("plan.spread_title")}
+          >${this.spreadText(t)}</span
+        ></span
+      >
+      <span class="sub"
+        >${this.tr("plan.stats", {
+			avg: B(t.avg, this.locale),
+			low: H(t.min.start, this.locale, this.timeZone),
+			high: H(t.max.start, this.locale, this.timeZone)
+		})}${a}</span
+      >
+      ${this.sunLine(e, r)}
+    </div>`;
+	}
+	sunLine(e, t) {
+		let n = ln(e);
+		return n ? y`<span class="sub sun"
+      ><span class="dot"></span>${this.tr(t ? "plan.sun_day" : "plan.sun_today", { kwh: V(n.total, this.locale) })}${!t && n.rest > .05 && n.rest < n.total - .05 ? ` · ${this.tr("plan.sun_rest", { kwh: V(n.rest, this.locale) })}` : ""}</span
+    >` : S;
+	}
+	notes(e, t) {
+		let n = [], r = un(e, Date.now(), this.timeZone);
+		if (r && e.force_charge && n.push(y`<p
+          class="note forced"
+          title=${this.tr("plan.force_since", { time: H(e.force_charge, this.locale, this.timeZone) })}
+        >
+          ${this.tr(`plan.${r.key}`, { time: H(r.at ?? e.force_charge, this.locale, this.timeZone) })}
+          <button
+            type="button"
+            class="link"
+            @click=${() => this.dispatchEvent(new CustomEvent("zephyr-force-charge", {
+			detail: !1,
+			bubbles: !0,
+			composed: !0
+		}))}
+          >
+            ${this.tr("plan.force_stop")}
+          </button>
+        </p>`), e.state === "no_prices" && n.push(y`<p class="note warn">${this.tr("plan.no_prices")}</p>`), e.state === "price_reserve" && n.push(y`<p class="note">${this.tr("plan.reserve")}</p>`), !t && this.period !== "today") {
+			let t = e.price_forecast, r = t?.mode === "use" && t.slots.length ? "plan.indicative_forecast" : "plan.indicative";
+			n.push(y`<p class="note">
+          ${this.tr(r, { name: t?.source?.name ?? "jeroen.nl" })}
+        </p>`);
+		}
+		let i = e.curtail_mode === "curtail_off" ? nn(e.quarters, this.timeZone) : null;
+		return i && i.cost >= .01 && n.push(y`<p class="note warn negnote">
+          ${this.tr(`plan.neg_${i.when}`, {
+			hours: gn(i.hours, this.locale),
+			euro: B(i.cost, this.locale)
+		})}
+          <button
+            type="button"
+            class="link"
+            @click=${() => this.dispatchEvent(new CustomEvent("zephyr-open-settings", {
+			detail: "planner:curtail",
+			bubbles: !0,
+			composed: !0
+		}))}
+          >
+            ${this.tr("plan.neg_link")}
+          </button>
+        </p>`), n.length ? y`${n}` : S;
+	}
+	forecastInfo(e) {
+		let t = e.price_forecast?.value !== "mid";
+		return y`<div class="fcinfo" role="note">
+      <p>
+        <span class="fsw fbar"></span
+        >${this.tr(t ? "plan.fc_info_bar_low" : "plan.fc_info_bar_mid")}
+      </p>
+      <p><span class="fsw fdash"></span>${this.tr("plan.fc_info_line")}</p>
+      <p><span class="fsw fband2"></span>${this.tr("plan.fc_info_band")}</p>
+      ${t ? y`<p class="muted">${this.tr("plan.fc_info_careful")}</p>` : S}
+    </div>`;
+	}
+	forecastNotes(e, t) {
+		let n = e.price_forecast;
+		if (!n || !n.slots.length) return S;
+		let r = Vt(n), i = y` · ${this.tr(`plan.${r}`, { action: this.tr(`plan.fc_action_${n.compare?.action_with ?? "H"}`) })} ·
+      <span class="src"
+        >${this.tr("plan.fc_source", { name: n.source.name })}</span
+      >`, a = Ht(n.slots, t, this.timeZone);
+		return a.length ? y`${a.map((e, t) => y`<p class="fcline">
+          <b
+            >${this.tr("plan.fc_label")}
+            ${It(e.max.start, this.locale, this.timeZone)}</b
+          >
+          · ${B(e.min.buy, this.locale)} – ${B(e.max.buy, this.locale)} ·
+          ${this.tr("plan.fc_stats", {
+			avg: B(e.avg, this.locale),
+			lowat: H(e.min.start, this.locale, this.timeZone),
+			at: H(e.max.start, this.locale, this.timeZone)
+		})}${t === a.length - 1 ? i : S}
+        </p>`)}` : y`<p class="fcline">
+        <b>${this.tr("plan.fc_label")}</b>${i}
+      </p>`;
+	}
+	chart(e) {
+		let t = e.length, n = an(this.view?.quarters ?? e, this.timeZone), r = Jt(e), i = e.length ? new Date(e[0].start).getTime() : 0, a = e.length ? new Date(e[t - 1].start).getTime() : 0;
+		for (let e of this.view?.price_forecast?.slots ?? []) {
+			let t = new Date(e.start).getTime();
+			t >= i && t <= a && (r.hi = Math.max(r.hi, Math.ceil(e.buy_high * 20) / 20));
+		}
+		let o = W(e), s = (e) => `${(e / t * 100).toFixed(3)}%`, c = Ut(e, this.timeZone).length > 1 ? new Date(Gt(e, 1, this.timeZone)[0].start).getTime() : null, l = c === null ? -1 : e.findIndex((e) => new Date(e.start).getTime() >= c), u = mn(e, this.devices, this.narrow ? .12 : .17), d = u.rows * 26, f = this.embedded, ee = Xt(e, f ? this.period === "both" ? 12 : 6 : this.period === "both" ? 6 : 3, this.timeZone), p = this.sel !== null && this.sel < t ? this.sel : null, m = Zt(e, this.view?.soc_now ?? null), te = Qt(e, this.view?.soc_now ?? null), ne = r.lo < 0 ? (0 - r.lo) / (r.hi - r.lo) * 100 : null;
+		return y`<div class="scroll">
+      <div
+        class="chart ${t > 100 ? "wide" : ""} ${f ? "compact" : ""}"
+        style="--pills-h:${d ? d + 30 : 0}px"
+      >
+        ${u.pills.length ? y`<div class="pills" style="height:${d}px">
+              ${u.pills.map((e) => y`<span
+                  class="pill"
+                  style="${e.right ? "right:0" : `left:${e.left.toFixed(3)}%`};top:${e.row * 26}px"
+                  >${A(e.kind, 18)}${e.name}${this.narrow ? S : y` · ${H(e.start, this.locale, this.timeZone)}`}</span
+                >`)}
+            </div>` : S}
+        <div class="axis left" aria-hidden="true">
+          <span>${B(r.hi, this.locale)}</span
+          ><span>${B((r.hi + r.lo) / 2, this.locale)}</span
+          ><span>${B(r.lo, this.locale)}</span>
+        </div>
+        <div class="axis right" aria-hidden="true">
+          <span>100 %</span><span>50 %</span><span>0 %</span>
+        </div>
+        <div
+          class="plot"
+          tabindex="0"
+          role="img"
+          aria-label=${this.summary(e)}
+          @pointermove=${(e) => this.hover(e, t)}
+          @pointerleave=${() => this.sel = null}
+          @keydown=${(e) => this.key(e, t, o)}
+          @blur=${() => this.sel = null}
+        >
+          ${u.columns.map((e) => y`<div
+              class="col"
+              style="left:${s(e.left)};width:${s(e.width)};background:var(--z-k-${e.kind}, var(--z-accent))"
+            ></div>`)}
+          <div class="grid" style="top:0"></div>
+          <div class="grid" style="top:50%"></div>
+          ${ne === null ? S : y`<div class="zero" style="bottom:${ne}%"></div>`}
+          ${e.map((e, t) => {
+			if (e.buy === null) return S;
+			let i = Yt(e.buy, r), a = `bar${e.past ? " past" : ""}${e.indicative ? " ind" : ""}${t === o ? " cur" : ""}${t === p ? " focus" : ""}`, c = t === o || t === p ? null : cn(n.get(e.start)), l = e.sell !== null && e.sell < 0 ? Yt(e.sell, r) : null;
+			return y`<div
+                class=${a}
+                style="left:${s(t)};width:${s(1)};bottom:${i.bottom}%;height:${i.height}%${c ? `;--bar:${c}` : ""}"
+              ></div>
+              ${l ? y`<div class=${`neg${e.past ? " past" : ""}`} style="left:${s(t)};width:${s(1)};bottom:${l.bottom}%;height:${l.height}%"></div>` : S}
+              ${(e.curtail_kwh ?? 0) > 0 ? y`<span class="cut" style="left:${s(t + .5)}" title=${this.tr("plan.curtail_mark")}></span>` : S}`;
+		})}
+          <svg
+            viewBox="0 0 ${t} 100"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            ${Bt(e, this.view?.price_forecast?.slots, r).map((e) => b`<polygon class="fband" points=${e.band}></polygon><polyline class="fline" points=${e.line}></polyline>`)}
+            ${te.map((e) => b`<polyline class="halo" points=${e}></polyline><polyline class="soc measured" points=${e}></polyline>`)}
+            ${m ? b`<polyline class="halo" points=${m}></polyline><polyline class="soc" points=${m}></polyline>` : S}
+          </svg>
+          ${l > 0 ? y`<div class="split" style="left:${s(l)}"></div>
+                  <span class="dayname" style="left:calc(${s(l)} + 6px)"
+                    >${It(e[l].start, this.locale, this.timeZone)}</span
+                  >` : S}
+          ${o >= 0 ? y`<div class="nowline" style="left:${s(o)}"></div>
+                  <span class="nowpill" style="left:${s(o)}"
+                    >${this.tr("plan.now_short")}</span
+                  >` : S}
+          ${p === null ? S : this.tooltip(e[p], p, t)}
+        </div>
+        <div
+          class="band"
+          aria-hidden="true"
+          ?hidden=${this.embedded && this.opts.lane === !1}
+        >
+          ${qt(e).map((e) => y`<div
+                class=${e.past ? "seg past" : "seg"}
+                style="flex:${e.count} 1 0;background:${e.action ? G(e.action) : "transparent"}"
+              ></div>`)}
+        </div>
+        ${this.embedded ? S : y`${this.sun(e)} ${this.runLane(e)}`}
+        <div class="ticks" aria-hidden="true">
+          ${ee.map((t) => y`<span style="left:${s(t)}">${H(e[t].start, this.locale, this.timeZone)}</span>`)}
+        </div>
+      </div>
+    </div>`;
+	}
+	runLane(e) {
+		let t = tn(e, this.runs);
+		if (!t.length) return S;
+		let n = e.length;
+		return y`<div
+      class="runlane"
+      style="height:${(Math.max(...t.map((e) => e.row)) + 1) * 20}px"
+      aria-label=${this.tr("plan.runs_label")}
+    >
+      ${t.map((e) => y`<div
+            class="run"
+            style="left:${(e.left / n * 100).toFixed(3)}%;width:${(e.width / n * 100).toFixed(3)}%;top:${e.row * 20}px"
+            title=${e.name}
+          >
+            ${e.fixed ? "🔒 " : ""}${e.name}
+          </div>`)}
+    </div>`;
+	}
+	sun(e) {
+		let t = $t(e);
+		return t ? y`<div class="sunlane" aria-hidden="true">
+      ${t.map((e) => y`<div class="sq">
+            ${e.height > 0 ? y`<i class=${`${e.past ? "" : "fut"}${e.over ? " over" : ""}`} style="height:${e.height}%"></i>` : S}
+          </div>`)}
+    </div>` : S;
+	}
+	hover(e, t) {
+		let n = e.currentTarget.getBoundingClientRect(), r = Math.floor((e.clientX - n.left) / n.width * t);
+		this.sel = Math.max(0, Math.min(t - 1, r));
+	}
+	key(e, t, n) {
+		let r = e.shiftKey ? 4 : 1;
+		if (e.key === "ArrowRight") this.sel = Math.min(t - 1, (this.sel ?? Math.max(n, 0)) + r);
+		else if (e.key === "ArrowLeft") this.sel = Math.max(0, (this.sel ?? Math.max(n, 0)) - r);
+		else if (e.key === "Escape") this.sel = null;
+		else return;
+		e.preventDefault();
+	}
+	tooltip(e, t, n) {
+		let r = (t + .5) / n * 100, i = (r > 60 ? "right" : "left") == "left" ? `left:calc(${r}% + 10px)` : `right:calc(${100 - r}% + 10px)`, a = e.action ? (e.empty && !e.past ? this.tr("plan.tip_empty") : this.tr(`action.${e.action}`)) + (e.past ? ` (${this.tr("plan.actual")})` : e.indicative ? ` (${this.tr("plan.indicative_short")})` : "") : e.past ? this.tr("plan.no_record") : null;
+		return y`<div class="tip" role="status" style=${i}>
+      <strong
+        >${It(e.start, this.locale, this.timeZone)}
+        ${H(e.start, this.locale, this.timeZone)}</strong
+      >
+      ${e.buy === null ? y`<span>${this.tr("plan.unknown")}</span>` : y`<span
+                >${this.tr("plan.tip_buy", { price: B(e.buy, this.locale) })}</span
+              >
+              <span class=${e.sell !== null && e.sell < 0 ? "negtext" : ""}
+                >${this.tr("plan.tip_sell", { price: B(e.sell, this.locale) })}</span
+              >
+              ${(e.curtail_kwh ?? 0) > 0 ? y`<span
+                      >${this.tr("plan.tip_curtail", {
+			price: B(e.sell, this.locale),
+			kwh: V(e.curtail_kwh ?? 0, this.locale, 1)
+		})}</span
+                    >` : (e.export_cost ?? 0) > 0 ? y`<span
+                        >${this.tr("plan.tip_export_cost", { euro: B(e.export_cost ?? 0, this.locale) })}</span
+                      >` : S}`}
+      ${a ? y`<span>${a}</span>` : S}
+      ${e.soc === null ? S : y`<span>${this.tr(e.past ? "plan.tip_soc_past" : "plan.tip_soc", { soc: Ft(e.soc, this.locale) })}</span>`}
+      ${e.solar !== null && e.load !== null ? y`<span
+              >${this.tr(e.past ? "plan.tip_energy_past" : "plan.tip_energy", {
+			solar: V(e.solar, this.locale, 2),
+			load: V(e.load, this.locale, 2)
+		})}</span
+            >` : S}
+      ${e.excluded ? y`<span>${this.tr("plan.tip_airco", { kwh: V(e.excluded, this.locale, 2) })}</span>` : S}
+      ${e.appliances ? y`<span>${this.tr("plan.tip_appliances", { kwh: V(e.appliances, this.locale, 2) })}</span>` : S}
+    </div>`;
+	}
+	summary(e) {
+		let t = Kt(e);
+		return t ? this.tr("plan.aria", {
+			low: B(t.min.buy, this.locale),
+			low_time: H(t.min.start, this.locale, this.timeZone),
+			high: B(t.max.buy, this.locale),
+			high_time: H(t.max.start, this.locale, this.timeZone)
+		}) : this.tr("plan.title");
+	}
+	legend(e = []) {
+		let t = e.some((e) => e.sell !== null && e.sell < 0), n = (e, t, n = "sw") => y`<span class="li"
+        ><span class=${n} style="background:${e}"></span
+        >${this.tr(t)}</span
+      >`;
+		return y`<div class="legend">
+      <span class="li"
+        ><span
+          class="sw"
+          style="background:${cn({
+			band: "cheap",
+			k: .6
+		})}"
+        ></span
+        ><span class="sw" style="background:var(--z-bar)"></span
+        ><span
+          class="sw"
+          style="background:${cn({
+			band: "dear",
+			k: .6
+		})}"
+        ></span
+        >${this.tr("plan.legend_price_bands")}</span
+      >
+      ${n(G("charge"), "action.charge")}
+      ${n(G("deliver"), "action.deliver")}
+      ${n(G("hold"), "action.hold")}
+      ${n(G("export"), "action.export")}
+      ${e.some((e) => e.action === "hold_export") ? n(G("hold_export"), "action.hold_export") : S}
+      ${e.some((e) => e.empty && !e.past) ? n(G("empty"), "plan.legend_empty") : S}
+      ${n("var(--z-solar)", "plan.legend_solar")}
+      ${n("var(--z-solar-over)", "plan.legend_solar_over")}
+      ${t ? n("var(--z-red, #d64545)", "plan.legend_negative") : S}
+      <span class="li"
+        ><span class="line solid"></span
+        >${this.tr("plan.legend_soc_past")}</span
+      >
+      <span class="li"
+        ><span class="line"></span>${this.tr("plan.legend_soc")}</span
+      >
+      <span class="li">${this.tr("plan.legend_past")}</span>
+    </div>`;
+	}
+	static {
+		this.styles = [
+			dn,
+			fn,
+			o`
+      .pills {
+        position: relative;
+        margin-bottom: 30px;
+      }
+      .pill {
+        position: absolute;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 2px 8px 2px 3px;
+        border-radius: 999px;
+        background: var(--z-card);
+        border: 1px solid var(--z-border);
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        transform: translateX(-12px);
+      }
+      .pill[style^="right"] {
+        transform: none;
+      }
+      .pill svg {
+        position: static;
+        width: auto;
+        height: auto;
+      }
+      .col {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        opacity: 0.28;
+        pointer-events: none;
+      }
+      :host {
+        display: block;
+        min-width: 0;
+      }
+      h2 .info {
+        margin-left: 6px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        border: 1px solid var(--z-accent, #7fa7dc);
+        background: transparent;
+        color: var(--z-accent, #7fa7dc);
+        font: italic 600 12px/1 serif;
+        cursor: pointer;
+        vertical-align: 2px;
+      }
+      h2 .info.on {
+        background: var(--z-accent-soft, rgba(127, 167, 220, 0.2));
+      }
+      .fcinfo {
+        background: var(--z-accent-soft, rgba(127, 167, 220, 0.12));
+        border-radius: 8px;
+        padding: 8px 12px;
+        margin: 0 0 10px;
+        font-size: 12.5px;
+      }
+      .fcinfo p {
+        margin: 3px 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .fcinfo .muted {
+        color: var(--z-muted);
+      }
+      .fcinfo .fsw {
+        flex: none;
+        width: 18px;
+        height: 10px;
+        border-radius: 2px;
+      }
+      .fcinfo .fsw.fbar {
+        background: var(--z-bar);
+        opacity: 0.55;
+      }
+      .fcinfo .fsw.fdash {
+        height: 0;
+        border-top: 2px dashed var(--z-text);
+        border-radius: 0;
+      }
+      .fcinfo .fsw.fband2 {
+        background: var(--z-accent, #7fa7dc);
+        opacity: 0.3;
+      }
+      .card {
+        background: var(--z-card);
+        border: 1px solid var(--z-border);
+        border-radius: 16px;
+        padding: 20px 24px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        color: var(--z-text);
+        font-family: var(--z-font);
+      }
+      .sun .dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        background: var(--z-sun, #f2c94c);
+        margin-right: 6px;
+        vertical-align: 0;
+      }
+      .spread {
+        margin-left: 10px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: var(--z-info-bg);
+        font-family: var(--z-font);
+        font-size: 12px;
+        font-weight: 600;
+        vertical-align: middle;
+        white-space: nowrap;
+      }
+      .chart.compact {
+        padding: 20px 0 0 0;
+      }
+      .chart.compact .axis,
+      .chart.compact .nowpill {
+        display: none;
+      }
+      .chart.compact .band {
+        height: 5px;
+        margin-top: 4px;
+      }
+      .chart.compact .ticks span {
+        font-size: 10px;
+      }
+      /* Period buttons in the header, right of the price now (mock A, 04-12). */
+      .ctop {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 6px 8px;
+        flex-wrap: wrap;
+      }
+      .cbuttons {
+        display: inline-flex;
+        padding: 2px;
+        border-radius: 999px;
+        background: var(--z-track);
+      }
+      .cbuttons button {
+        min-height: 26px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: 999px;
+        background: none;
+        color: var(--z-muted);
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      .cbuttons button.on {
+        background: var(--z-text);
+        color: var(--z-on-text, #111);
+        font-weight: 600;
+      }
+      .chead {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .ctitle {
+        font-size: 14px;
+        margin-right: 6px;
+      }
+      .cmuted {
+        color: var(--z-muted);
+        font-size: 12px;
+      }
+      .cmuted b {
+        color: var(--z-text);
+      }
+      .cnow {
+        font-family: var(--z-font-head);
+        font-size: 20px;
+        font-variant-numeric: tabular-nums;
+      }
+      .card.embedded {
+        background: none;
+        border: 0;
+        border-radius: 0;
+        padding: 0;
+        gap: 10px;
+      }
+      .band[hidden] {
+        display: none;
+      }
+      .skeleton {
+        height: 320px;
+        border-radius: 12px;
+        background: var(--z-track);
+      }
+      .head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      h2 {
+        margin: 0;
+        font-family: var(--z-font-head);
+        font-size: 20px;
+      }
+      .tabs {
+        display: flex;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 999px;
+        background: var(--z-bg);
+        border: 1px solid var(--z-border);
+      }
+      .tabs button {
+        min-height: 36px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--z-text);
+        font: inherit;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      .tabs button.on {
+        background: var(--z-text);
+        color: var(--z-on-text);
+        font-weight: 600;
+      }
+      .tabs button:focus-visible,
+      .plot:focus-visible {
+        outline: 2px solid var(--z-charge);
+        outline-offset: 2px;
+      }
+      .prices {
+        display: flex;
+        flex-wrap: wrap;
+        border: 1px solid var(--z-border);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .cell {
+        flex: 1 1 220px;
+        padding: 12px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        border-left: 1px solid var(--z-border);
+        margin-left: -1px;
+      }
+      .cell.now {
+        flex: 1 1 150px;
+        background: var(--z-bg);
+      }
+      .cap {
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--z-muted);
+      }
+      .value {
+        font-family: var(--z-font-head);
+        font-size: 22px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .value.small {
+        font-size: 18px;
+      }
+      .sub {
+        font-size: 13px;
+        color: var(--z-muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .note {
+        margin: 0;
+        padding: 10px 14px;
+        border-radius: 10px;
+        background: var(--z-info-bg);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      .note.forced {
+        border-color: color-mix(in srgb, var(--z-charge) 50%, transparent);
+      }
+      .note.warn {
+        background: var(--z-warn-bg);
+        color: var(--z-warn-text);
+      }
+      .empty {
+        margin: 0;
+        color: var(--z-muted);
+      }
+      .scroll {
+        overflow-x: auto;
+        overflow-y: visible;
+      }
+      .chart {
+        position: relative;
+        padding: 26px 44px 0 52px;
+      }
+      .axis {
+        position: absolute;
+        top: calc(26px + var(--pills-h, 0px));
+        height: var(--z-plot-h, 220px);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        font-size: 12px;
+        color: var(--z-muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .axis.left {
+        left: 0;
+        width: 46px;
+        text-align: right;
+      }
+      .axis.right {
+        right: 0;
+        width: 40px;
+        white-space: nowrap;
+      }
+      .plot {
+        position: relative;
+        height: var(--z-plot-h, 220px);
+        border-bottom: 1px solid var(--z-border);
+        touch-action: pan-x;
+      }
+      .grid {
+        position: absolute;
+        left: 0;
+        right: 0;
+        border-top: 1px dashed var(--z-border);
+      }
+      .zero {
+        position: absolute;
+        left: 0;
+        right: 0;
+        border-top: 1px solid var(--z-muted);
+      }
+      .bar {
+        position: absolute;
+        box-sizing: border-box;
+        border-left: 0.5px solid var(--z-card);
+        background: var(--bar, var(--z-bar));
+      }
+      .bar.past {
+        opacity: 0.4;
+      }
+      .fline {
+        fill: none;
+        stroke: var(--z-text);
+        stroke-width: 1.5px;
+        stroke-dasharray: 4 3;
+        vector-effect: non-scaling-stroke;
+      }
+      .fband {
+        fill: var(--z-text);
+        opacity: 0.08;
+        stroke: none;
+      }
+      .fcline {
+        margin: -4px 2px 0;
+        font-size: 12px;
+        line-height: 1.5;
+        color: var(--z-muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .fcline b {
+        color: var(--z-text);
+        font-weight: 600;
+      }
+      .fcline .src {
+        font-size: 9px;
+        opacity: 0.8;
+      }
+      .bar.ind {
+        /* Forecast quarters: the same colour, fainter (no stripes; the dashed line shows the forecast). */
+        opacity: 0.45;
+      }
+      .bar.cur {
+        background: var(--z-text);
+        opacity: 1;
+      }
+      .bar.focus {
+        background: var(--z-charge);
+        opacity: 1;
+      }
+      svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        pointer-events: none;
+      }
+      .halo,
+      .soc {
+        fill: none;
+        stroke-linejoin: round;
+        vector-effect: non-scaling-stroke;
+      }
+      .halo {
+        stroke: var(--z-card);
+        stroke-width: 7;
+      }
+      .soc {
+        stroke: var(--z-text);
+        stroke-width: 3;
+        stroke-dasharray: 6 5;
+      }
+      .soc.measured {
+        stroke-dasharray: none;
+        opacity: 0.7;
+      }
+      .split {
+        position: absolute;
+        top: -20px;
+        bottom: 0;
+        border-left: 1px solid var(--z-border);
+      }
+      .dayname {
+        position: absolute;
+        top: -22px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--z-muted);
+        white-space: nowrap;
+      }
+      .nowline {
+        position: absolute;
+        top: -8px;
+        bottom: 0;
+        border-left: 2px solid var(--z-text);
+        pointer-events: none;
+      }
+      .nowpill {
+        position: absolute;
+        top: -26px;
+        transform: translateX(-50%);
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: var(--z-text);
+        color: var(--z-on-text);
+        font-size: 11px;
+        font-weight: 600;
+        pointer-events: none;
+      }
+      .tip {
+        position: absolute;
+        top: 8px;
+        z-index: 2;
+        min-width: 170px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: var(--z-card);
+        border: 1px solid var(--z-border);
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+        pointer-events: none;
+      }
+      .band {
+        display: flex;
+        height: 14px;
+        margin-top: 6px;
+        border-radius: 4px;
+        overflow: hidden;
+        background: var(--z-track);
+      }
+      .seg + .seg {
+        /* A subtle edge between the blocks instead of patterns. */
+        box-shadow: inset 1px 0 0 var(--z-card);
+      }
+      .seg.past {
+        opacity: 0.4;
+      }
+      .neg {
+        position: absolute;
+        background: var(--z-red, #d64545);
+        opacity: 0.8;
+        border-radius: 0 0 2px 2px;
+      }
+      .neg.past {
+        opacity: 0.35;
+      }
+      .cut {
+        position: absolute;
+        bottom: 2px;
+        width: 10px;
+        height: 10px;
+        margin-left: -5px;
+        border-radius: 2px;
+        background:
+          linear-gradient(
+            135deg,
+            transparent 42%,
+            var(--z-red, #d64545) 42% 58%,
+            transparent 58%
+          ),
+          var(--z-solar);
+        opacity: 0.9;
+      }
+      .negtext {
+        color: var(--z-red, #d64545);
+        font-weight: 600;
+      }
+      .negnote {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 12px;
+        align-items: center;
+      }
+      button.link {
+        border: 0;
+        background: none;
+        padding: 0;
+        font: inherit;
+        font-weight: 700;
+        color: inherit;
+        text-decoration: underline;
+        cursor: pointer;
+      }
+      .runlane {
+        position: relative;
+        margin-top: 4px;
+      }
+      .run {
+        position: absolute;
+        height: 16px;
+        border-radius: 5px;
+        background: color-mix(in srgb, var(--z-charge) 22%, transparent);
+        border: 1px solid color-mix(in srgb, var(--z-charge) 60%, transparent);
+        color: var(--z-text);
+        font-size: 10.5px;
+        line-height: 14px;
+        padding: 0 4px;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        box-sizing: border-box;
+      }
+      .sunlane {
+        display: flex;
+        align-items: flex-end;
+        height: 18px;
+        margin-top: 2px;
+        border-radius: 3px;
+        overflow: hidden;
+        background: var(--z-track);
+      }
+      .sq {
+        flex: 1 1 0;
+        height: 100%;
+        display: flex;
+        align-items: flex-end;
+      }
+      .sq i {
+        display: block;
+        width: 100%;
+        background: var(--z-solar);
+      }
+      .sq i.fut {
+        opacity: 0.55;
+      }
+      .sq i.over {
+        background: var(--z-solar-over);
+      }
+      .ticks {
+        position: relative;
+        height: 22px;
+      }
+      .ticks span {
+        position: absolute;
+        top: 5px;
+        transform: translateX(-50%);
+        font-size: 11px;
+        color: var(--z-muted);
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      .ticks span:first-child {
+        transform: none;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        font-size: 13px;
+        color: var(--z-muted);
+      }
+      .li {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .sw {
+        width: 14px;
+        height: 14px;
+        border-radius: 3px;
+        display: inline-block;
+      }
+      .line {
+        width: 18px;
+        border-top: 3px dashed var(--z-text);
+        display: inline-block;
+      }
+      .line.solid {
+        border-top-style: solid;
+        opacity: 0.7;
+      }
+      @media (max-width: 700px) {
+        .card {
+          padding: 16px;
+        }
+        /* Scroll sideways; the chart starts 2 hours before now (see updated()). */
+        .chart {
+          min-width: 680px;
+        }
+        .chart.wide {
+          min-width: 1300px;
+        }
+        /* A dashboard card fits its column: no scrolling. */
+        .card.embedded .chart,
+        .card.embedded .chart.wide {
+          min-width: 0;
+        }
+      }
+    `
+		];
+	}
+};
+L([E({ attribute: !1 })], K.prototype, "view", void 0), L([E({ attribute: !1 })], K.prototype, "uiLang", void 0), L([E()], K.prototype, "locale", void 0), L([E()], K.prototype, "timeZone", void 0), L([E({ type: Boolean })], K.prototype, "narrow", void 0), L([E({ attribute: !1 })], K.prototype, "runs", void 0), L([E({ attribute: !1 })], K.prototype, "devices", void 0), L([E({
+	type: Boolean,
+	reflect: !0
+})], K.prototype, "dark", void 0), L([E({ type: Boolean })], K.prototype, "embedded", void 0), L([E({ attribute: !1 })], K.prototype, "opts", void 0), L([E({ attribute: !1 })], K.prototype, "period", void 0), L([D()], K.prototype, "sel", void 0), L([D()], K.prototype, "fcInfo", void 0), K = L([j("zephyr-control-prices-plan")], K);
+async function yn(e) {
+	if (!e.callWS) return { kind: "unsupported" };
+	try {
+		let t = await e.callWS({ type: "zephyr_control/plan_view" });
+		return t && Array.isArray(t.quarters) ? {
+			kind: "ok",
+			view: t,
+			at: Date.now()
+		} : { kind: "unknown" };
+	} catch (e) {
+		return qe(e) === "unknown_command" ? { kind: "unsupported" } : { kind: "unknown" };
+	}
+}
+function bn(e) {
+	let t = e?.plan_view;
+	return t && Array.isArray(t.quarters) ? t : null;
+}
+function xn(e) {
+	return Dt(e).map((e) => ({
+		id: e.id,
+		name: e.name,
+		kind: e.kind,
+		blocks: e.times
+	}));
+}
 // src/dialog.ts
-var q = class extends k {
+var q = class extends T {
 	constructor(...e) {
 		super(...e), this.language = "en", this.dark = !1, this.earliest = "", this.doneBy = "", this.runs = 1, this.preview = { kind: "asking" }, this.busy = !1, this.error = "", this.seq = 0, this.onKey = (e) => {
 			e.key === "Escape" && this.close();
@@ -2086,9 +3884,9 @@ var q = class extends k {
 				});
 			} catch (t) {
 				if (e !== this.seq) return;
-				this.preview = Ue(t) === "preview_unsupported" ? { kind: "none" } : {
+				this.preview = qe(t) === "preview_unsupported" ? { kind: "none" } : {
 					kind: "error",
-					text: M(t)
+					text: O(t)
 				};
 			}
 		}, 300));
@@ -2101,7 +3899,7 @@ var q = class extends k {
 				...this.request()
 			}), this.close();
 		} catch (e) {
-			this.error = V(this.language, "failed", { error: M(e) });
+			this.error = F(this.language, "failed", { error: O(e) });
 		} finally {
 			this.busy = !1;
 		}
@@ -2117,34 +3915,34 @@ var q = class extends k {
 	}
 	render() {
 		let e = this.language, t = this.appliance;
-		return t ? S`
+		return t ? y`
       <div class="scrim" @click=${this.close}></div>
       <div class="box" role="dialog" aria-modal="true" aria-labelledby="title">
-        <h2 id="title">${V(e, "dialog.title", { name: t.name })}</h2>
+        <h2 id="title">${F(e, "dialog.title", { name: t.name })}</h2>
         <div class="two">
           <label
-            >${V(e, "dialog.earliest")}
+            >${F(e, "dialog.earliest")}
             <input
               type="time"
               .value=${this.earliest}
               @change=${(e) => {
 			this.earliest = e.target.value, this.ask();
 		}}
-            />${this.earliest ? T : S`<span class="hint">${V(e, "dialog.earliest_hint")}</span>`}</label
+            />${this.earliest ? S : y`<span class="hint">${F(e, "dialog.earliest_hint")}</span>`}</label
           >
           <label
-            >${V(e, "dialog.done_by")}
+            >${F(e, "dialog.done_by")}
             <input
               type="time"
               .value=${this.doneBy}
               @change=${(e) => {
 			this.doneBy = e.target.value, this.ask();
 		}}
-            />${this.doneBy ? T : S`<span class="hint">${V(e, "dialog.done_by_hint")}</span>`}</label
+            />${this.doneBy ? S : y`<span class="hint">${F(e, "dialog.done_by_hint")}</span>`}</label
           >
         </div>
         <label
-          >${V(e, "dialog.runs")}
+          >${F(e, "dialog.runs")}
           <select
             @change=${(e) => {
 			this.runs = Number(e.target.value), this.ask();
@@ -2156,54 +3954,54 @@ var q = class extends k {
 			3,
 			4,
 			5
-		].map((n) => S`<option value=${n} ?selected=${n === this.runs}>
-                  ${V(e, "dialog.run_n", { n })}${n === 1 ? this.learned(t) : ""}
+		].map((n) => y`<option value=${n} ?selected=${n === this.runs}>
+                  ${F(e, "dialog.run_n", { n })}${n === 1 ? this.learned(t) : ""}
                 </option>`)}
           </select>
         </label>
         ${this.proposal()}
-        ${this.error ? S`<div class="note bad">${this.error}</div>` : T}
+        ${this.error ? y`<div class="note bad">${this.error}</div>` : S}
         <div class="actions">
           <button class="quiet" @click=${this.close}>
-            ${V(e, "dialog.cancel")}
+            ${F(e, "dialog.cancel")}
           </button>
           <button class="main" ?disabled=${this.busy} @click=${this.plan}>
             ${this.planLabel()}
           </button>
         </div>
       </div>
-    ` : S``;
+    ` : y``;
 	}
 	learned(e) {
 		let t = e.profile;
 		if (!t) return "";
 		let n = [];
-		return t.duration_min !== null && n.push(V(this.language, "dialog.minutes", { n: t.duration_min })), t.energy_kwh !== null && n.push(V(this.language, "dialog.kwh", { n: $e(t.energy_kwh, this.locale, 1) })), n.length ? ` (${V(this.language, "dialog.learned", { what: n.join(", ") })})` : "";
+		return t.duration_min !== null && n.push(F(this.language, "dialog.minutes", { n: t.duration_min })), t.energy_kwh !== null && n.push(F(this.language, "dialog.kwh", { n: at(t.energy_kwh, this.locale, 1) })), n.length ? ` (${F(this.language, "dialog.learned", { what: n.join(", ") })})` : "";
 	}
 	planLabel() {
-		let e = this.preview, t = e.kind === "ok" ? R(e.preview.start, this.locale) : null;
-		return t ? V(this.language, "dialog.plan_at", { time: t }) : V(this.language, "dialog.plan");
+		let e = this.preview, t = e.kind === "ok" ? M(e.preview.start, this.locale) : null;
+		return t ? F(this.language, "dialog.plan_at", { time: t }) : F(this.language, "dialog.plan");
 	}
 	proposal() {
 		let e = this.language, t = this.preview;
-		if (t.kind === "none") return T;
-		if (t.kind === "asking") return S`<div class="proposal muted">${V(e, "dialog.asking")}</div>`;
-		if (t.kind === "error") return S`<div class="note bad">${V(e, "failed", { error: t.text })}</div>`;
-		let n = t.preview, r = R(n.start, this.locale), i = R(n.finish, this.locale), a = n.cost_eur !== null && n.cost_now_eur !== null && n.cost_now_eur > n.cost_eur ? n.cost_now_eur - n.cost_eur : null, o = [];
-		return n.solar_share !== null && n.solar_share >= .05 && o.push(V(e, "dialog.solar", { pct: Math.round(n.solar_share * 100) })), a !== null && o.push(V(e, "dialog.cheaper", { amount: B(a, this.locale) })), S`<div class="proposal">
-      <span class="muted small">${V(e, "dialog.proposal")}</span>
+		if (t.kind === "none") return S;
+		if (t.kind === "asking") return y`<div class="proposal muted">${F(e, "dialog.asking")}</div>`;
+		if (t.kind === "error") return y`<div class="note bad">${F(e, "failed", { error: t.text })}</div>`;
+		let n = t.preview, r = M(n.start, this.locale), i = M(n.finish, this.locale), a = n.cost_eur !== null && n.cost_now_eur !== null && n.cost_now_eur > n.cost_eur ? n.cost_now_eur - n.cost_eur : null, o = [];
+		return n.solar_share !== null && n.solar_share >= .05 && o.push(F(e, "dialog.solar", { pct: Math.round(n.solar_share * 100) })), a !== null && o.push(F(e, "dialog.cheaper", { amount: P(a, this.locale) })), y`<div class="proposal">
+      <span class="muted small">${F(e, "dialog.proposal")}</span>
       <div class="stats">
-        ${r ? St(V(e, "label.start"), r) : T}
-        ${i ? St(V(e, "label.finish"), i) : T}
-        ${n.cost_eur === null ? T : St(V(e, "label.cost"), B(n.cost_eur, this.locale))}
+        ${r ? Sn(F(e, "label.start"), r) : S}
+        ${i ? Sn(F(e, "label.finish"), i) : S}
+        ${n.cost_eur === null ? S : Sn(F(e, "label.cost"), P(n.cost_eur, this.locale))}
       </div>
-      ${!n.reachable && this.doneBy ? S`<span class="warn-text"
-            >${V(e, "dialog.unreachable", { time: this.doneBy })}</span
-          >` : o.length ? S`<span class="good-text">${o.join("; ")}.</span>` : T}
+      ${!n.reachable && this.doneBy ? y`<span class="warn-text"
+            >${F(e, "dialog.unreachable", { time: this.doneBy })}</span
+          >` : o.length ? y`<span class="good-text">${o.join("; ")}.</span>` : S}
     </div>`;
 	}
 	static {
-		this.styles = [H, o`
+		this.styles = [I, o`
       :host {
         position: fixed;
         inset: 0;
@@ -2337,26 +4135,26 @@ var q = class extends k {
     `];
 	}
 };
-U([A({ attribute: !1 })], q.prototype, "hass", void 0), U([A({ attribute: !1 })], q.prototype, "appliance", void 0), U([A({ attribute: !1 })], q.prototype, "language", void 0), U([A({
+L([E({ attribute: !1 })], q.prototype, "hass", void 0), L([E({ attribute: !1 })], q.prototype, "appliance", void 0), L([E({ attribute: !1 })], q.prototype, "language", void 0), L([E({
 	type: Boolean,
 	reflect: !0
-})], q.prototype, "dark", void 0), U([j()], q.prototype, "earliest", void 0), U([j()], q.prototype, "doneBy", void 0), U([j()], q.prototype, "runs", void 0), U([j()], q.prototype, "preview", void 0), U([j()], q.prototype, "busy", void 0), U([j()], q.prototype, "error", void 0), q = U([L("zephyr-control-plan-dialog")], q);
-function St(e, t) {
-	return S`<div class="stat">
+})], q.prototype, "dark", void 0), L([D()], q.prototype, "earliest", void 0), L([D()], q.prototype, "doneBy", void 0), L([D()], q.prototype, "runs", void 0), L([D()], q.prototype, "preview", void 0), L([D()], q.prototype, "busy", void 0), L([D()], q.prototype, "error", void 0), q = L([j("zephyr-control-plan-dialog")], q);
+function Sn(e, t) {
+	return y`<div class="stat">
     <span class="muted small">${e}</span><span class="value">${t}</span>
   </div>`;
 }
-var Ct = "appliance", wt = /* @__PURE__ */ new Set([
+var Cn = "appliance", wn = /* @__PURE__ */ new Set([
 	"running_w",
 	"confirm_within",
 	"start_grace",
 	"power_entity"
 ]);
-function Tt(e) {
+function Tn(e) {
 	let t = e.selector ?? {};
 	return "text" in t ? "text" : "time" in t ? "time" : "number" in t ? "number" : "select" in t ? "choice" : "device" in t ? "device" : "entity" in t ? "entity" : "unknown";
 }
-function Et(e) {
+function En(e) {
 	let t = e.selector?.select?.options;
 	return Array.isArray(t) ? t.map((e) => {
 		if (typeof e == "string") return {
@@ -2370,43 +4168,43 @@ function Et(e) {
 		};
 	}) : [];
 }
-function Dt(e) {
+function Dn(e) {
 	let t = e.selector?.number?.unit_of_measurement;
 	return typeof t == "string" ? t : null;
 }
-function Ot(e) {
+function On(e) {
 	return e.description?.suggested_value ?? e.default ?? "";
 }
-function kt(e) {
-	return wt.has(e.name) ? !e.required || Ot(e) !== "" : !1;
+function kn(e) {
+	return wn.has(e.name) ? !e.required || On(e) !== "" : !1;
 }
-function At(e) {
+function An(e) {
 	return e === "entities" ? 3 : e === "user" ? 1 : 2;
 }
-function jt(e, t) {
+function jn(e, t) {
 	let n = {};
 	for (let r of e) {
 		let e = t[r.name];
 		if (e != null && e !== "") {
-			if (Tt(r) === "number") {
+			if (Tn(r) === "number") {
 				let t = Number(e);
 				Number.isNaN(t) || (n[r.name] = t);
-			} else Tt(r) === "time" ? n[r.name] = /^\d{1,2}:\d{2}$/.test(String(e)) ? `${e}:00` : e : n[r.name] = e;
+			} else Tn(r) === "time" ? n[r.name] = /^\d{1,2}:\d{2}$/.test(String(e)) ? `${e}:00` : e : n[r.name] = e;
 		}
 	}
 	return n;
 }
-function Mt(e) {
+function Mn(e) {
 	let t = /^(\d{1,2}):(\d{2})/.exec(String(e ?? ""));
 	return t ? `${t[1].padStart(2, "0")}:${t[2]}` : "";
 }
-function Nt(e, t, n) {
+function Nn(e, t, n) {
 	return Object.values(e.devices ?? {}).filter((e) => !t || (e.config_entries ?? []).some((e) => n[e] === t)).map((e) => ({
 		id: e.id,
 		name: e.name_by_user || e.name || e.id
 	})).sort((e, t) => e.name.localeCompare(t.name));
 }
-function Pt(e, t) {
+function Pn(e, t) {
 	let n = t ?? {}, r = Array.isArray(n.include_entities) ? n.include_entities : null, i = [].concat(n.domain ?? []).map(String).filter(Boolean), a = [].concat(n.device_class ?? []).map(String).filter(Boolean);
 	return (r ?? Object.keys(e.states)).filter((t) => {
 		let n = e.states[t];
@@ -2416,35 +4214,35 @@ function Pt(e, t) {
 		name: String(e.states[t]?.attributes.friendly_name ?? t)
 	})).sort((e, t) => e.name.localeCompare(t.name));
 }
-var Ft = "config/config_entries/subentries/flow";
-function It(e, t) {
-	return e.callApi("POST", Ft, {
-		handler: [t, Ct],
+var Fn = "config/config_entries/subentries/flow";
+function In(e, t) {
+	return e.callApi("POST", Fn, {
+		handler: [t, Cn],
 		show_advanced_options: !1
 	});
 }
-function Lt(e, t, n) {
-	return e.callApi("POST", Ft, {
-		handler: [t, Ct],
+function Ln(e, t, n) {
+	return e.callApi("POST", Fn, {
+		handler: [t, Cn],
 		show_advanced_options: !1,
 		source: "reconfigure",
 		subentry_id: n
 	});
 }
-function Rt(e, t, n) {
-	return e.callApi("POST", `${Ft}/${t}`, n);
+function Rn(e, t, n) {
+	return e.callApi("POST", `${Fn}/${t}`, n);
 }
-function zt(e, t) {
-	return e.callApi("DELETE", `${Ft}/${t}`);
+function zn(e, t) {
+	return e.callApi("DELETE", `${Fn}/${t}`);
 }
-function Bt(e, t, n) {
+function Bn(e, t, n) {
 	return e.callWS({
 		type: "config_entries/subentries/delete",
 		entry_id: t,
 		subentry_id: n
 	});
 }
-async function Vt(e) {
+async function Vn(e) {
 	let t = await e.callWS({ type: "config_entries/get" }), n = {};
 	for (let e of t) n[e.entry_id] = e.domain;
 	return {
@@ -2453,7 +4251,7 @@ async function Vt(e) {
 	};
 }
 // src/flow-dialog.ts
-var Ht = /* @__PURE__ */ new Set(["home_connect", "miele"]), J = class extends k {
+var Hn = /* @__PURE__ */ new Set(["home_connect", "miele"]), J = class extends T {
 	constructor(...e) {
 		super(...e), this.language = "en", this.entryId = "", this.subentryId = "", this.applianceName = "", this.entryDomains = {}, this.dark = !1, this.step = null, this.values = {}, this.busy = !1, this.error = "", this.open = !1, this.name = "", this.adapter = "", this.done = !1, this.onKey = (e) => {
 			e.key === "Escape" && this.cancel();
@@ -2469,9 +4267,9 @@ var Ht = /* @__PURE__ */ new Set(["home_connect", "miele"]), J = class extends k
 		if (this.hass) {
 			this.busy = !0;
 			try {
-				this.show(this.subentryId ? await Lt(this.hass, this.entryId, this.subentryId) : await It(this.hass, this.entryId));
+				this.show(this.subentryId ? await Ln(this.hass, this.entryId, this.subentryId) : await In(this.hass, this.entryId));
 			} catch (e) {
-				this.error = V(this.language, "failed", { error: M(e) });
+				this.error = F(this.language, "failed", { error: O(e) });
 			} finally {
 				this.busy = !1;
 			}
@@ -2486,24 +4284,24 @@ var Ht = /* @__PURE__ */ new Set(["home_connect", "miele"]), J = class extends k
 		let t = e.description_placeholders?.adapter;
 		t && (this.adapter = t);
 		let n = {};
-		for (let t of e.data_schema ?? []) n[t.name] = Ot(t);
-		this.values = n, this.open = Object.keys(e.errors ?? {}).some((t) => (e.data_schema ?? []).some((e) => e.name === t && kt(e))), this.updateComplete.then(() => this.renderRoot.querySelector("input, select, button.chip")?.focus());
+		for (let t of e.data_schema ?? []) n[t.name] = On(t);
+		this.values = n, this.open = Object.keys(e.errors ?? {}).some((t) => (e.data_schema ?? []).some((e) => e.name === t && kn(e))), this.updateComplete.then(() => this.renderRoot.querySelector("input, select, button.chip")?.focus());
 	}
 	async next() {
 		if (!this.hass || !this.step) return;
 		let e = this.step.data_schema ?? [];
 		this.step.step_id === "user" && (this.name = String(this.values.name ?? ""), this.adapter = String(this.values.adapter ?? "")), this.busy = !0, this.error = "";
 		try {
-			this.show(await Rt(this.hass, this.step.flow_id, jt(e, this.values)));
+			this.show(await Rn(this.hass, this.step.flow_id, jn(e, this.values)));
 		} catch (e) {
-			this.error = V(this.language, "failed", { error: M(e) });
+			this.error = F(this.language, "failed", { error: O(e) });
 		} finally {
 			this.busy = !1;
 		}
 	}
 	async cancel() {
 		if (this.step && !this.done && this.hass) try {
-			await zt(this.hass, this.step.flow_id);
+			await zn(this.hass, this.step.flow_id);
 		} catch {}
 		this.close(!1);
 	}
@@ -2515,28 +4313,28 @@ var Ht = /* @__PURE__ */ new Set(["home_connect", "miele"]), J = class extends k
 		}));
 	}
 	get total() {
-		return Ht.has(this.adapter) ? 3 : 2;
+		return Hn.has(this.adapter) ? 3 : 2;
 	}
 	label(e) {
-		let t = `flow.field.${e}`, n = V(this.language, t, { adapter: V(this.language, `flow.option.adapter.${this.adapter}`) });
+		let t = `flow.field.${e}`, n = F(this.language, t, { adapter: F(this.language, `flow.option.adapter.${this.adapter}`) });
 		return n === t ? e : n;
 	}
 	hint(e) {
-		let t = `flow.hint.${e}`, n = V(this.language, t);
+		let t = `flow.hint.${e}`, n = F(this.language, t);
 		return n === t ? null : n;
 	}
 	optionLabel(e, t) {
-		let n = `flow.option.${e}.${t.value}`, r = V(this.language, n);
+		let n = `flow.option.${e}.${t.value}`, r = F(this.language, n);
 		return r === n ? t.label ?? t.value : r;
 	}
 	errorFor(e) {
 		if (!e) return null;
-		let t = `flow.error.${e}`, n = V(this.language, t);
+		let t = `flow.error.${e}`, n = F(this.language, t);
 		return n === t ? e : n;
 	}
 	render() {
-		let e = this.language, t = this.step, n = t?.step_id, r = n === "reconfigure", i = At(n), a = r || n === "entities" || n === "details" && !Ht.has(this.adapter), o = t?.data_schema ?? [], s = o.filter((e) => !kt(e)), c = o.filter((e) => kt(e)), l = t?.errors ?? {};
-		return S`
+		let e = this.language, t = this.step, n = t?.step_id, r = n === "reconfigure", i = An(n), a = r || n === "entities" || n === "details" && !Hn.has(this.adapter), o = t?.data_schema ?? [], s = o.filter((e) => !kn(e)), c = o.filter((e) => kn(e)), l = t?.errors ?? {};
+		return y`
       <div class="scrim" @click=${() => this.cancel()}></div>
       <form
         class="box"
@@ -2548,32 +4346,32 @@ var Ht = /* @__PURE__ */ new Set(["home_connect", "miele"]), J = class extends k
 		}}
       >
         <div class="titles">
-          ${t && !r ? S`<span class="muted small"
-                >${V(e, "flow.step", {
+          ${t && !r ? y`<span class="muted small"
+                >${F(e, "flow.step", {
 			n: i,
 			total: this.total
 		})}</span
-              >` : T}
+              >` : S}
           <h2 id="title">
-            ${V(e, `flow.title.${n ?? "user"}`, { name: this.name })}
+            ${F(e, `flow.title.${n ?? "user"}`, { name: this.name })}
           </h2>
         </div>
-        ${n === "entities" ? S`<div class="note">${V(e, "flow.entities_note")}</div>` : T}
+        ${n === "entities" ? y`<div class="note">${F(e, "flow.entities_note")}</div>` : S}
         ${s.map((e) => this.field(e, l[e.name]))}
-        ${c.length ? S`<details ?open=${this.open} @toggle=${(e) => this.open = e.target.open}>
-              <summary>${V(e, "flow.advanced")}</summary>
+        ${c.length ? y`<details ?open=${this.open} @toggle=${(e) => this.open = e.target.open}>
+              <summary>${F(e, "flow.advanced")}</summary>
               <div class="advanced">
                 ${c.map((e) => this.field(e, l[e.name]))}
               </div>
-            </details>` : T}
-        ${l.base ? S`<div class="note bad">${this.errorFor(l.base)}</div>` : T}
-        ${this.error ? S`<div class="note bad">${this.error}</div>` : T}
+            </details>` : S}
+        ${l.base ? y`<div class="note bad">${this.errorFor(l.base)}</div>` : S}
+        ${this.error ? y`<div class="note bad">${this.error}</div>` : S}
         <div class="actions">
           <button type="button" class="quiet" @click=${() => this.cancel()}>
-            ${V(e, "flow.cancel")}
+            ${F(e, "flow.cancel")}
           </button>
           <button type="submit" class="main" ?disabled=${this.busy || !t}>
-            ${V(e, r ? "flow.save" : a ? "flow.add" : "flow.next")}
+            ${F(e, r ? "flow.save" : a ? "flow.add" : "flow.next")}
           </button>
         </div>
       </form>
@@ -2586,13 +4384,13 @@ var Ht = /* @__PURE__ */ new Set(["home_connect", "miele"]), J = class extends k
 		};
 	}
 	field(e, t) {
-		let n = this.values[e.name], r = this.hint(e.name), i = this.errorFor(t), a = this.label(e.name), o = S`${r ? S`<span class="hint">${r}</span>` : T}${i ? S`<span class="field-error">${i}</span>` : T}`, s = Tt(e);
+		let n = this.values[e.name], r = this.hint(e.name), i = this.errorFor(t), a = this.label(e.name), o = y`${r ? y`<span class="hint">${r}</span>` : S}${i ? y`<span class="field-error">${i}</span>` : S}`, s = Tn(e);
 		if (s === "choice") {
-			let t = Et(e);
-			return t.length <= 4 ? S`<div class="field" role="group" aria-label=${a}>
+			let t = En(e);
+			return t.length <= 4 ? y`<div class="field" role="group" aria-label=${a}>
           <span>${a}</span>
           <div class="chips">
-            ${t.map((t) => S`<button
+            ${t.map((t) => y`<button
                 type="button"
                 class="chip ${t.value === n ? "on" : ""}"
                 aria-pressed=${t.value === n ? "true" : "false"}
@@ -2609,40 +4407,40 @@ var Ht = /* @__PURE__ */ new Set(["home_connect", "miele"]), J = class extends k
 		}
 		if (s === "device") {
 			let t = e.selector?.device?.integration;
-			return this.select(e, a, Nt(this.hass, typeof t == "string" ? t : void 0, this.entryDomains), o);
+			return this.select(e, a, Nn(this.hass, typeof t == "string" ? t : void 0, this.entryDomains), o);
 		}
-		if (s === "entity") return this.select(e, a, Pt(this.hass, e.selector?.entity), o);
-		let c = s === "number" ? Dt(e) : null;
-		return S`<label class="field">
+		if (s === "entity") return this.select(e, a, Pn(this.hass, e.selector?.entity), o);
+		let c = s === "number" ? Dn(e) : null;
+		return y`<label class="field">
       <span>${a}</span>
       <span class="input-wrap">
         <input
           type=${s === "time" ? "time" : s === "number" ? "number" : "text"}
-          .value=${s === "time" ? Mt(n) : String(n ?? "")}
+          .value=${s === "time" ? Mn(n) : String(n ?? "")}
           ?required=${!!e.required && s !== "time"}
           @input=${(t) => this.set(e.name, t.target.value)}
-        />${c ? S`<span class="unit">${c}</span>` : T}
+        />${c ? y`<span class="unit">${c}</span>` : S}
       </span>
       ${o}
     </label>`;
 	}
 	select(e, t, n, r) {
 		let i = String(this.values[e.name] ?? "");
-		return S`<label class="field">
+		return y`<label class="field">
       <span>${t}</span>
       <select
         @change=${(t) => this.set(e.name, t.target.value)}
       >
         <option value="" ?selected=${i === ""}>
-          ${e.required ? V(this.language, "flow.choose") : V(this.language, "flow.none")}
+          ${e.required ? F(this.language, "flow.choose") : F(this.language, "flow.none")}
         </option>
-        ${n.map((e) => S`<option value=${e.id} ?selected=${e.id === i}>${e.name}</option>`)}
+        ${n.map((e) => y`<option value=${e.id} ?selected=${e.id === i}>${e.name}</option>`)}
       </select>
       ${r}
     </label>`;
 	}
 	static {
-		this.styles = [H, o`
+		this.styles = [I, o`
       :host {
         position: fixed;
         inset: 0;
@@ -2803,12 +4601,12 @@ var Ht = /* @__PURE__ */ new Set(["home_connect", "miele"]), J = class extends k
     `];
 	}
 };
-U([A({ attribute: !1 })], J.prototype, "hass", void 0), U([A({ attribute: !1 })], J.prototype, "language", void 0), U([A({ attribute: !1 })], J.prototype, "entryId", void 0), U([A({ attribute: !1 })], J.prototype, "subentryId", void 0), U([A({ attribute: !1 })], J.prototype, "applianceName", void 0), U([A({ attribute: !1 })], J.prototype, "entryDomains", void 0), U([A({
+L([E({ attribute: !1 })], J.prototype, "hass", void 0), L([E({ attribute: !1 })], J.prototype, "language", void 0), L([E({ attribute: !1 })], J.prototype, "entryId", void 0), L([E({ attribute: !1 })], J.prototype, "subentryId", void 0), L([E({ attribute: !1 })], J.prototype, "applianceName", void 0), L([E({ attribute: !1 })], J.prototype, "entryDomains", void 0), L([E({
 	type: Boolean,
 	reflect: !0
-})], J.prototype, "dark", void 0), U([j()], J.prototype, "step", void 0), U([j()], J.prototype, "values", void 0), U([j()], J.prototype, "busy", void 0), U([j()], J.prototype, "error", void 0), U([j()], J.prototype, "open", void 0), J = U([L("zephyr-control-flow-dialog")], J);
+})], J.prototype, "dark", void 0), L([D()], J.prototype, "step", void 0), L([D()], J.prototype, "values", void 0), L([D()], J.prototype, "busy", void 0), L([D()], J.prototype, "error", void 0), L([D()], J.prototype, "open", void 0), J = L([j("zephyr-control-flow-dialog")], J);
 // src/settings.ts
-var Ut = S`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>`, Wt = "control-changed", Y = class extends k {
+var Un = y`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>`, Wn = "control-changed", Y = class extends T {
 	constructor(...e) {
 		super(...e), this.language = "en", this.data = null, this.controlVersion = null, this.dark = !1, this.adding = !1, this.entryId = null, this.domains = {}, this.dialog = null, this.asking = null, this.error = "";
 	}
@@ -2820,10 +4618,10 @@ var Ut = S`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="c
 	}
 	async load() {
 		if (this.hass?.callWS && this.hass.user?.is_admin) try {
-			let e = await Vt(this.hass);
+			let e = await Vn(this.hass);
 			this.entryId = e.controlEntryId, this.domains = e.domains, this.adding && this.openAdd();
 		} catch (e) {
-			this.error = V(this.language, "failed", { error: M(e) });
+			this.error = F(this.language, "failed", { error: O(e) });
 		}
 	}
 	openAdd() {
@@ -2833,7 +4631,7 @@ var Ut = S`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="c
 		});
 	}
 	changed() {
-		this.dispatchEvent(new CustomEvent(Wt, {
+		this.dispatchEvent(new CustomEvent(Wn, {
 			bubbles: !0,
 			composed: !0
 		}));
@@ -2842,9 +4640,9 @@ var Ut = S`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="c
 		if (this.hass && this.entryId) {
 			this.error = "";
 			try {
-				await Bt(this.hass, this.entryId, e.id), this.changed();
+				await Bn(this.hass, this.entryId, e.id), this.changed();
 			} catch (e) {
-				this.error = V(this.language, "failed", { error: M(e) });
+				this.error = F(this.language, "failed", { error: O(e) });
 			} finally {
 				this.asking = null;
 			}
@@ -2852,38 +4650,38 @@ var Ut = S`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="c
 	}
 	render() {
 		let e = this.language, t = !!this.hass?.user?.is_admin, n = this.data?.appliances ?? [], r = this.data?.link;
-		return S`
+		return y`
       <section class="card">
         <div class="head">
-          <h2>${V(e, "settings.appliances")}</h2>
-          ${t ? S`<button class="main" ?disabled=${!this.entryId} @click=${this.openAdd}>
-                ${Ut}${V(e, "settings.add")}
-              </button>` : T}
+          <h2>${F(e, "settings.appliances")}</h2>
+          ${t ? y`<button class="main" ?disabled=${!this.entryId} @click=${this.openAdd}>
+                ${Un}${F(e, "settings.add")}
+              </button>` : S}
         </div>
-        ${t ? T : S`<div class="muted">${V(e, "settings.admin_only")}</div>`}
+        ${t ? S : y`<div class="muted">${F(e, "settings.admin_only")}</div>`}
         ${n.map((n) => this.row(e, n, t))}
-        ${this.error ? S`<div class="note bad">${this.error}</div>` : T}
+        ${this.error ? y`<div class="note bad">${this.error}</div>` : S}
       </section>
       <section class="card">
-        <h2>${V(e, "settings.link")}</h2>
+        <h2>${F(e, "settings.link")}</h2>
         <div class="facts">
           <div class="fact">
-            <span class="muted small">${V(e, "settings.link_state")}</span>
+            <span class="muted small">${F(e, "settings.link_state")}</span>
             <span
-              >${r?.state === "ok" ? V(e, "settings.link_ok") : r ? V(e, `link.${r.state}`) : "—"}</span
+              >${r?.state === "ok" ? F(e, "settings.link_ok") : r ? F(e, `link.${r.state}`) : "—"}</span
             >
           </div>
           <div class="fact">
-            <span class="muted small">${V(e, "settings.zephyr")}</span>
+            <span class="muted small">${F(e, "settings.zephyr")}</span>
             <span>${r?.zephyr_version ?? "—"}</span>
           </div>
           <div class="fact">
-            <span class="muted small">${V(e, "settings.control")}</span>
+            <span class="muted small">${F(e, "settings.control")}</span>
             <span>${this.controlVersion ?? "—"}</span>
           </div>
         </div>
       </section>
-      ${this.dialog && this.entryId ? S`<zephyr-control-flow-dialog
+      ${this.dialog && this.entryId ? y`<zephyr-control-flow-dialog
             .hass=${this.hass}
             .language=${e}
             .entryId=${this.entryId}
@@ -2897,41 +4695,41 @@ var Ut = S`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="c
 				composed: !0
 			}));
 		}}
-          ></zephyr-control-flow-dialog>` : T}
+          ></zephyr-control-flow-dialog>` : S}
     `;
 	}
 	row(e, t, n) {
-		let r = [V(e, `kind.${t.kind}`)];
-		t.done_by && r.push(V(e, "settings.ready_by", { time: t.done_by }));
+		let r = [F(e, `kind.${t.kind}`)];
+		t.done_by && r.push(F(e, "settings.ready_by", { time: t.done_by }));
 		let i = this.asking === t.id;
-		return S`<div class="row">
+		return y`<div class="row">
       <div class="what">
         <span class="name"
           >${t.name}
-          ${t.mode === "shadow" ? S`<span class="chip warn">${V(e, "settings.shadow")}</span>` : T}</span
+          ${t.mode === "shadow" ? y`<span class="chip warn">${F(e, "settings.shadow")}</span>` : S}</span
         >
         <span class="muted small">${r.join(" · ")}</span>
       </div>
-      ${n && !i ? S`<button @click=${() => this.dialog = {
+      ${n && !i ? y`<button @click=${() => this.dialog = {
 			subentryId: t.id,
 			name: t.name
 		}}>
-              ${V(e, "settings.change")}
+              ${F(e, "settings.change")}
             </button>
             <button class="quiet" @click=${() => this.asking = t.id}>
-              ${V(e, "settings.remove")}
-            </button>` : T}
-      ${i ? S`<div class="ask">
-            <span>${V(e, "settings.remove_ask", { name: t.name })}</span>
-            <button @click=${() => this.asking = null}>${V(e, "settings.remove_no")}</button>
+              ${F(e, "settings.remove")}
+            </button>` : S}
+      ${i ? y`<div class="ask">
+            <span>${F(e, "settings.remove_ask", { name: t.name })}</span>
+            <button @click=${() => this.asking = null}>${F(e, "settings.remove_no")}</button>
             <button class="danger" @click=${() => this.removeOne(t)}>
-              ${V(e, "settings.remove_yes")}
+              ${F(e, "settings.remove_yes")}
             </button>
-          </div>` : T}
+          </div>` : S}
     </div>`;
 	}
 	static {
-		this.styles = [H, o`
+		this.styles = [I, o`
       :host {
         display: grid;
         gap: 16px;
@@ -3060,31 +4858,31 @@ var Ut = S`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="c
     `];
 	}
 };
-U([A({ attribute: !1 })], Y.prototype, "hass", void 0), U([A({ attribute: !1 })], Y.prototype, "language", void 0), U([A({ attribute: !1 })], Y.prototype, "data", void 0), U([A({ attribute: !1 })], Y.prototype, "controlVersion", void 0), U([A({
+L([E({ attribute: !1 })], Y.prototype, "hass", void 0), L([E({ attribute: !1 })], Y.prototype, "language", void 0), L([E({ attribute: !1 })], Y.prototype, "data", void 0), L([E({ attribute: !1 })], Y.prototype, "controlVersion", void 0), L([E({
 	type: Boolean,
 	reflect: !0
-})], Y.prototype, "dark", void 0), U([A({ type: Boolean })], Y.prototype, "adding", void 0), U([j()], Y.prototype, "entryId", void 0), U([j()], Y.prototype, "domains", void 0), U([j()], Y.prototype, "dialog", void 0), U([j()], Y.prototype, "asking", void 0), U([j()], Y.prototype, "error", void 0), Y = U([L("zephyr-control-settings")], Y);
+})], Y.prototype, "dark", void 0), L([E({ type: Boolean })], Y.prototype, "adding", void 0), L([D()], Y.prototype, "entryId", void 0), L([D()], Y.prototype, "domains", void 0), L([D()], Y.prototype, "dialog", void 0), L([D()], Y.prototype, "asking", void 0), L([D()], Y.prototype, "error", void 0), Y = L([j("zephyr-control-settings")], Y);
 // src/charger-control.ts
-var Gt = "zephyr_control";
-function Kt(e, t) {
-	for (let n of Object.values(e.entities ?? {})) if (n.platform === Gt && n.translation_key === t) return n.entity_id;
+var Gn = "zephyr_control";
+function Kn(e, t) {
+	for (let n of Object.values(e.entities ?? {})) if (n.platform === Gn && n.translation_key === t) return n.entity_id;
 	return null;
 }
-async function qt(e, t, n) {
+async function qn(e, t, n) {
 	try {
 		await e.callWS(t);
 	} catch (e) {
-		if (Ue(e) !== "unknown_command") throw e;
+		if (qe(e) !== "unknown_command") throw e;
 		await n();
 	}
 }
-function Jt(e, t, n) {
-	return qt(e, {
-		type: `${Gt}/charger_mode`,
+function Jn(e, t, n) {
+	return qn(e, {
+		type: `${Gn}/charger_mode`,
 		charger_id: t,
 		mode: n
 	}, async () => {
-		let t = Kt(e, "charge_mode");
+		let t = Kn(e, "charge_mode");
 		if (!t) throw Error("charge_mode");
 		await e.callService("select", "select_option", {
 			entity_id: t,
@@ -3092,14 +4890,14 @@ function Jt(e, t, n) {
 		});
 	});
 }
-function Yt(e, t, n, r, i) {
+function Yn(e, t, n, r, i) {
 	let a = {
-		type: `${Gt}/charger_goal`,
+		type: `${Gn}/charger_goal`,
 		charger_id: t
 	};
-	return n && (a.ready_by = n), r !== null && (a.goal = r), qt(e, a, async () => {
+	return n && (a.ready_by = n), r !== null && (a.goal = r), qn(e, a, async () => {
 		if (n) {
-			let t = Kt(e, "ready_by");
+			let t = Kn(e, "ready_by");
 			if (!t) throw Error("ready_by");
 			await e.callService("time", "set_value", {
 				entity_id: t,
@@ -3107,7 +4905,7 @@ function Yt(e, t, n, r, i) {
 			});
 		}
 		if (r !== null) {
-			let t = Kt(e, i === "%" ? "goal_soc" : "goal_kwh");
+			let t = Kn(e, i === "%" ? "goal_soc" : "goal_kwh");
 			if (!t) throw Error("goal");
 			await e.callService("number", "set_value", {
 				entity_id: t,
@@ -3117,14 +4915,14 @@ function Yt(e, t, n, r, i) {
 	});
 }
 // src/charger-dialog.ts
-var X = class extends k {
+var X = class extends T {
 	constructor(...e) {
 		super(...e), this.language = "en", this.charger = null, this.dark = !1, this.readyBy = "", this.goal = "", this.busy = !1, this.error = "", this.onKey = (e) => {
 			e.key === "Escape" && this.close();
 		};
 	}
 	connectedCallback() {
-		super.connectedCallback(), this.readyBy = F(this.charger?.ready_by ?? null) ?? this.charger?.default_ready_by ?? "", this.goal = this.charger?.goal == null ? "" : String(this.charger.goal), this.addEventListener("keydown", this.onKey);
+		super.connectedCallback(), this.readyBy = rt(this.charger?.ready_by ?? null) ?? this.charger?.default_ready_by ?? "", this.goal = this.charger?.goal == null ? "" : String(this.charger.goal), this.addEventListener("keydown", this.onKey);
 	}
 	disconnectedCallback() {
 		super.disconnectedCallback(), this.removeEventListener("keydown", this.onKey);
@@ -3141,19 +4939,19 @@ var X = class extends k {
 	async save() {
 		let e = this.charger;
 		if (!this.hass || !e) return;
-		let t = F(e.ready_by), n = this.goal === "" ? null : Number(this.goal);
+		let t = rt(e.ready_by), n = this.goal === "" ? null : Number(this.goal);
 		this.busy = !0, this.error = "";
 		try {
-			await Yt(this.hass, e.id, this.readyBy && this.readyBy !== t ? this.readyBy : null, n !== null && !Number.isNaN(n) && n !== e.goal ? n : null, e.goal_unit), this.close();
+			await Yn(this.hass, e.id, this.readyBy && this.readyBy !== t ? this.readyBy : null, n !== null && !Number.isNaN(n) && n !== e.goal ? n : null, e.goal_unit), this.close();
 		} catch (e) {
-			this.error = V(this.language, "failed", { error: M(e) });
+			this.error = F(this.language, "failed", { error: O(e) });
 		} finally {
 			this.busy = !1;
 		}
 	}
 	render() {
 		let e = this.language, t = this.charger?.goal_unit === "%";
-		return S`
+		return y`
       <div class="scrim" @click=${this.close}></div>
       <form
         class="box"
@@ -3164,17 +4962,17 @@ var X = class extends k {
 			e.preventDefault(), this.save();
 		}}
       >
-        <h2 id="title">${V(e, "charger.dialog.title")}</h2>
+        <h2 id="title">${F(e, "charger.dialog.title")}</h2>
         <div class="two">
           <label
-            >${V(e, "charger.dialog.ready_by")}
+            >${F(e, "charger.dialog.ready_by")}
             <input
               type="time"
               .value=${this.readyBy}
               @input=${(e) => this.readyBy = e.target.value}
           /></label>
           <label
-            >${V(e, t ? "charger.dialog.goal_soc" : "charger.dialog.goal_kwh")}
+            >${F(e, t ? "charger.dialog.goal_soc" : "charger.dialog.goal_kwh")}
             <span class="with-unit"
               ><input
                 type="number"
@@ -3187,12 +4985,12 @@ var X = class extends k {
             >
           </label>
         </div>
-        ${t ? T : S`<div class="quick">
+        ${t ? S : y`<div class="quick">
               ${[
 			10,
 			20,
 			40
-		].map((e) => S`<button
+		].map((e) => y`<button
                   type="button"
                   class="chip ${String(e) === this.goal ? "on" : ""}"
                   @click=${() => this.goal = String(e)}
@@ -3200,21 +4998,21 @@ var X = class extends k {
                   +${e} kWh
                 </button>`)}
             </div>`}
-        <div class="info">${V(e, "charger.dialog.replan")}</div>
-        ${this.error ? S`<div class="note bad">${this.error}</div>` : T}
+        <div class="info">${F(e, "charger.dialog.replan")}</div>
+        ${this.error ? y`<div class="note bad">${this.error}</div>` : S}
         <div class="actions">
           <button type="button" class="quiet" @click=${this.close}>
-            ${V(e, "charger.dialog.cancel")}
+            ${F(e, "charger.dialog.cancel")}
           </button>
           <button type="submit" class="main" ?disabled=${this.busy}>
-            ${V(e, "charger.dialog.save")}
+            ${F(e, "charger.dialog.save")}
           </button>
         </div>
       </form>
     `;
 	}
 	static {
-		this.styles = [H, o`
+		this.styles = [I, o`
       :host {
         position: fixed;
         inset: 0;
@@ -3345,12 +5143,12 @@ var X = class extends k {
     `];
 	}
 };
-U([A({ attribute: !1 })], X.prototype, "hass", void 0), U([A({ attribute: !1 })], X.prototype, "language", void 0), U([A({ attribute: !1 })], X.prototype, "charger", void 0), U([A({
+L([E({ attribute: !1 })], X.prototype, "hass", void 0), L([E({ attribute: !1 })], X.prototype, "language", void 0), L([E({ attribute: !1 })], X.prototype, "charger", void 0), L([E({
 	type: Boolean,
 	reflect: !0
-})], X.prototype, "dark", void 0), U([j()], X.prototype, "readyBy", void 0), U([j()], X.prototype, "goal", void 0), U([j()], X.prototype, "busy", void 0), U([j()], X.prototype, "error", void 0), X = U([L("zephyr-control-charger-dialog")], X);
+})], X.prototype, "dark", void 0), L([D()], X.prototype, "readyBy", void 0), L([D()], X.prototype, "goal", void 0), L([D()], X.prototype, "busy", void 0), L([D()], X.prototype, "error", void 0), X = L([j("zephyr-control-charger-dialog")], X);
 // src/charger.ts
-var Xt = S`<svg class="icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="3" width="11" height="18" rx="2" /><path d="M7 7h5" /><path d="M10.5 10 8 14h3l-2 4" /><path d="M15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-2-2" /></svg>`, Z = class extends k {
+var Xn = y`<svg class="icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="3" width="11" height="18" rx="2" /><path d="M7 7h5" /><path d="M10.5 10 8 14h3l-2 4" /><path d="M15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-2-2" /></svg>`, Z = class extends T {
 	constructor(...e) {
 		super(...e), this.language = "en", this.data = null, this.charger = null, this.dark = !1, this.busy = !1, this.error = "", this.adjusting = !1, this.chosen = null;
 	}
@@ -3364,9 +5162,9 @@ var Xt = S`<svg class="icon" width="28" height="28" viewBox="0 0 24 24" fill="no
 		if (this.hass && this.charger) {
 			this.busy = !0, this.error = "", this.chosen = e;
 			try {
-				await Jt(this.hass, this.charger.id, e);
+				await Jn(this.hass, this.charger.id, e);
 			} catch (e) {
-				this.chosen = null, this.error = V(this.language, "failed", { error: M(e) });
+				this.chosen = null, this.error = F(this.language, "failed", { error: O(e) });
 			} finally {
 				this.busy = !1;
 			}
@@ -3374,93 +5172,93 @@ var Xt = S`<svg class="icon" width="28" height="28" viewBox="0 0 24 24" fill="no
 	}
 	render() {
 		let e = this.charger, t = this.data;
-		if (!e || !t) return S``;
-		let n = this.language, r = this.locale, i = e.state !== "idle", a = i ? e.connected_at ? V(n, "charger.connected_at", { time: R(e.connected_at, r) ?? "" }) : null : e.last_session?.energy_kwh == null ? null : V(n, "charger.last_session", {
-			energy: P(e.last_session.energy_kwh, r) ?? "",
-			time: R(e.last_session.finished_at ?? null, r) ?? ""
-		}), o = e.state === "blocked" ? this.chosen : this.chosen ?? e.mode, s = N(e.power_w, r), c = Ye(e), l = Xe(t.now, t.horizon_end, e.blocks), u = Ze(t.now, t.horizon_end, e.ready_by), d = F(e.ready_by) ?? e.default_ready_by ?? null;
-		return S`
+		if (!e || !t) return y``;
+		let n = this.language, r = this.locale, i = e.state !== "idle", a = i ? e.connected_at ? F(n, "charger.connected_at", { time: M(e.connected_at, r) ?? "" }) : null : e.last_session?.energy_kwh == null ? null : F(n, "charger.last_session", {
+			energy: k(e.last_session.energy_kwh, r) ?? "",
+			time: M(e.last_session.finished_at ?? null, r) ?? ""
+		}), o = e.state === "blocked" ? this.chosen : this.chosen ?? e.mode, s = et(e.power_w, r), c = $e(e), l = tt(t.now, t.horizon_end, e.blocks), u = nt(t.now, t.horizon_end, e.ready_by), d = rt(e.ready_by) ?? e.default_ready_by ?? null;
+		return y`
       <section class="card">
         <div class="head">
-          ${Xt}
+          ${Xn}
           <div class="title">
             <h2>${e.name}</h2>
-            ${a ? S`<span class="muted small">${a}</span>` : T}
+            ${a ? y`<span class="muted small">${a}</span>` : S}
           </div>
-          <span class="chip ${Ge(e)}">${V(n, Ke(e))}</span>
+          <span class="chip ${Ye(e)}">${F(n, Xe(e))}</span>
         </div>
-        ${Je(e).filter((e) => e.key === "charger.reason.other_captain").map((t) => this.note(t.key, t.tone, e, d))}
-        ${i && s ? S`<div class="power">
+        ${Qe(e).filter((e) => e.key === "charger.reason.other_captain").map((t) => this.note(t.key, t.tone, e, d))}
+        ${i && s ? y`<div class="power">
               <span class="big">${s}</span>
               <span class="muted"
-                >${e.mode === "solar" ? V(n, "charger.solar_surplus") : e.target_w && e.state !== "blocked" ? V(n, "charger.of_planned", { power: N(e.target_w, r) ?? "" }) : V(n, "charger.now")}</span
+                >${e.mode === "solar" ? F(n, "charger.solar_surplus") : e.target_w && e.state !== "blocked" ? F(n, "charger.of_planned", { power: et(e.target_w, r) ?? "" }) : F(n, "charger.now")}</span
               >
-            </div>` : T}
-        ${i ? T : S`<span class="muted small">${V(n, "charger.on_connect")}</span>`}
-        <div class="modes" role="group" aria-label=${V(n, "charger.modes")}>
-          ${We.map((e) => S`<button
+            </div>` : S}
+        ${i ? S : y`<span class="muted small">${F(n, "charger.on_connect")}</span>`}
+        <div class="modes" role="group" aria-label=${F(n, "charger.modes")}>
+          ${Je.map((e) => y`<button
               class="mode ${e === o ? "on" : ""}"
               aria-pressed=${e === o ? "true" : "false"}
               ?disabled=${this.busy}
               @click=${() => this.mode(e)}
             >
-              ${V(n, `charger.mode.${e}`)}
+              ${F(n, `charger.mode.${e}`)}
             </button>`)}
         </div>
-        ${i && (e.mode === "plan" || e.mode === "solar") ? S`<div class="session">
+        ${i && (e.mode === "plan" || e.mode === "solar") ? y`<div class="session">
               <span
-                >${d ? S`<b>${V(n, "charger.ready_by", { time: d })}</b>` : T}${d && e.goal !== null ? " · " : ""}${e.goal === null ? T : S`<b>${e.goal_unit === "%" ? V(n, "charger.goal_soc", { n: e.goal }) : V(n, "charger.goal_kwh", { n: e.goal })}</b>`}</span
+                >${d ? y`<b>${F(n, "charger.ready_by", { time: d })}</b>` : S}${d && e.goal !== null ? " · " : ""}${e.goal === null ? S : y`<b>${e.goal_unit === "%" ? F(n, "charger.goal_soc", { n: e.goal }) : F(n, "charger.goal_kwh", { n: e.goal })}</b>`}</span
               >
               <button class="small-btn" @click=${() => this.adjusting = !0}>
-                ${V(n, "charger.adjust")}
+                ${F(n, "charger.adjust")}
               </button>
-            </div>` : T}
-        ${i ? T : S`<span class="muted small"
-              >${d ? V(n, "charger.connect_hint", { time: d }) : V(n, "charger.connect_hint_plain")}</span
+            </div>` : S}
+        ${i ? S : y`<span class="muted small"
+              >${d ? F(n, "charger.connect_hint", { time: d }) : F(n, "charger.connect_hint_plain")}</span
             >`}
-        ${Je(e).filter((e) => e.key !== "charger.reason.other_captain").map((t) => this.note(t.key, t.tone, e, d))}
-        ${i && c !== null ? S`<div class="progress">
+        ${Qe(e).filter((e) => e.key !== "charger.reason.other_captain").map((t) => this.note(t.key, t.tone, e, d))}
+        ${i && c !== null ? y`<div class="progress">
               <div class="progress-text">
                 <span
-                  >${V(n, "charger.charged_of", {
-			charged: P(e.charged_kwh, r) ?? "",
-			total: P((e.charged_kwh ?? 0) + (e.remaining_kwh ?? 0), r) ?? ""
+                  >${F(n, "charger.charged_of", {
+			charged: k(e.charged_kwh, r) ?? "",
+			total: k((e.charged_kwh ?? 0) + (e.remaining_kwh ?? 0), r) ?? ""
 		})}</span
                 ><span class="muted">${c}%</span>
               </div>
               <div class="track"><div class="fill" style="width:${c}%"></div></div>
-            </div>` : T}
-        ${i ? this.stats(e) : T}
-        ${l.length || i && u !== null ? S`<div class="bar-wrap" aria-hidden="true">
+            </div>` : S}
+        ${i ? this.stats(e) : S}
+        ${l.length || i && u !== null ? y`<div class="bar-wrap" aria-hidden="true">
               <div class="bar">
-                ${l.map((t) => S`<div
+                ${l.map((t) => y`<div
                       class="span ${e.mode === "solar" ? "solar" : ""}"
                       style="left:${t.from * 100}%;width:${Math.max(.8, (t.to - t.from) * 100)}%"
                     ></div>`)}
                 <div class="mark now"></div>
-                ${u === null ? T : S`<div class="mark goal" style="left:${u * 100}%"></div>`}
+                ${u === null ? S : y`<div class="mark goal" style="left:${u * 100}%"></div>`}
               </div>
               <div class="ticks">${this.ticks(t)}</div>
               <div class="legend muted">
-                <span><i class="swatch ${e.mode === "solar" ? "solar" : ""}"></i>${V(n, e.mode === "solar" ? "charger.legend_solar" : "charger.legend_plan")}</span>
-                ${u === null ? T : S`<span><i class="goal-line"></i>${V(n, "charger.legend_ready")}</span>`}
+                <span><i class="swatch ${e.mode === "solar" ? "solar" : ""}"></i>${F(n, e.mode === "solar" ? "charger.legend_solar" : "charger.legend_plan")}</span>
+                ${u === null ? S : y`<span><i class="goal-line"></i>${F(n, "charger.legend_ready")}</span>`}
               </div>
-            </div>` : T}
-        ${this.error ? S`<div class="note bad">${this.error}</div>` : T}
+            </div>` : S}
+        ${this.error ? y`<div class="note bad">${this.error}</div>` : S}
       </section>
-      ${this.adjusting ? S`<zephyr-control-charger-dialog
+      ${this.adjusting ? y`<zephyr-control-charger-dialog
             .hass=${this.hass}
             .language=${n}
             .charger=${e}
             ?dark=${this.dark}
             @closed=${() => this.adjusting = !1}
-          ></zephyr-control-charger-dialog>` : T}
+          ></zephyr-control-charger-dialog>` : S}
     `;
 	}
 	note(e, t, n, r) {
-		let i = n.goal === null ? "" : n.goal_unit === "%" ? `${n.goal}%` : P(n.goal, this.locale) ?? "";
-		return S`<div class="note ${t}">
-      ${V(this.language, e, {
+		let i = n.goal === null ? "" : n.goal_unit === "%" ? `${n.goal}%` : k(n.goal, this.locale) ?? "";
+		return y`<div class="note ${t}">
+      ${F(this.language, e, {
 			goal: i,
 			time: r ?? ""
 		})}
@@ -3468,21 +5266,21 @@ var Xt = S`<svg class="icon" width="28" height="28" viewBox="0 0 24 24" fill="no
 	}
 	stats(e) {
 		let t = this.language, n = this.locale, r = [], i = (e, t) => {
-			t && r.push(S`<div class="stat"><span class="muted small">${e}</span><span class="value">${t}</span></div>`);
+			t && r.push(y`<div class="stat"><span class="muted small">${e}</span><span class="value">${t}</span></div>`);
 		};
-		return i(V(t, "charger.remaining"), P(e.remaining_kwh, n)), e.mode === "plan" && (i(V(t, "charger.planned"), P(e.planned_kwh, n)), i(V(t, "charger.cost"), e.cost_eur === null ? null : B(e.cost_eur, n)), e.reachable !== null && i(V(t, "charger.on_time"), V(t, e.reachable ? "charger.yes" : "charger.no"))), r.length ? S`<div class="stats">${r}</div>` : T;
+		return i(F(t, "charger.remaining"), k(e.remaining_kwh, n)), e.mode === "plan" && (i(F(t, "charger.planned"), k(e.planned_kwh, n)), i(F(t, "charger.cost"), e.cost_eur === null ? null : P(e.cost_eur, n)), e.reachable !== null && i(F(t, "charger.on_time"), F(t, e.reachable ? "charger.yes" : "charger.no"))), r.length ? y`<div class="stats">${r}</div>` : S;
 	}
 	ticks(e) {
-		let t = Date.parse(e.now), n = Date.parse(e.horizon_end), r = [S`<span style="left:0">${V(this.language, "label.now")}</span>`], i = new Date(t);
+		let t = Date.parse(e.now), n = Date.parse(e.horizon_end), r = [y`<span style="left:0">${F(this.language, "label.now")}</span>`], i = new Date(t);
 		i.setMinutes(0, 0, 0), i.setHours(Math.ceil((i.getHours() + 1) / 6) * 6);
 		for (let e = i.getTime(); e < n; e += 216e5) {
 			let i = (e - t) / (n - t);
-			i > .08 && i < .86 && r.push(S`<span class="mid" style="left:${i * 100}%">${z(e, this.locale)}</span>`);
+			i > .08 && i < .86 && r.push(y`<span class="mid" style="left:${i * 100}%">${N(e, this.locale)}</span>`);
 		}
-		return r.push(S`<span style="right:0">${z(n, this.locale)}</span>`), r;
+		return r.push(y`<span style="right:0">${N(n, this.locale)}</span>`), r;
 	}
 	static {
-		this.styles = [H, o`
+		this.styles = [I, o`
       :host {
         display: block;
       }
@@ -3731,22 +5529,22 @@ var Xt = S`<svg class="icon" width="28" height="28" viewBox="0 0 24 24" fill="no
     `];
 	}
 };
-U([A({ attribute: !1 })], Z.prototype, "hass", void 0), U([A({ attribute: !1 })], Z.prototype, "language", void 0), U([A({ attribute: !1 })], Z.prototype, "data", void 0), U([A({ attribute: !1 })], Z.prototype, "charger", void 0), U([A({
+L([E({ attribute: !1 })], Z.prototype, "hass", void 0), L([E({ attribute: !1 })], Z.prototype, "language", void 0), L([E({ attribute: !1 })], Z.prototype, "data", void 0), L([E({ attribute: !1 })], Z.prototype, "charger", void 0), L([E({
 	type: Boolean,
 	reflect: !0
-})], Z.prototype, "dark", void 0), U([j()], Z.prototype, "busy", void 0), U([j()], Z.prototype, "error", void 0), U([j()], Z.prototype, "adjusting", void 0), U([j()], Z.prototype, "chosen", void 0), Z = U([L("zephyr-control-charger")], Z);
+})], Z.prototype, "dark", void 0), L([D()], Z.prototype, "busy", void 0), L([D()], Z.prototype, "error", void 0), L([D()], Z.prototype, "adjusting", void 0), L([D()], Z.prototype, "chosen", void 0), Z = L([j("zephyr-control-charger")], Z);
 // src/logo.ts
-var Zt = "M7.49 20.82C7.49 20.80 8.19 19.78 8.72 19.03C9.95 17.30 11.04 15.73 11.20 15.46C11.22 15.42 11.16 15.41 10.83 15.43C9.35 15.51 8.52 15.56 8.36 15.56L8.18 15.56L8.30 15.41C8.41 15.27 8.92 14.62 10.90 12.10L11.51 11.31L12.59 10.73C14.08 9.94 15.54 9.18 15.58 9.18C15.62 9.18 14.06 11.25 12.81 12.85L12.24 13.59L13.96 13.60L15.69 13.62L14.68 14.58C11.88 17.25 7.47 21.07 7.49 20.82ZM20.20 20.70C19.98 20.62 19.80 20.48 19.70 20.32L19.61 20.16L17.30 20.16L14.99 20.16L14.90 20.05C14.77 19.91 14.78 19.76 14.91 19.63L15.01 19.53L17.31 19.53L19.62 19.53L19.69 19.40C19.99 18.81 20.88 18.78 21.20 19.35L21.31 19.53L22.09 19.53L22.86 19.53L22.95 19.62C23.07 19.74 23.07 19.94 22.94 20.07L22.85 20.16L22.08 20.16L21.31 20.16L21.24 20.28C21.05 20.64 20.57 20.83 20.20 20.70ZM17.01 18.71C16.81 18.65 16.63 18.51 16.51 18.31L16.40 18.14L15.65 18.14C14.91 18.14 14.91 18.14 14.82 18.05C14.66 17.89 14.67 17.66 14.85 17.53C14.94 17.46 15.01 17.46 15.69 17.45L16.43 17.43L16.52 17.28C16.78 16.88 17.32 16.75 17.76 16.98C17.91 17.06 18.10 17.25 18.14 17.37C18.16 17.44 18.18 17.44 20.51 17.45L22.87 17.46L22.97 17.57C23.11 17.73 23.11 17.90 22.97 18.03L22.87 18.14L20.53 18.14L18.20 18.14L18.15 18.24C18.00 18.61 17.44 18.85 17.01 18.71ZM20.17 16.59C19.90 16.49 19.62 16.23 19.62 16.09C19.62 16.05 19.09 16.04 17.35 16.04C15.86 16.04 15.06 16.03 15.01 16.01C14.79 15.89 14.80 15.49 15.03 15.39C15.10 15.36 15.70 15.35 17.35 15.35L19.57 15.35L19.69 15.16C19.88 14.87 20.08 14.77 20.45 14.77C20.82 14.77 21.03 14.87 21.22 15.16L21.33 15.33L22.10 15.35L22.87 15.36L22.95 15.46C23.07 15.61 23.07 15.81 22.93 15.94L22.83 16.04L22.08 16.04L21.34 16.04L21.24 16.20C21.02 16.55 20.55 16.72 20.17 16.59ZM5.90 13.92C5.38 13.87 4.80 13.71 4.34 13.48C4.07 13.34 3.72 13.14 3.72 13.11C3.72 13.10 3.87 13.12 4.06 13.14C4.60 13.22 5.80 13.18 6.44 13.07C7.36 12.91 8.45 12.58 9.32 12.21C9.54 12.11 9.74 12.04 9.75 12.05C9.79 12.10 8.86 12.96 8.55 13.17C7.69 13.76 6.84 14.00 5.90 13.92ZM18.42 13.02C17.04 12.82 16.00 11.89 15.90 10.77C15.80 9.59 16.92 8.55 18.05 8.78L18.16 8.80L17.93 9.04C17.54 9.44 17.39 9.91 17.50 10.33C17.82 11.48 19.41 11.67 20.46 10.68C21.05 10.12 21.34 9.44 21.34 8.57C21.34 6.10 18.67 4.51 15.79 5.26C14.97 5.47 14.36 5.78 11.91 7.23C10.57 8.02 9.70 8.47 8.79 8.84C6.40 9.82 4.06 9.89 2.43 9.05C2.08 8.87 1.66 8.59 1.63 8.52C1.62 8.49 1.63 8.48 1.66 8.49C1.76 8.56 2.53 8.76 2.99 8.84C5.22 9.24 7.42 8.83 9.49 7.64C10.26 7.20 10.97 6.70 12.05 5.83C14.38 3.96 15.79 3.34 17.68 3.34C20.68 3.35 22.82 5.41 22.92 8.39C23.00 10.89 21.23 12.97 18.97 13.03C18.72 13.03 18.47 13.03 18.42 13.02ZM4.64 12.24C3.78 12.15 2.85 11.89 2.10 11.51C1.65 11.29 1.04 10.90 1.08 10.86C1.09 10.85 1.22 10.88 1.38 10.92C3.11 11.36 5.30 11.19 7.55 10.44C8.91 9.99 9.99 9.49 12.63 8.11C15.63 6.53 17.13 6.13 18.56 6.55C19.86 6.92 20.62 8.03 20.33 9.12C20.22 9.57 19.80 10.06 19.46 10.17C19.39 10.19 19.39 10.18 19.48 9.99C19.92 9.11 19.36 8.17 18.22 7.86C17.90 7.78 17.03 7.78 16.62 7.86C15.57 8.09 14.35 8.64 11.81 10.03C8.25 11.98 6.71 12.45 4.64 12.24Z", Qt = 6e4, $t = 2e3, en = 1e4, tn = [1e3, 4e3], nn = S`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></svg>`, rn = S`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>`;
-function an(e, t) {
+var Zn = "M7.49 20.82C7.49 20.80 8.19 19.78 8.72 19.03C9.95 17.30 11.04 15.73 11.20 15.46C11.22 15.42 11.16 15.41 10.83 15.43C9.35 15.51 8.52 15.56 8.36 15.56L8.18 15.56L8.30 15.41C8.41 15.27 8.92 14.62 10.90 12.10L11.51 11.31L12.59 10.73C14.08 9.94 15.54 9.18 15.58 9.18C15.62 9.18 14.06 11.25 12.81 12.85L12.24 13.59L13.96 13.60L15.69 13.62L14.68 14.58C11.88 17.25 7.47 21.07 7.49 20.82ZM20.20 20.70C19.98 20.62 19.80 20.48 19.70 20.32L19.61 20.16L17.30 20.16L14.99 20.16L14.90 20.05C14.77 19.91 14.78 19.76 14.91 19.63L15.01 19.53L17.31 19.53L19.62 19.53L19.69 19.40C19.99 18.81 20.88 18.78 21.20 19.35L21.31 19.53L22.09 19.53L22.86 19.53L22.95 19.62C23.07 19.74 23.07 19.94 22.94 20.07L22.85 20.16L22.08 20.16L21.31 20.16L21.24 20.28C21.05 20.64 20.57 20.83 20.20 20.70ZM17.01 18.71C16.81 18.65 16.63 18.51 16.51 18.31L16.40 18.14L15.65 18.14C14.91 18.14 14.91 18.14 14.82 18.05C14.66 17.89 14.67 17.66 14.85 17.53C14.94 17.46 15.01 17.46 15.69 17.45L16.43 17.43L16.52 17.28C16.78 16.88 17.32 16.75 17.76 16.98C17.91 17.06 18.10 17.25 18.14 17.37C18.16 17.44 18.18 17.44 20.51 17.45L22.87 17.46L22.97 17.57C23.11 17.73 23.11 17.90 22.97 18.03L22.87 18.14L20.53 18.14L18.20 18.14L18.15 18.24C18.00 18.61 17.44 18.85 17.01 18.71ZM20.17 16.59C19.90 16.49 19.62 16.23 19.62 16.09C19.62 16.05 19.09 16.04 17.35 16.04C15.86 16.04 15.06 16.03 15.01 16.01C14.79 15.89 14.80 15.49 15.03 15.39C15.10 15.36 15.70 15.35 17.35 15.35L19.57 15.35L19.69 15.16C19.88 14.87 20.08 14.77 20.45 14.77C20.82 14.77 21.03 14.87 21.22 15.16L21.33 15.33L22.10 15.35L22.87 15.36L22.95 15.46C23.07 15.61 23.07 15.81 22.93 15.94L22.83 16.04L22.08 16.04L21.34 16.04L21.24 16.20C21.02 16.55 20.55 16.72 20.17 16.59ZM5.90 13.92C5.38 13.87 4.80 13.71 4.34 13.48C4.07 13.34 3.72 13.14 3.72 13.11C3.72 13.10 3.87 13.12 4.06 13.14C4.60 13.22 5.80 13.18 6.44 13.07C7.36 12.91 8.45 12.58 9.32 12.21C9.54 12.11 9.74 12.04 9.75 12.05C9.79 12.10 8.86 12.96 8.55 13.17C7.69 13.76 6.84 14.00 5.90 13.92ZM18.42 13.02C17.04 12.82 16.00 11.89 15.90 10.77C15.80 9.59 16.92 8.55 18.05 8.78L18.16 8.80L17.93 9.04C17.54 9.44 17.39 9.91 17.50 10.33C17.82 11.48 19.41 11.67 20.46 10.68C21.05 10.12 21.34 9.44 21.34 8.57C21.34 6.10 18.67 4.51 15.79 5.26C14.97 5.47 14.36 5.78 11.91 7.23C10.57 8.02 9.70 8.47 8.79 8.84C6.40 9.82 4.06 9.89 2.43 9.05C2.08 8.87 1.66 8.59 1.63 8.52C1.62 8.49 1.63 8.48 1.66 8.49C1.76 8.56 2.53 8.76 2.99 8.84C5.22 9.24 7.42 8.83 9.49 7.64C10.26 7.20 10.97 6.70 12.05 5.83C14.38 3.96 15.79 3.34 17.68 3.34C20.68 3.35 22.82 5.41 22.92 8.39C23.00 10.89 21.23 12.97 18.97 13.03C18.72 13.03 18.47 13.03 18.42 13.02ZM4.64 12.24C3.78 12.15 2.85 11.89 2.10 11.51C1.65 11.29 1.04 10.90 1.08 10.86C1.09 10.85 1.22 10.88 1.38 10.92C3.11 11.36 5.30 11.19 7.55 10.44C8.91 9.99 9.99 9.49 12.63 8.11C15.63 6.53 17.13 6.13 18.56 6.55C19.86 6.92 20.62 8.03 20.33 9.12C20.22 9.57 19.80 10.06 19.46 10.17C19.39 10.19 19.39 10.18 19.48 9.99C19.92 9.11 19.36 8.17 18.22 7.86C17.90 7.78 17.03 7.78 16.62 7.86C15.57 8.09 14.35 8.64 11.81 10.03C8.25 11.98 6.71 12.45 4.64 12.24Z", Qn = 6e4, $n = 2e3, er = 1e4, tr = [1e3, 4e3], nr = y`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></svg>`, rr = y`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>`;
+function ir(e, t) {
 	let n = Math.floor(e / 60), r = e % 60;
-	return n ? V(t, "overview.hm", {
+	return n ? F(t, "overview.hm", {
 		h: n,
 		m: r
-	}) : V(t, "overview.m", { m: r });
+	}) : F(t, "overview.m", { m: r });
 }
-function on(e) {
+function ar(e) {
 	let t = 2 * Math.PI * 26, n = Math.min(100, Math.max(0, e)) / 100;
-	return S`<svg class="ring" width="68" height="68" viewBox="0 0 68 68" role="img" aria-label="${Math.round(e)}%">
+	return y`<svg class="ring" width="68" height="68" viewBox="0 0 68 68" role="img" aria-label="${Math.round(e)}%">
     <circle cx="34" cy="34" r=${26} fill="none" stroke="var(--z-track)" stroke-width="8" />
     <circle cx="34" cy="34" r=${26} fill="none" stroke="var(--z-ok)" stroke-width="8" stroke-linecap="round"
       stroke-dasharray="${(t * n).toFixed(1)} ${t.toFixed(1)}" transform="rotate(-90 34 34)" />
@@ -3754,28 +5552,28 @@ function on(e) {
   </svg>`;
 }
 function Q(e, t, n = !1, r = !1) {
-	return S`<div class="stat">
+	return y`<div class="stat">
     <span class="muted small">${e}</span
     ><span class="value ${n ? "muted" : ""} ${r ? "good" : ""}">${t}</span>
   </div>`;
 }
-var $ = class extends k {
+var $ = class extends T {
 	constructor(...e) {
-		super(...e), this.narrow = !1, this.data = null, this.status = "loading", this.busy = "", this.error = null, this.planning = null, this.tab = "appliances", this.adding = !1, this.subscribing = !1, this.since = null, this.onChanged = () => {
-			for (let e of tn) window.setTimeout(() => void this.resubscribe(), e);
+		super(...e), this.narrow = !1, this.data = null, this.status = "loading", this.busy = "", this.error = null, this.planning = null, this.tab = "appliances", this.adding = !1, this.planView = { kind: "unknown" }, this.planViewAsked = 0, this.subscribing = !1, this.since = null, this.onChanged = () => {
+			for (let e of tr) window.setTimeout(() => void this.resubscribe(), e);
 		};
 	}
 	get language() {
-		return tt(this.hass?.locale?.language ?? this.hass?.language);
+		return st(this.hass?.locale?.language ?? this.hass?.language);
 	}
 	get locale() {
 		return this.hass?.locale?.language ?? this.hass?.language ?? "en";
 	}
 	connectedCallback() {
-		super.connectedCallback(), this.addEventListener(Wt, this.onChanged), this.hass && this.subscribe();
+		super.connectedCallback(), this.addEventListener(Wn, this.onChanged), this.hass && this.subscribe();
 	}
 	disconnectedCallback() {
-		super.disconnectedCallback(), this.removeEventListener(Wt, this.onChanged), window.clearTimeout(this.retry), this.unsub?.(), this.unsub = void 0;
+		super.disconnectedCallback(), this.removeEventListener(Wn, this.onChanged), window.clearTimeout(this.retry), window.clearTimeout(this.planViewTimer), this.unsub?.(), this.unsub = void 0;
 	}
 	updated(e) {
 		this.toggleAttribute("dark", !!this.hass?.themes?.darkMode), e.has("hass") && !this.unsub && !this.subscribing && !this.retry && this.subscribe();
@@ -3790,65 +5588,91 @@ var $ = class extends k {
 		} catch {}
 		this.since = null, await this.subscribe();
 	}
+	async loadPlanView(e = !1) {
+		if (!this.hass || this.planView.kind === "unsupported" || bn(this.data)) return;
+		let t = Date.now();
+		if (!e && t - this.planViewAsked < 3e4) return;
+		this.planViewAsked = t;
+		let n = await yn(this.hass);
+		(n.kind !== "unknown" || this.planView.kind !== "ok") && (this.planView = n), window.clearTimeout(this.planViewTimer), n.kind !== "unsupported" && (this.planViewTimer = window.setTimeout(() => void this.loadPlanView(!0), 3e5));
+	}
 	async subscribe() {
 		let e = this.hass?.connection;
 		if (!(!e || this.unsub || this.subscribing)) {
 			this.subscribing = !0;
 			try {
 				this.unsub = await e.subscribeMessage((e) => {
-					this.data = e, this.status = "ok", this.since = null;
+					this.data = e, this.status = "ok", this.since = null, this.loadPlanView();
 				}, { type: "zephyr_control/subscribe" });
 			} catch (e) {
 				let t = Date.now();
 				this.since ??= t;
-				let n = t - this.since < Qt;
-				this.status = Ue(e) === "not_loaded" && !n ? "not_loaded" : "reloading", this.retry = window.setTimeout(() => {
+				let n = t - this.since < Qn;
+				this.status = qe(e) === "not_loaded" && !n ? "not_loaded" : "reloading", this.retry = window.setTimeout(() => {
 					this.retry = void 0, this.subscribe();
-				}, n ? $t : en);
+				}, n ? $n : er);
 			} finally {
 				this.subscribing = !1;
 			}
 		}
 	}
+	pricesPlan(e, t) {
+		let n = bn(t) ?? (this.planView.kind === "ok" ? this.planView.view : null);
+		return n ? y`<zephyr-control-prices-plan
+        ?dark=${!!this.hass?.themes?.darkMode}
+        .view=${n}
+        .uiLang=${e}
+        .locale=${this.locale}
+        .timeZone=${this.hass?.config?.time_zone ?? "UTC"}
+        .narrow=${this.narrow}
+        .devices=${xn(t)}
+      ></zephyr-control-prices-plan>` : y`<zephyr-control-timeline
+      ?dark=${!!this.hass?.themes?.darkMode}
+      .hass=${this.hass}
+      .language=${e}
+      .data=${t}
+      @plan-appliance=${(e) => this.planning = e.detail.id}
+    ></zephyr-control-timeline>`;
+	}
 	render() {
 		let e = this.language, t = this.data?.link.state, n = this.data?.appliances.find((e) => e.id === this.planning);
-		return S`
+		return y`
       <header>
         <ha-menu-button
           .hass=${this.hass}
           .narrow=${this.narrow}
         ></ha-menu-button>
-        <h1>${V(e, "title")}</h1>
+        <h1>${F(e, "title")}</h1>
         <nav>
           <button
             class="tab ${this.tab === "appliances" ? "on" : ""}"
             aria-pressed=${this.tab === "appliances" ? "true" : "false"}
             @click=${() => this.tab = "appliances"}
           >
-            ${V(e, "tabs.overview")}
+            ${F(e, "tabs.overview")}
           </button>
-          ${this.data?.chargers?.length ? S`<button
+          ${this.data?.chargers?.length ? y`<button
                 class="tab ${this.tab === "charger" ? "on" : ""}"
                 aria-pressed=${this.tab === "charger" ? "true" : "false"}
                 @click=${() => this.tab = "charger"}
               >
-                ${V(e, "tabs.charger")}
-              </button>` : T}
+                ${F(e, "tabs.charger")}
+              </button>` : S}
           <button
             class="tab ${this.tab === "settings" ? "on" : ""}"
             aria-pressed=${this.tab === "settings" ? "true" : "false"}
             @click=${() => this.tab = "settings"}
           >
-            ${nn}${V(e, "tabs.settings")}
+            ${nr}${F(e, "tabs.settings")}
           </button>
         </nav>
-        ${t === "ok" ? S`<span class="link" title=${V(e, "link.ok")}
+        ${t === "ok" ? y`<span class="link" title=${F(e, "link.ok")}
               ><span class="dot"></span
-              ><span class="link-text">${V(e, "link.ok")}</span></span
-            >` : T}
+              ><span class="link-text">${F(e, "link.ok")}</span></span
+            >` : S}
       </header>
       <main>
-        ${this.tab === "settings" ? S`<zephyr-control-settings
+        ${this.tab === "settings" ? y`<zephyr-control-settings
               .hass=${this.hass}
               .language=${e}
               .data=${this.data}
@@ -3858,7 +5682,7 @@ var $ = class extends k {
               @dialog-closed=${() => {
 			this.adding && (this.adding = !1, this.tab = "appliances");
 		}}
-            ></zephyr-control-settings>` : this.tab === "charger" && this.data?.chargers?.length ? S`${this.data.chargers.map((t) => S`<zephyr-control-charger
+            ></zephyr-control-settings>` : this.tab === "charger" && this.data?.chargers?.length ? y`${this.data.chargers.map((t) => y`<zephyr-control-charger
                   .hass=${this.hass}
                   .language=${e}
                   .data=${this.data}
@@ -3866,43 +5690,37 @@ var $ = class extends k {
                   ?dark=${!!this.hass?.themes?.darkMode}
                 ></zephyr-control-charger>`)}` : this.body(e)}
       </main>
-      ${n ? S`<zephyr-control-plan-dialog
+      ${n ? y`<zephyr-control-plan-dialog
             .hass=${this.hass}
             .appliance=${n}
             .language=${e}
             ?dark=${!!this.hass?.themes?.darkMode}
             @closed=${() => this.planning = null}
-          ></zephyr-control-plan-dialog>` : T}
+          ></zephyr-control-plan-dialog>` : S}
     `;
 	}
 	body(e) {
 		let t = this.data;
 		if (!t) {
-			let t = this.status === "not_loaded" ? V(e, "not_loaded") : this.status === "reloading" ? V(e, "reloading") : V(e, "loading");
-			return S`<div class="note ${this.status === "not_loaded" ? "bad" : ""}">
+			let t = this.status === "not_loaded" ? F(e, "not_loaded") : this.status === "reloading" ? F(e, "reloading") : F(e, "loading");
+			return y`<div class="note ${this.status === "not_loaded" ? "bad" : ""}">
         ${t}
       </div>`;
 		}
 		if (!t.appliances.length && !t.chargers?.length) return this.empty(e);
-		let n = t.appliances.filter((e) => !ut(e)), r = t.appliances.filter((e) => ut(e)), i = dt(t);
-		return S`
-      ${this.status === "reloading" ? S`<div class="note">${V(e, "reloading")}</div>` : T}
-      ${t.link.state === "ok" ? T : S`<div class="note bad">${V(e, `link.${t.link.state}`)}</div>`}
+		let n = t.appliances.filter((e) => !_t(e)), r = t.appliances.filter((e) => _t(e)), i = vt(t);
+		return y`
+      ${this.status === "reloading" ? y`<div class="note">${F(e, "reloading")}</div>` : S}
+      ${t.link.state === "ok" ? S : y`<div class="note bad">${F(e, `link.${t.link.state}`)}</div>`}
       ${this.summary(e, t)}
-      <zephyr-control-timeline
-        ?dark=${!!this.hass?.themes?.darkMode}
-        .hass=${this.hass}
-        .language=${e}
-        .data=${t}
-        @plan-appliance=${(e) => this.planning = e.detail.id}
-      ></zephyr-control-timeline>
-      ${t.appliances.length ? S`<div class="section-head">
-            <h2 class="section">${V(e, "overview.appliances")}</h2>
-            ${i.length ? S`<button class="main" ?disabled=${this.busy !== ""} @click=${() => this.planTonight(i)}>
-                  ${V(e, "overview.plan_tonight")}
-                </button>` : T}
+      ${this.pricesPlan(e, t)}
+      ${t.appliances.length ? y`<div class="section-head">
+            <h2 class="section">${F(e, "overview.appliances")}</h2>
+            ${i.length ? y`<button class="main" ?disabled=${this.busy !== ""} @click=${() => this.planTonight(i)}>
+                  ${F(e, "overview.plan_tonight")}
+                </button>` : S}
           </div>
-          ${this.error?.id === "tonight" ? S`<div class="note bad">${V(e, "failed", { error: this.error.text })}</div>` : T}` : T}
+          ${this.error?.id === "tonight" ? y`<div class="note bad">${F(e, "failed", { error: this.error.text })}</div>` : S}` : S}
       <div class="grid">
         ${n.map((t) => this.card(e, t))}
         ${(t.chargers ?? []).map((t) => this.chargerCard(e, t))}
@@ -3922,7 +5740,7 @@ var $ = class extends k {
 				done_by: n.done_by ?? "07:00"
 			});
 		} catch (e) {
-			t.push(`${n.name}: ${M(e)}`);
+			t.push(`${n.name}: ${O(e)}`);
 		}
 		t.length && (this.error = {
 			id: "tonight",
@@ -3930,152 +5748,152 @@ var $ = class extends k {
 		}), this.busy = "";
 	}
 	summary(e, t) {
-		let n = this.locale, r = Date.now(), { now: i, next: a } = ft(t), o = t.chargers?.[0], s = [], c = (e, t, n, r = !1) => S`<div class="tile">
+		let n = this.locale, r = Date.now(), { now: i, next: a } = yt(t), o = t.chargers?.[0], s = [], c = (e, t, n, r = !1) => y`<div class="tile">
         <span class="muted small">${e}</span>
         <span class="tile-value ${r ? "good" : ""}">${t}</span>
-        ${n ? S`<span class="muted small">${n}</span>` : T}
+        ${n ? y`<span class="muted small">${n}</span>` : S}
       </div>`;
 		if (i) {
-			let t = ct(i.planned_finish, r);
-			s.push(c(V(e, "overview.now"), i.name, t === null ? V(e, "state.running") : V(e, "overview.running_left", { time: an(t, e) })));
-		} else o?.state === "charging" ? s.push(c(V(e, "overview.now"), o.name, `${V(e, "charger.state.charging")}${o.power_w ? ", " + N(o.power_w, n) : ""}`)) : s.push(c(V(e, "overview.now"), V(e, "overview.nothing"), V(e, "overview.nothing_runs")));
+			let t = ht(i.planned_finish, r);
+			s.push(c(F(e, "overview.now"), i.name, t === null ? F(e, "state.running") : F(e, "overview.running_left", { time: ir(t, e) })));
+		} else o?.state === "charging" ? s.push(c(F(e, "overview.now"), o.name, `${F(e, "charger.state.charging")}${o.power_w ? ", " + et(o.power_w, n) : ""}`)) : s.push(c(F(e, "overview.now"), F(e, "overview.nothing"), F(e, "overview.nothing_runs")));
 		if (a) {
-			let t = R(a.planned_start ?? null, n), r = R(a.window_start, n);
-			s.push(c(V(e, "overview.next"), t ? `${a.name} ${t}` : a.name, t ? a.planned_finish ? V(e, "overview.ready_at", { time: R(a.planned_finish, n) ?? "" }) : null : r ? V(e, "overview.from", { time: r }) : null));
+			let t = M(a.planned_start ?? null, n), r = M(a.window_start, n);
+			s.push(c(F(e, "overview.next"), t ? `${a.name} ${t}` : a.name, t ? a.planned_finish ? F(e, "overview.ready_at", { time: M(a.planned_finish, n) ?? "" }) : null : r ? F(e, "overview.from", { time: r }) : null));
 		}
 		if (o) {
-			let t = o.soc == null ? V(e, `charger.state.${o.state}`) : `${Math.round(o.soc)}%`, n = F(o.ready_by) ?? o.default_ready_by ?? null;
-			s.push(c(V(e, "tabs.charger"), t, n ? V(e, "charger.ready_by", { time: n }) : null));
+			let t = o.soc == null ? F(e, `charger.state.${o.state}`) : `${Math.round(o.soc)}%`, n = rt(o.ready_by) ?? o.default_ready_by ?? null;
+			s.push(c(F(e, "tabs.charger"), t, n ? F(e, "charger.ready_by", { time: n }) : null));
 		}
 		let l = t.today?.saved_eur;
-		return l == null ? t.today?.cost_eur != null && s.push(c(V(e, "overview.today"), B(t.today.cost_eur, n), null)) : s.push(c(V(e, "overview.saved_today"), B(l, n), V(e, "overview.vs_now"), !0)), S`<div class="tiles" style="--n:${s.length}">${s}</div>`;
+		return l == null ? t.today?.cost_eur != null && s.push(c(F(e, "overview.today"), P(t.today.cost_eur, n), null)) : s.push(c(F(e, "overview.saved_today"), P(l, n), F(e, "overview.vs_now"), !0)), y`<div class="tiles" style="--n:${s.length}">${s}</div>`;
 	}
 	empty(e) {
 		let t = !!this.hass?.user?.is_admin;
-		return S`<div class="empty">
+		return y`<div class="empty">
       <svg width="72" height="72" viewBox="0 0 24 24" aria-hidden="true">
-        <path fill="currentColor" fill-rule="evenodd" d=${Zt} />
+        <path fill="currentColor" fill-rule="evenodd" d=${Zn} />
       </svg>
-      <h2>${V(e, "empty_title")}</h2>
-      <p>${V(e, "empty_text")}</p>
-      ${t ? S`<button
+      <h2>${F(e, "empty_title")}</h2>
+      <p>${F(e, "empty_text")}</p>
+      ${t ? y`<button
             class="main"
             @click=${() => {
 			this.adding = !0, this.tab = "settings";
 		}}
           >
-            ${rn}${V(e, "settings.add")}
-          </button>` : S`<p class="muted">${V(e, "empty_ask_admin")}</p>`}
+            ${rr}${F(e, "settings.add")}
+          </button>` : y`<p class="muted">${F(e, "empty_ask_admin")}</p>`}
     </div>`;
 	}
 	sub(e, t) {
 		let n = this.locale;
 		if (t.state === "running" || t.state === "starting") {
-			let r = R(t.started_at, n), i = [];
-			return r && i.push(V(e, "overview.started_at", { time: r })), t.done_by && i.push(V(e, "sub.done_by", { time: t.done_by }).toLowerCase()), i.length ? i.join(" · ") : null;
+			let r = M(t.started_at, n), i = [];
+			return r && i.push(F(e, "overview.started_at", { time: r })), t.done_by && i.push(F(e, "sub.done_by", { time: t.done_by }).toLowerCase()), i.length ? i.join(" · ") : null;
 		}
-		return t.done_by && t.state !== "done" ? V(e, "sub.done_by", { time: t.done_by }) : t.last_finished ? V(e, "sub.last_finished", { time: R(t.last_finished, n) ?? "" }) : t.done_by ? V(e, "sub.done_by", { time: t.done_by }) : null;
+		return t.done_by && t.state !== "done" ? F(e, "sub.done_by", { time: t.done_by }) : t.last_finished ? F(e, "sub.last_finished", { time: M(t.last_finished, n) ?? "" }) : t.done_by ? F(e, "sub.done_by", { time: t.done_by }) : null;
 	}
 	card(e, t) {
-		let n = this.locale, r = Date.now(), i = He(t.reason), a = t.state === "waiting" ? Be(t.start_deadline, r) : null, o = [
+		let n = this.locale, r = Date.now(), i = Ke(t.reason), a = t.state === "waiting" ? We(t.start_deadline, r) : null, o = [
 			"planned",
 			"waiting",
 			"starting",
 			"shadow"
-		].includes(t.state), s = this.sub(e, t), c = st(t, r), l = t.state === "running" ? ct(t.planned_finish, r) : null, u = t.power_w != null && t.state === "running" ? N(t.power_w, n) : null;
-		return S`
+		].includes(t.state), s = this.sub(e, t), c = mt(t, r), l = t.state === "running" ? ht(t.planned_finish, r) : null, u = t.power_w != null && t.state === "running" ? et(t.power_w, n) : null;
+		return y`
       <section class="card">
         <div class="head">
-          ${I(t.kind)}
+          ${A(t.kind)}
           <div class="title">
             <h3>${t.name}</h3>
-            ${s ? S`<span class="muted small">${s}</span>` : T}
+            ${s ? y`<span class="muted small">${s}</span>` : S}
           </div>
-          <span class="chip ${Re(t.state)}">${V(e, `state.${t.state}`)}</span>
+          <span class="chip ${He(t.state)}">${F(e, `state.${t.state}`)}</span>
         </div>
         ${i && [
 			"waiting",
 			"failed",
 			"running"
-		].includes(t.state) ? S`<div class="note ${t.state === "failed" ? "bad" : "warn"}">
-              ${V(e, `reason.${i}`)}${a === null ? T : S` ${V(e, "left", { minutes: a })}`}
-            </div>` : T}
-        ${t.mode === "shadow" ? S`<div class="muted">${V(e, "shadow")}</div>` : T}
-        ${u ? S`<div class="power"><span class="big">${u}</span><span class="muted">${V(e, "charger.now")}</span></div>` : T}
-        ${c === null ? this.stats(e, t, o) : S`<div class="progress">
+		].includes(t.state) ? y`<div class="note ${t.state === "failed" ? "bad" : "warn"}">
+              ${F(e, `reason.${i}`)}${a === null ? S : y` ${F(e, "left", { minutes: a })}`}
+            </div>` : S}
+        ${t.mode === "shadow" ? y`<div class="muted">${F(e, "shadow")}</div>` : S}
+        ${u ? y`<div class="power"><span class="big">${u}</span><span class="muted">${F(e, "charger.now")}</span></div>` : S}
+        ${c === null ? this.stats(e, t, o) : y`<div class="progress">
               <div class="progress-text">
-                <span>${V(e, "overview.ready_at", { time: R(t.planned_finish, n) ?? "" })}</span>
-                ${l === null ? T : S`<span class="muted">${V(e, "overview.left", { time: an(l, e) })}</span>`}
+                <span>${F(e, "overview.ready_at", { time: M(t.planned_finish, n) ?? "" })}</span>
+                ${l === null ? S : y`<span class="muted">${F(e, "overview.left", { time: ir(l, e) })}</span>`}
               </div>
               <div class="track"><div class="fill" style="width:${c}%"></div></div>
             </div>`}
         ${this.buttons(e, t)}
-        ${this.error?.id === t.id ? S`<div class="note bad">
-              ${V(e, "failed", { error: this.error.text })}
-            </div>` : T}
+        ${this.error?.id === t.id ? y`<div class="note bad">
+              ${F(e, "failed", { error: this.error.text })}
+            </div>` : S}
       </section>
     `;
 	}
 	quietRow(e, t) {
-		let n = [V(e, `state.${t.state}`).toLowerCase()];
-		return t.last_finished && n.push(V(e, "sub.last_finished", { time: R(t.last_finished, this.locale) ?? "" }).toLowerCase()), S`<div class="quiet">
-      ${I(t.kind, 32)}
+		let n = [F(e, `state.${t.state}`).toLowerCase()];
+		return t.last_finished && n.push(F(e, "sub.last_finished", { time: M(t.last_finished, this.locale) ?? "" }).toLowerCase()), y`<div class="quiet">
+      ${A(t.kind, 32)}
       <span class="name">${t.name}</span>
       <span class="muted small grow">${n.join(" · ")}</span>
-      ${t.mode === "control" ? S`<button @click=${() => this.act(t, "plan")}>${V(e, "button.plan")}</button>` : T}
+      ${t.mode === "control" ? y`<button @click=${() => this.act(t, "plan")}>${F(e, "button.plan")}</button>` : S}
     </div>`;
 	}
 	chargerCard(e, t) {
-		let n = this.locale, r = F(t.ready_by) ?? t.default_ready_by ?? null, i = [V(e, `charger.mode.${t.mode}`).toLowerCase()];
-		r && t.state !== "idle" && i.push(V(e, "charger.ready_by", { time: r }).toLowerCase());
-		let a = t.state === "idle" ? null : N(t.power_w, n), o = [];
-		return t.soc != null && t.soc_target != null && o.push(V(e, "overview.soc_to", {
+		let n = this.locale, r = rt(t.ready_by) ?? t.default_ready_by ?? null, i = [F(e, `charger.mode.${t.mode}`).toLowerCase()];
+		r && t.state !== "idle" && i.push(F(e, "charger.ready_by", { time: r }).toLowerCase());
+		let a = t.state === "idle" ? null : et(t.power_w, n), o = [];
+		return t.soc != null && t.soc_target != null && o.push(F(e, "overview.soc_to", {
 			from: Math.round(t.soc),
 			to: Math.round(t.soc_target)
-		})), t.remaining_kwh != null && t.state !== "idle" && o.push(V(e, "overview.still", { energy: P(t.remaining_kwh, n) ?? "" })), S`<section class="card">
+		})), t.remaining_kwh != null && t.state !== "idle" && o.push(F(e, "overview.still", { energy: k(t.remaining_kwh, n) ?? "" })), y`<section class="card">
       <div class="head">
-        ${I("charger")}
+        ${A("charger")}
         <div class="title">
           <h3>${t.name}</h3>
           <span class="muted small">${i.join(" · ")}</span>
         </div>
-        <span class="chip ${Ge(t)}">${V(e, Ke(t))}</span>
+        <span class="chip ${Ye(t)}">${F(e, Xe(t))}</span>
       </div>
-      ${a || t.soc != null ? S`<div class="ev">
-            ${t.soc == null ? T : on(t.soc)}
+      ${a || t.soc != null ? y`<div class="ev">
+            ${t.soc == null ? S : ar(t.soc)}
             <div class="ev-text">
-              ${a ? S`<span class="big">${a}</span>` : T}
-              ${o.length ? S`<span class="muted small">${o.join(" · ")}</span>` : T}
+              ${a ? y`<span class="big">${a}</span>` : S}
+              ${o.length ? y`<span class="muted small">${o.join(" · ")}</span>` : S}
             </div>
-          </div>` : T}
-      <button class="link" @click=${() => this.tab = "charger"}>${V(e, "overview.to_charger")} →</button>
+          </div>` : S}
+      <button class="link" @click=${() => this.tab = "charger"}>${F(e, "overview.to_charger")} →</button>
     </section>`;
 	}
 	stats(e, t, n) {
 		let r = this.locale, i = [];
 		if (n) {
-			let n = R(t.planned_start, r);
-			if (n) i.push(Q(V(e, t.state === "planned" ? "label.start" : "label.planned_start"), n));
+			let n = M(t.planned_start, r);
+			if (n) i.push(Q(F(e, t.state === "planned" ? "label.start" : "label.planned_start"), n));
 			else {
-				let n = R(t.window_start, r), a = R(t.window_end, r);
-				n && a && i.push(Q(V(e, "label.window"), V(e, "label.window_value", {
+				let n = M(t.window_start, r), a = M(t.window_end, r);
+				n && a && i.push(Q(F(e, "label.window"), F(e, "label.window_value", {
 					from: n,
 					to: a
 				})));
 			}
-			let a = R(t.planned_finish, r);
-			a && i.push(Q(V(e, "label.finish"), a)), t.cost_eur !== null && i.push(Q(V(e, "label.cost"), B(t.cost_eur, r)));
-			let o = lt(t);
-			o !== null && t.state === "planned" && i.push(Q(V(e, "overview.saved"), B(o, r), !1, !0));
+			let a = M(t.planned_finish, r);
+			a && i.push(Q(F(e, "label.finish"), a)), t.cost_eur !== null && i.push(Q(F(e, "label.cost"), P(t.cost_eur, r)));
+			let o = gt(t);
+			o !== null && t.state === "planned" && i.push(Q(F(e, "overview.saved"), P(o, r), !1, !0));
 		}
-		return i.length ? S`<div class="stats">${i}</div>` : T;
+		return i.length ? y`<div class="stats">${i}</div>` : S;
 	}
 	buttons(e, t) {
-		let n = ze(t.state);
-		return n.length ? S`<div class="actions">
+		let n = Ue(t.state);
+		return n.length ? y`<div class="actions">
       ${n.map((n) => {
-			let r = n === "plan" && t.state === "planned" ? V(e, "button.change") : V(e, `button.${n}`);
-			return S`<button
+			let r = n === "plan" && t.state === "planned" ? F(e, "button.change") : F(e, `button.${n}`);
+			return y`<button
           class=${n === "cancel" ? "quiet" : n === "plan" && t.state !== "planned" ? "main" : ""}
           ?disabled=${this.busy !== ""}
           @click=${() => this.act(t, n)}
@@ -4083,7 +5901,7 @@ var $ = class extends k {
           ${r}
         </button>`;
 		})}
-    </div>` : T;
+    </div>` : S;
 	}
 	async act(e, t) {
 		if (this.error = null, t === "plan") this.planning = e.id;
@@ -4097,7 +5915,7 @@ var $ = class extends k {
 			} catch (t) {
 				this.error = {
 					id: e.id,
-					text: M(t)
+					text: O(t)
 				};
 			} finally {
 				this.busy = "";
@@ -4105,7 +5923,7 @@ var $ = class extends k {
 		}
 	}
 	static {
-		this.styles = [H, o`
+		this.styles = [I, o`
       :host {
         display: block;
         min-height: 100vh;
@@ -4178,6 +5996,7 @@ var $ = class extends k {
         margin: 0 auto;
         padding: 24px 16px;
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: 16px;
       }
       .card {
@@ -4502,5 +6321,5 @@ var $ = class extends k {
     `];
 	}
 };
-U([A({ attribute: !1 })], $.prototype, "hass", void 0), U([A({ type: Boolean })], $.prototype, "narrow", void 0), U([A({ attribute: !1 })], $.prototype, "panel", void 0), U([j()], $.prototype, "data", void 0), U([j()], $.prototype, "status", void 0), U([j()], $.prototype, "busy", void 0), U([j()], $.prototype, "error", void 0), U([j()], $.prototype, "planning", void 0), U([j()], $.prototype, "tab", void 0), U([j()], $.prototype, "adding", void 0), $ = U([L("zephyr-control-panel")], $);
-export { tn as RESUBSCRIBE_AFTER_MS, $ as ZephyrControlPanel };
+L([E({ attribute: !1 })], $.prototype, "hass", void 0), L([E({ type: Boolean })], $.prototype, "narrow", void 0), L([E({ attribute: !1 })], $.prototype, "panel", void 0), L([D()], $.prototype, "data", void 0), L([D()], $.prototype, "status", void 0), L([D()], $.prototype, "busy", void 0), L([D()], $.prototype, "error", void 0), L([D()], $.prototype, "planning", void 0), L([D()], $.prototype, "tab", void 0), L([D()], $.prototype, "adding", void 0), L([D()], $.prototype, "planView", void 0), $ = L([j("zephyr-control-panel")], $);
+export { tr as RESUBSCRIBE_AFTER_MS, $ as ZephyrControlPanel };
