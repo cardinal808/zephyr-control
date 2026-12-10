@@ -315,5 +315,78 @@
       "user": "by you",
       "other": "by someone else"
     }
+  },
+  "climate": {
+    "section": "Climate",
+    "kind": {
+      "airco": "air conditioner",
+      "heat_pump": "heat pump",
+      "boiler": "electric water heater"
+    },
+    "hvac": {
+      "heat": "heating",
+      "cool": "cooling",
+      "heat_cool": "heat/cool",
+      "auto": "auto",
+      "dry": "dry",
+      "fan_only": "fan only",
+      "heat_pump": "heat pump",
+      "eco": "eco",
+      "electric": "electric",
+      "performance": "performance",
+      "high_demand": "high demand"
+    },
+    "switch": "switch",
+    "ready_by": "boost ready by {time}",
+    "modes": "Boost",
+    "mode": {
+      "plan": "By plan",
+      "solar": "Solar only",
+      "shadow": "Shadow",
+      "off": "Off"
+    },
+    "chip": {
+      "boosting": "Boost",
+      "sg_3": "Recommended on",
+      "on": "On",
+      "blocked": "Waits until tomorrow",
+      "other_state": "Other state",
+      "other_captain": "Someone else controls it",
+      "off": "Off",
+      "device_off": "Switched off",
+      "shadow": "Shadow",
+      "planned": "Planned",
+      "wait_sun": "Waiting for sun",
+      "idle": "Nothing planned"
+    },
+    "note": {
+      "blocked": "Changed by you. Control waits until tomorrow and sets nothing back.",
+      "other_state_sg": "In another state ({n}, {state}) — Control does nothing until it is back on normal.",
+      "other_state_switch": "Already switched on by someone else — Control does nothing.",
+      "other_captain": "Someone else controls this device. Choose a mode to take over.",
+      "device_off_airco": "The air conditioner is off. Control only boosts when it is on heating or cooling, and never switches it on itself.",
+      "device_off": "Switched off. Control only boosts when it is on, and never switches it on itself.",
+      "at_limit": "Already at the limit ({limit}): Control does not boost further now.",
+      "grid_limit": "Not now: the grid is full.",
+      "no_zephyr": "No connection with ZEPHYR: no boost.",
+      "solar": "Solar only: Control boosts as soon as there is solar to spare."
+    },
+    "sg": {
+      "1": "Blocked by the grid operator",
+      "2": "Normal",
+      "3": "Recommended on (boost)",
+      "4": "Forced on"
+    },
+    "switch_label": "Switch",
+    "on": "On",
+    "off": "Off",
+    "until_by_control": "until {time}, by Control",
+    "now": "Now",
+    "water_now": "Water now",
+    "setpoint": "Set to",
+    "target": "Target",
+    "boost": "boost",
+    "boost_today": "Boost today",
+    "next": "Next"
   }
 }

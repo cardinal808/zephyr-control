@@ -1,6 +1,6 @@
 // Rules of the overview (mock C8, Overzicht): the summary tiles, the rows of the 24-hour timeline,
 // the price and solar band with the best moments, progress of what runs, and what was saved.
-import type { ApplianceView, ChargerView, Snapshot, TimelineQuarter } from "./api";
+import type { ApplianceView, ChargerView, ClimateView, Snapshot, TimelineQuarter } from "./api";
 
 const QUARTER_MS = 15 * 60_000;
 
@@ -61,6 +61,18 @@ export function chargerSpans(d: Snapshot, c: ChargerView): Span[] {
     if (s) out.push(s.from === 0 && c.state === "charging" ? { ...s, kind: c.mode === "solar" ? "solar" : "running" } : s);
   }
   return out;
+}
+
+/** The boost blocks of a climate: the one running now green, the rest planned. */
+export function climateSpans(d: Snapshot, c: ClimateView): Span[] {
+  const at = scale(d.now, d.horizon_end);
+  if (!at || c.mode === "off") return [];
+  const out: Span[] = [];
+  for (const b of c.blocks) {
+    const s = span(at, b.start, b.end, "planned");
+    if (s) out.push(s.from === 0 && c.state === "boosting" ? { ...s, kind: "running" } : s);
+  }
+  return out.sort((x, y) => x.from - y.from);
 }
 
 /** Where *ready by* falls (the next HH:MM, or an ISO time), or null outside the bar. */
@@ -256,6 +268,10 @@ export function lanesOf(d: Snapshot): Lane[] {
   }
   for (const c of d.chargers ?? []) {
     const l = lane(c.id, c.car?.name ?? c.name, "charger", chargerSpans(d, c));
+    if (l) out.push(l);
+  }
+  for (const c of d.climates ?? []) {
+    const l = lane(c.id, c.name, c.kind, climateSpans(d, c));
     if (l) out.push(l);
   }
   return out.sort((x, y) => x.spans[0].from - y.spans[0].from);

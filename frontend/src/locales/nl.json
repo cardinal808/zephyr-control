@@ -315,5 +315,78 @@
       "user": "door jou",
       "other": "door een ander"
     }
+  },
+  "climate": {
+    "section": "Klimaat",
+    "kind": {
+      "airco": "airco",
+      "heat_pump": "warmtepomp",
+      "boiler": "elektrische boiler"
+    },
+    "hvac": {
+      "heat": "verwarmen",
+      "cool": "koelen",
+      "heat_cool": "verwarmen/koelen",
+      "auto": "automatisch",
+      "dry": "drogen",
+      "fan_only": "ventileren",
+      "heat_pump": "warmtepomp",
+      "eco": "eco",
+      "electric": "elektrisch",
+      "performance": "prestatie",
+      "high_demand": "veel vraag"
+    },
+    "switch": "schakelaar",
+    "ready_by": "boost klaar om {time}",
+    "modes": "Boost",
+    "mode": {
+      "plan": "Volgens plan",
+      "solar": "Alleen zon",
+      "shadow": "Schaduw",
+      "off": "Uit"
+    },
+    "chip": {
+      "boosting": "Boost",
+      "sg_3": "Aanbevolen aan",
+      "on": "Aan",
+      "blocked": "Wacht tot morgen",
+      "other_state": "Andere stand",
+      "other_captain": "Iemand anders stuurt",
+      "off": "Uit",
+      "device_off": "Staat uit",
+      "shadow": "Schaduw",
+      "planned": "Gepland",
+      "wait_sun": "Wacht op zon",
+      "idle": "Niets gepland"
+    },
+    "note": {
+      "blocked": "Door jou aangepast. Control wacht tot morgen en zet niets terug.",
+      "other_state_sg": "Staat in een andere stand ({n}, {state}) — Control doet niets tot hij weer op normaal staat.",
+      "other_state_switch": "Al aangezet door een ander — Control doet niets.",
+      "other_captain": "Iemand anders stuurt dit apparaat. Kies een stand om het over te nemen.",
+      "device_off_airco": "De airco staat uit. Control boost alleen als hij aan staat op verwarmen of koelen, en zet hem nooit zelf aan.",
+      "device_off": "Staat uit. Control boost alleen als hij aan staat, en zet hem nooit zelf aan.",
+      "at_limit": "Al op de grens ({limit}): Control boost nu niet verder.",
+      "grid_limit": "Even niet: het net zit vol.",
+      "no_zephyr": "Geen verbinding met ZEPHYR: geen boost.",
+      "solar": "Alleen zon: Control boost zodra er zon over is."
+    },
+    "sg": {
+      "1": "Geblokkeerd door de netbeheerder",
+      "2": "Normaal",
+      "3": "Aanbevolen aan (boost)",
+      "4": "Geforceerd aan"
+    },
+    "switch_label": "Schakelaar",
+    "on": "Aan",
+    "off": "Uit",
+    "until_by_control": "tot {time}, door Control",
+    "now": "Nu",
+    "water_now": "Water nu",
+    "setpoint": "Ingesteld",
+    "target": "Doel",
+    "boost": "boost",
+    "boost_today": "Boost vandaag",
+    "next": "Volgende"
   }
 }
