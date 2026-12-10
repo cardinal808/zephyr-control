@@ -6,6 +6,10 @@ import type { Hass } from "./types";
 export const DOMAIN = "zephyr_control";
 export const SUBENTRY = "appliance";
 
+/** The kinds of things the panel can add, in the order of the chooser (mock *Instellingen: alle soorten*). */
+export const SUBENTRY_TYPES = ["appliance", "charger", "climate", "car"] as const;
+export type SubentryType = (typeof SUBENTRY_TYPES)[number];
+
 /** One field of a form step, as Home Assistant serialises it (voluptuous_serialize + selectors). */
 export interface FlowField {
   name: string;
@@ -41,6 +45,8 @@ export type FieldKind =
   | "choice"
   | "device"
   | "entity"
+  | "boolean"
+  | "multi"
   | "unknown";
 
 export function kindOf(field: FlowField): FieldKind {
@@ -48,7 +54,8 @@ export function kindOf(field: FlowField): FieldKind {
   if ("text" in sel) return "text";
   if ("time" in sel) return "time";
   if ("number" in sel) return "number";
-  if ("select" in sel) return "choice";
+  if ("select" in sel) return sel.select?.multiple ? "multi" : "choice";
+  if ("boolean" in sel) return "boolean";
   if ("device" in sel) return "device";
   if ("entity" in sel) return "entity";
   return "unknown";
@@ -78,7 +85,10 @@ export function unitOf(field: FlowField): string | null {
 
 /** The value a field starts with: what the user had, else the suggestion, else the default. */
 export function initialValue(field: FlowField): unknown {
-  return field.description?.suggested_value ?? field.default ?? "";
+  const v = field.description?.suggested_value ?? field.default;
+  if (v !== undefined && v !== null) return v;
+  const k = kindOf(field);
+  return k === "boolean" ? false : k === "multi" ? [] : "";
 }
 
 /** Folded under *Geavanceerd*: an advanced field that the user need not fill (optional or has a value). */
@@ -101,7 +111,11 @@ export function payload(
   for (const f of fields) {
     const v = values[f.name];
     if (v === undefined || v === null || v === "") continue;
-    if (kindOf(f) === "number") {
+    if (kindOf(f) === "boolean") {
+      out[f.name] = Boolean(v);
+    } else if (kindOf(f) === "multi") {
+      out[f.name] = Array.isArray(v) ? v : String(v).split(",").map((x) => x.trim()).filter(Boolean);
+    } else if (kindOf(f) === "number") {
       const n = Number(v);
       if (!Number.isNaN(n)) out[f.name] = n;
     } else if (kindOf(f) === "time") {
@@ -172,9 +186,9 @@ export function entitiesFor(
 
 const FLOW = "config/config_entries/subentries/flow";
 
-export function startAdd(hass: Hass, entryId: string): Promise<FlowStep> {
+export function startAdd(hass: Hass, entryId: string, type: string = SUBENTRY): Promise<FlowStep> {
   return hass.callApi!<FlowStep>("POST", FLOW, {
-    handler: [entryId, SUBENTRY],
+    handler: [entryId, type],
     show_advanced_options: false,
   });
 }
@@ -183,9 +197,10 @@ export function startChange(
   hass: Hass,
   entryId: string,
   subentryId: string,
+  type: string = SUBENTRY,
 ): Promise<FlowStep> {
   return hass.callApi!<FlowStep>("POST", FLOW, {
-    handler: [entryId, SUBENTRY],
+    handler: [entryId, type],
     show_advanced_options: false,
     source: "reconfigure",
     subentry_id: subentryId,
@@ -229,4 +244,45 @@ export async function entries(
     controlEntryId: list.find((e) => e.domain === DOMAIN)?.entry_id ?? null,
     domains,
   };
+}
+
+/** Control's subentries (all kinds), as Home Assistant lists them. */
+export interface SubentryInfo {
+  subentry_id: string;
+  subentry_type: string;
+  title: string;
+}
+
+export function listSubentries(hass: Hass, entryId: string): Promise<SubentryInfo[]> {
+  return hass.callWS!<SubentryInfo[]>({ type: "config_entries/subentries/list", entry_id: entryId });
+}
+
+/** Control's own texts for its flows (steps, fields, hints, errors, choices), in the user's language. */
+export async function flowTexts(hass: Hass, language: string): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  for (const category of ["config_subentries", "selector"]) {
+    try {
+      const r = await hass.callWS!<{ resources: Record<string, string> }>({
+        type: "frontend/get_translations",
+        language,
+        category,
+        integration: [DOMAIN],
+      });
+      Object.assign(out, r.resources ?? {});
+    } catch {
+      // older Home Assistant or no texts: the panel falls back to its own words or the field name
+    }
+  }
+  return out;
+}
+
+/** A text from Control's translations for a flow, with {placeholders} filled in; null if there is none. */
+export function flowText(
+  texts: Record<string, string>,
+  key: string,
+  params: Record<string, string> | null | undefined = null,
+): string | null {
+  const text = texts[`component.${DOMAIN}.${key}`];
+  if (!text) return null;
+  return text.replace(/\{(\w+)\}/g, (m, k: string) => (params && k in params ? params[k] : m));
 }

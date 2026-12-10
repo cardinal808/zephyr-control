@@ -10,6 +10,8 @@ import {
   abort,
   devicesFor,
   entitiesFor,
+  flowText,
+  flowTexts,
   initialValue,
   isAdvanced,
   kindOf,
@@ -36,6 +38,8 @@ export class FlowDialog extends LitElement {
   @property({ attribute: false }) hass?: Hass;
   @property({ attribute: false }) language: Lang = "en";
   @property({ attribute: false }) entryId = "";
+  /** What is added or changed: appliance, charger, climate or car (Control's subentry types). */
+  @property({ attribute: false }) subentryType = "appliance";
   /** Change this appliance (reconfigure); empty = add a new one. */
   @property({ attribute: false }) subentryId = "";
   @property({ attribute: false }) applianceName = "";
@@ -47,6 +51,10 @@ export class FlowDialog extends LitElement {
   @state() private busy = false;
   @state() private error = "";
   @state() private open = false;
+  /** A message that ends the flow without a change (Control's abort reason). */
+  @state() private stopped = "";
+  @state() private texts: Record<string, string> = {};
+  private count = 0;
   private name = "";
   private adapter = "";
   private done = false;
@@ -71,10 +79,11 @@ export class FlowDialog extends LitElement {
     if (!this.hass) return;
     this.busy = true;
     try {
+      this.texts = await flowTexts(this.hass, this.hass.language ?? this.language);
       this.show(
         this.subentryId
-          ? await startChange(this.hass, this.entryId, this.subentryId)
-          : await startAdd(this.hass, this.entryId),
+          ? await startChange(this.hass, this.entryId, this.subentryId, this.subentryType)
+          : await startAdd(this.hass, this.entryId, this.subentryType),
       );
     } catch (err) {
       this.error = t(this.language, "failed", { error: errorText(err) });
@@ -84,11 +93,21 @@ export class FlowDialog extends LitElement {
   }
 
   private show(step: FlowStep): void {
+    if (step.type === "abort" && step.reason !== "reconfigure_successful") {
+      // e.g. "this version steers one charger": say why, and let the user close it
+      this.done = true;
+      this.step = null;
+      this.stopped =
+        this.haText(`abort.${step.reason}`, step.description_placeholders) ??
+        t(this.language, "flow.stopped", { reason: step.reason ?? "" });
+      return;
+    }
     if (step.type !== "form") {
       this.done = true;
       this.close(step.type === "create_entry" || step.reason === "reconfigure_successful");
       return;
     }
+    this.count += 1;
     this.step = step;
     // Control names the adapter in each step (description_placeholders), also when changing.
     const adapter = step.description_placeholders?.adapter;
@@ -143,32 +162,48 @@ export class FlowDialog extends LitElement {
     return BRANDS.has(this.adapter) ? 3 : 2;
   }
 
+  private get appliance(): boolean {
+    return this.subentryType === "appliance";
+  }
+
+  /** Control's own text for this kind of flow (its translations), or null. */
+  private haText(key: string, params?: Record<string, string> | null): string | null {
+    return flowText(this.texts, `config_subentries.${this.subentryType}.${key}`, params ?? this.step?.description_placeholders);
+  }
+
+  /** The panel's own word (appliances, as in the mock), else Control's text, else the field name. */
   private label(name: string): string {
     const key = `flow.field.${name}`;
-    const text = t(this.language, key, {
+    const own = t(this.language, key, {
       adapter: t(this.language, `flow.option.adapter.${this.adapter}`),
     });
-    return text === key ? name : text;
+    if (this.appliance && own !== key) return own;
+    return this.haText(`step.${this.step?.step_id}.data.${name}`) ?? (own !== key ? own : name);
   }
 
   private hint(name: string): string | null {
     const key = `flow.hint.${name}`;
-    const text = t(this.language, key);
-    return text === key ? null : text;
+    const own = t(this.language, key);
+    if (this.appliance && own !== key) return own;
+    return this.haText(`step.${this.step?.step_id}.data_description.${name}`) ?? (own !== key ? own : null);
   }
 
-  /** The panel's own word for a known option, else Control's label, else the value itself. */
-  private optionLabel(field: string, option: FlowOption): string {
-    const key = `flow.option.${field}.${option.value}`;
-    const text = t(this.language, key);
-    return text !== key ? text : (option.label ?? option.value);
+  /** The panel's own word for a known option, else Control's translation or label, else the value. */
+  private optionLabel(f: FlowField, option: FlowOption): string {
+    const key = `flow.option.${f.name}.${option.value}`;
+    const own = t(this.language, key);
+    if (this.appliance && own !== key) return own;
+    const tk = f.selector?.select?.translation_key;
+    const translated = typeof tk === "string" ? flowText(this.texts, `selector.${tk}.options.${option.value}`) : null;
+    return translated ?? option.label ?? (own !== key ? own : option.value);
   }
 
   private errorFor(key: string | undefined): string | null {
     if (!key) return null;
     const k = `flow.error.${key}`;
-    const text = t(this.language, k);
-    return text === k ? key : text;
+    const own = t(this.language, k);
+    if (own !== k) return own;
+    return this.haText(`error.${key}`) ?? key;
   }
 
   override render(): TemplateResult {
@@ -176,8 +211,17 @@ export class FlowDialog extends LitElement {
     const step = this.step;
     const id = step?.step_id;
     const reconfigure = id === "reconfigure";
-    const n = stepNumber(id);
-    const last = reconfigure || id === "entities" || (id === "details" && !BRANDS.has(this.adapter));
+    const n = this.appliance ? stepNumber(id) : this.count;
+    const last = this.appliance
+      ? reconfigure || id === "entities" || (id === "details" && !BRANDS.has(this.adapter))
+      : reconfigure || id?.startsWith("reconfigure");
+    const title = this.appliance
+      ? t(lang, `flow.title.${id ?? "user"}`, { name: this.name })
+      : (this.haText(`step.${id}.title`) ??
+        (this.subentryId
+          ? t(lang, "flow.title.reconfigure", { name: this.name })
+          : t(lang, `settings.kind.${this.subentryType}`)));
+    const about = this.appliance ? null : this.haText(`step.${id}.description`);
     const fields = step?.data_schema ?? [];
     const main = fields.filter((f) => !isAdvanced(f));
     const advanced = fields.filter((f) => isAdvanced(f));
@@ -197,13 +241,15 @@ export class FlowDialog extends LitElement {
         <div class="titles">
           ${step && !reconfigure
             ? html`<span class="muted small"
-                >${t(lang, "flow.step", { n, total: this.total })}</span
+                >${this.appliance
+                  ? t(lang, "flow.step", { n, total: this.total })
+                  : t(lang, "flow.step_n", { n })}</span
               >`
             : nothing}
-          <h2 id="title">
-            ${t(lang, `flow.title.${id ?? "user"}`, { name: this.name })}
-          </h2>
+          <h2 id="title">${this.stopped ? t(lang, `settings.kind.${this.subentryType}`) : title}</h2>
         </div>
+        ${about ? html`<p class="about muted small">${about}</p>` : nothing}
+        ${this.stopped ? html`<div class="note">${this.stopped}</div>` : nothing}
         ${id === "entities"
           ? html`<div class="note">${t(lang, "flow.entities_note")}</div>`
           : nothing}
@@ -222,11 +268,13 @@ export class FlowDialog extends LitElement {
         ${this.error ? html`<div class="note bad">${this.error}</div>` : nothing}
         <div class="actions">
           <button type="button" class="quiet" @click=${() => this.cancel()}>
-            ${t(lang, "flow.cancel")}
+            ${t(lang, this.stopped ? "flow.close" : "flow.cancel")}
           </button>
-          <button type="submit" class="main" ?disabled=${this.busy || !step}>
-            ${t(lang, reconfigure ? "flow.save" : last ? "flow.add" : "flow.next")}
-          </button>
+          ${this.stopped
+            ? nothing
+            : html`<button type="submit" class="main" ?disabled=${this.busy || !step}>
+                ${t(lang, last && this.subentryId ? "flow.save" : last ? "flow.add" : "flow.next")}
+              </button>`}
         </div>
       </form>
     `;
@@ -258,13 +306,47 @@ export class FlowDialog extends LitElement {
                 aria-pressed=${o.value === value ? "true" : "false"}
                 @click=${() => this.set(f.name, o.value)}
               >
-                ${this.optionLabel(f.name, o)}
+                ${this.optionLabel(f, o)}
               </button>`,
             )}
           </div>
           ${below}
         </div>`;
-      return this.select(f, label, opts.map((o) => ({ id: o.value, name: this.optionLabel(f.name, o) })), below);
+      return this.select(f, label, opts.map((o) => ({ id: o.value, name: this.optionLabel(f, o) })), below);
+    }
+    if (kind === "boolean")
+      return html`<label class="check">
+        <input
+          type="checkbox"
+          .checked=${Boolean(value)}
+          @change=${(e: Event) => this.set(f.name, (e.target as HTMLInputElement).checked)}
+        />
+        <span>${label}</span>
+        ${below}
+      </label>`;
+    if (kind === "multi") {
+      const chosen = new Set(Array.isArray(value) ? (value as unknown[]).map(String) : []);
+      const toggle = (v: string, on: boolean) => {
+        const next = new Set(chosen);
+        if (on) next.add(v);
+        else next.delete(v);
+        this.set(f.name, [...next]);
+      };
+      return html`<div class="field" role="group" aria-label=${label}>
+        <span>${label}</span>
+        <div class="checks">
+          ${optionsOf(f).map(
+            (o) => html`<label class="check"
+              ><input
+                type="checkbox"
+                .checked=${chosen.has(o.value)}
+                @change=${(e: Event) => toggle(o.value, (e.target as HTMLInputElement).checked)}
+              /><span>${this.optionLabel(f, o)}</span></label
+            >`,
+          )}
+        </div>
+        ${below}
+      </div>`;
     }
     if (kind === "device") {
       const integration = f.selector?.device?.integration;
@@ -318,6 +400,30 @@ export class FlowDialog extends LitElement {
   static override styles = [
     theme,
     css`
+      .check {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+      }
+      .check input {
+        width: 20px;
+        height: 20px;
+        margin: 0;
+        accent-color: var(--z-accent);
+      }
+      .check .hint,
+      .check .field-error {
+        flex-basis: 100%;
+      }
+      .checks {
+        display: grid;
+        gap: 6px;
+      }
+      .about {
+        margin: 0;
+      }
       :host {
         position: fixed;
         inset: 0;
