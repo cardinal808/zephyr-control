@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.1.27 — Choice lists show names
+- When adding or changing an appliance in the panel, the list *Appliance in ZEPHYR* shows the names of the appliances instead of their ids.
+
 ### 0.1.26 — Airco and heat pump boost
 ONTWERP-C6-warmtepomp-airco (C6a).
 - New: *Add airco or heat pump*. Control raises the setpoint a little (default +1.5 °C, at most 23 °C; down when cooling) in the blocks ZEPHYR plans for a daily boost energy, and puts the old setpoint back afterwards.
