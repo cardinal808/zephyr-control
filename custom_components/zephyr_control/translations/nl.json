@@ -55,6 +55,17 @@
           "shadow": "Schaduw (zou boosten)",
           "off": "Uit"
         }
+      },
+      "evcc_state": {
+        "name": "EVCC",
+        "state": {
+          "unreachable": "Niet bereikbaar",
+          "no_car": "Geen auto",
+          "off": "Uit",
+          "now": "Laadt nu",
+          "solar": "Op zon",
+          "planned": "Gepland"
+        }
       }
     },
     "button": {
@@ -118,6 +129,14 @@
     "charger_cloud": {
       "title": "{name} werkt via de cloud",
       "description": "De integratie van {name} werkt via een clouddienst en ververst traag. ZEPHYR Control kan de netruimte dan niet binnen een paar seconden volgen: de hoofdzekering wordt minder snel beschermd. Een laadpaal met een lokale integratie (of OCPP) reageert meteen."
+    },
+    "evcc_no_power_meter": {
+      "title": "{name}: geen vermogensmeter",
+      "description": "De laadpaal die EVCC stuurt heeft geen vermogenssensor in ZEPHYR Control. ZEPHYR telt de auto dan alleen via de kWh-teller als grootverbruiker, en de thuisaccu kan de auto live voeden. Voeg de vermogenssensor van de laadpaal toe (laadpaal wijzigen)."
+    },
+    "evcc_battery_control": {
+      "title": "EVCC stuurt de thuisaccu",
+      "description": "EVCC houdt de thuisaccu vast of laadt hem (accu-ontlaadsturing of een accustand). ZEPHYR stuurt de accu ook: dan werken twee regelaars tegen elkaar in. Zet de accusturing in EVCC uit; ZEPHYR voorkomt al dat de accu {name} voedt."
     }
   },
   "config_subentries": {
@@ -360,6 +379,37 @@
           "data_description": {
             "connected_states": "Alle andere standen tellen als geen auto."
           }
+        },
+        "evcc": {
+          "title": "EVCC",
+          "description": "EVCC plant en stuurt deze laadpaal. Control leest het plan en meldt het bij ZEPHYR, zodat ZEPHYR de accu's rond de auto plant.",
+          "data": {
+            "url": "EVCC-adres",
+            "loadpoint": "Laadpunt",
+            "energy_entity": "Energiemeter (totaal)",
+            "power_entity": "Vermogen"
+          },
+          "data_description": {
+            "url": "Bijvoorbeeld {example}. Control leest alleen /api/state; het wijzigt nooit iets in EVCC.",
+            "loadpoint": "1 voor het eerste laadpunt in EVCC.",
+            "energy_entity": "De kWh-teller van de laadpaal: Control meldt de laadpaal bij ZEPHYR aan als grootverbruiker die niet uit de accu laadt.",
+            "power_entity": "Het vermogen van de laadpaal. Zonder dit kan ZEPHYR niet live voorkomen dat de accu de auto voedt."
+          }
+        },
+        "reconfigure_evcc": {
+          "title": "EVCC",
+          "data": {
+            "url": "EVCC-adres",
+            "loadpoint": "Laadpunt",
+            "energy_entity": "Energiemeter (totaal)",
+            "power_entity": "Vermogen"
+          },
+          "data_description": {
+            "url": "Bijvoorbeeld {example}. Control leest alleen /api/state; het wijzigt nooit iets in EVCC.",
+            "loadpoint": "1 voor het eerste laadpunt in EVCC.",
+            "energy_entity": "De kWh-teller van de laadpaal: Control meldt de laadpaal bij ZEPHYR aan als grootverbruiker die niet uit de accu laadt.",
+            "power_entity": "Het vermogen van de laadpaal. Zonder dit kan ZEPHYR niet live voorkomen dat de accu de auto voedt."
+          }
         }
       },
       "error": {
@@ -376,7 +426,11 @@
         "phases_1_or_3": "Kies 1 of 3 fasen.",
         "current_range": "Minimale en maximale stroom: 6–63 A, het minimum niet boven het maximum.",
         "battery_required": "Vul bij een accusensor ook de grootte van de accu in.",
-        "connected_states_required": "Kies minstens één stand die betekent dat er een auto aangesloten is."
+        "connected_states_required": "Kies minstens één stand die betekent dat er een auto aangesloten is.",
+        "evcc_url_required": "Vul het adres van EVCC in.",
+        "evcc_cannot_connect": "EVCC antwoordt niet op dit adres.",
+        "loadpoint_not_found": "EVCC heeft geen laadpunt met dit nummer.",
+        "evcc_taken": "Dit EVCC-laadpunt zit al in Control."
       },
       "abort": {
         "single_charger": "Deze versie stuurt één laadpaal; die is al ingesteld.",
@@ -482,7 +536,8 @@
     "charger_adapter": {
       "options": {
         "peblar": "Peblar",
-        "generic": "Andere integratie (kies de entiteiten)"
+        "generic": "Andere integratie (kies de entiteiten)",
+        "evcc": "EVCC (alleen lezen: EVCC stuurt de laadpaal)"
       }
     },
     "phases": {

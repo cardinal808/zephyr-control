@@ -43,6 +43,7 @@ from .const import (
     DEFAULT_READY_BY,
     DEFAULT_TARGET_KWH,
     DEFAULT_TARGET_SOC,
+    EVCC,
     LOGGER,
     PEBLAR,
     SUBENTRY_CHARGER,
@@ -178,8 +179,8 @@ def validate_charger(data: dict[str, Any]) -> None:
 def chargers_of(entry: ConfigEntry[Any]) -> dict[str, Charger]:
     found: dict[str, Charger] = {}
     for subentry in entry.subentries.values():
-        if subentry.subentry_type != SUBENTRY_CHARGER:
-            continue
+        if subentry.subentry_type != SUBENTRY_CHARGER or subentry.data.get(CONF_ADAPTER) == EVCC:
+            continue  # EVCC drives that charger; Control only reads it (evcc.py)
         try:
             found[subentry.subentry_id] = Charger.from_subentry(subentry)
         except (ApplianceConfigError, KeyError, TypeError, ValueError) as err:

@@ -72,6 +72,17 @@ Each appliance gets a sensor *State* (idle, planned, waiting, starting, running,
 
 The sensor *Charger* shows no car / connected / charging / done / steered by another, with the goal, what is charged and still needed, the planned blocks, the costs and why.
 
+## EVCC
+Does **EVCC** plan and drive your charger? Then add the charger with *EVCC (read only)*: the address of EVCC (for example `http://evcc.local:7070`), the loadpoint (1 for the first), and the charger's energy counter and power sensor. Control **never sends EVCC anything**: it reads EVCC's `/api/state` every 30 s and tells ZEPHYR when the car will charge, so ZEPHYR plans the batteries around it. Needs a ZEPHYR with *fixed blocks*; an older one hears nothing.
+
+| EVCC | What ZEPHYR hears |
+|---|---|
+| *smart* with a plan (a goal time) | EVCC's planned slots as fixed blocks, at the loadpoint's maximum power; again when EVCC plans again |
+| *now* | one block from now to the estimated end, brought up to date while it charges |
+| *smart* without a plan (also the old *pv* and *minpv*, also with a price limit) | nothing: EVCC follows the sun live and ZEPHYR sees the charging live, not in advance |
+| *off*, no car, goal reached | the blocks are cleared |
+
+A block EVCC does not charge in (stopped early, car full, EVCC unreachable) is cleared, so the battery does not keep room for it. Control registers the charger in ZEPHYR as a large consumer, *not from the battery*. *Repairs* warns when the power sensor is missing (the battery may then feed the car live) and when EVCC steers the home battery itself (two controllers: turn it off in EVCC). The sensor *EVCC* shows not reachable / no car / off / charging now / on solar / planned, with what was reported.
 ## Heating and cooling
 *Add airco or heat pump*: a **climate entity** (an airco, or the room unit of a heat pump). Control pre-heats or pre-cools a little in ZEPHYR's cheapest or sunniest hours, so the expensive evening needs less.
 
@@ -88,7 +99,7 @@ For ZEPHYR Control's own panel; your own cards can use it too.
 
 | Command | |
 |---|---|
-| `zephyr_control/subscribe` | everything the panel shows, at once and again after every change: `link`, `now`, `horizon_end` (24 h), `timeline` (ZEPHYR's price and solar per quarter), `log` (the last day: started, done, failed, skipped, charged — with energy and cost when measured), `today` (cost, and what planning saved when ZEPHYR gives both figures), `chargers` (the EV charger: state, mode, goal, charged, blocks, costs, reason, `default_ready_by`, `last_session`, `soc`, `soc_target`, `cloud`, `solar_surplus_w`), `climates` (per airco or heat pump: `id`, `name`, `kind`, `state`, `mode`, `reason`, `hvac`, `setpoint`, `current_temperature`, `base_setpoint`, `boost_setpoint`, `ready_by`, `boost_kwh`, `planned_kwh`, `cost_eur`, `blocks`, `blocked_until`), and per appliance `id`, `name`, `kind`, `mode`, `state`, `reason`, `by`, `done_by`, `planned_start`, `planned_finish`, `window_start`, `window_end`, `start_deadline`, `started_at`, `last_finished`, `power_w`, `cost_eur`, `cost_now_eur`, `solar_share`, `profile` |
+| `zephyr_control/subscribe` | everything the panel shows, at once and again after every change: `link`, `now`, `horizon_end` (24 h), `timeline` (ZEPHYR's price and solar per quarter), `log` (the last day: started, done, failed, skipped, charged — with energy and cost when measured), `today` (cost, and what planning saved when ZEPHYR gives both figures), `chargers` (the EV charger: state, mode, goal, charged, blocks, costs, reason, `default_ready_by`, `last_session`, `soc`, `soc_target`, `cloud`, `solar_surplus_w`), `evcc` (per charger EVCC drives: `id`, `name`, `state`, `reason`, `evcc_mode`, `connected`, `charging`, `power_w`, `plan_time`, `blocks` reported to ZEPHYR, `planned_kwh`, `reported`, `battery_control`, `known_consumer`, `conflicts`), `climates` (per airco or heat pump: `id`, `name`, `kind`, `state`, `mode`, `reason`, `hvac`, `setpoint`, `current_temperature`, `base_setpoint`, `boost_setpoint`, `ready_by`, `boost_kwh`, `planned_kwh`, `cost_eur`, `blocks`, `blocked_until`), and per appliance `id`, `name`, `kind`, `mode`, `state`, `reason`, `by`, `done_by`, `planned_start`, `planned_finish`, `window_start`, `window_end`, `start_deadline`, `started_at`, `last_finished`, `power_w`, `cost_eur`, `cost_now_eur`, `solar_share`, `profile` |
 | `zephyr_control/plan_preview` | ZEPHYR's proposal without fixing it (`appliance_id`, `earliest`, `done_by`, `runs`) → `start`, `finish`, `cost_eur`, `cost_now_eur`, `solar_share`, `reachable` |
 | `zephyr_control/plan` | plan (`appliance_id`, `earliest`, `done_by` as `HH:MM`, `runs`) |
 | `zephyr_control/start_now`, `zephyr_control/cancel` | `appliance_id` |

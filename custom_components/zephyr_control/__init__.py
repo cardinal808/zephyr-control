@@ -26,6 +26,8 @@ from .chargers import chargers_of
 from .climate_runner import ClimateRunner
 from .climates import climates_of
 from .const import CHARGER_STORAGE_KEY, CLIMATE_STORAGE_KEY, SIGNAL_UPDATE, STORAGE_KEY, STORAGE_VERSION
+from .evcc import evcc_sources_of
+from .evcc_runner import EvccRunner
 from .link import ZephyrLink
 from .overview import Overview
 from .runner import ApplianceRunner
@@ -43,6 +45,7 @@ class ControlRuntime:
     chargers: dict[str, ChargerRunner]
     overview: Overview
     log: ActivityLog
+    evcc: dict[str, EvccRunner]
     climates: dict[str, ClimateRunner]
 
 
@@ -87,6 +90,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrControlConfigEntry
         runner.log, runner.overview = log, overview
     for charger_runner in chargers.values():
         charger_runner.log, charger_runner.overview = log, overview
+    # EVCC drives a charger; Control reads it and reports its plan to ZEPHYR (read only).
+    evcc = {sid: EvccRunner(hass, link, source) for sid, source in evcc_sources_of(entry).items()}
     # Heating and cooling (C6a): the boost state (setpoint to put back) over a restart.
     climate_store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, CLIMATE_STORAGE_KEY)
     climate_kept = await climate_store.async_load() or {}
@@ -101,7 +106,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrControlConfigEntry
     climates = {
         sid: ClimateRunner(hass, link, climate, climate_kept.get(sid), climate_saver(sid)) for sid, climate in climates_of(entry).items()
     }
-    entry.runtime_data = ControlRuntime(link, appliances, runners, store, chargers, overview, log, climates)
+    entry.runtime_data = ControlRuntime(link, appliances, runners, store, chargers, overview, log, evcc, climates)
     entry.async_on_unload(overview.async_start())
     entry.async_on_unload(link.async_start())
     entry.async_on_unload(link.async_add_listener(lambda: async_dispatcher_send(hass, SIGNAL_UPDATE)))
@@ -109,6 +114,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrControlConfigEntry
         entry.async_on_unload(runner.async_start())
     for charger_runner in chargers.values():
         entry.async_on_unload(charger_runner.async_start())
+    for evcc_runner in evcc.values():
+        entry.async_on_unload(evcc_runner.async_start())
     for climate_runner in climates.values():
         entry.async_on_unload(climate_runner.async_start())
     # An appliance added, changed or removed (subentries) reloads Control with the new set.

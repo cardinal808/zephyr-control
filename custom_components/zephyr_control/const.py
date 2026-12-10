@@ -173,6 +173,22 @@ EV_STATES: Final = (EV_IDLE, EV_CONNECTED, EV_CHARGING, EV_DONE, EV_BLOCKED)
 EVENT_CONTROL_STATE: Final = "zephyr_control_state"
 """Control's event for ZEPHYR (feature register_load): {load, state: running/paused/off/blocked, power_w, by}."""
 
+# EVCC, read only (OPDRACHT-control-evcc-adapter): Control reads EVCC's REST API and reports its
+# plan to ZEPHYR as fixed blocks; it never sends EVCC anything (D6).
+EVCC: Final = "evcc"
+"""Charger adapter: EVCC plans and drives the charger; Control only reads it."""
+CONF_EVCC_URL: Final = "url"
+CONF_LOADPOINT: Final = "loadpoint"
+DEFAULT_EVCC_URL: Final = "http://evcc.local:7070"
+EVCC_UNREACHABLE: Final = "unreachable"
+EVCC_NO_CAR: Final = "no_car"
+EVCC_OFF: Final = "off"
+EVCC_NOW: Final = "now"
+EVCC_SOLAR: Final = "solar"
+"""smart without a plan (also the old pv and minpv): EVCC follows the sun live, ZEPHYR sees it live only."""
+EVCC_PLANNED: Final = "planned"
+EVCC_STATES: Final = (EVCC_UNREACHABLE, EVCC_NO_CAR, EVCC_OFF, EVCC_NOW, EVCC_SOLAR, EVCC_PLANNED)
+EVENT_PLAN_FEEDBACK: Final = "zephyr_plan_feedback"
 # Heating and cooling (C6a, ONTWERP-C6-warmtepomp-airco): boost a climate entity in ZEPHYR's blocks.
 SUBENTRY_CLIMATE: Final = "climate"
 AIRCO: Final = "airco"

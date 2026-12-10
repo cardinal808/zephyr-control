@@ -13,8 +13,9 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from . import ZephyrControlConfigEntry
 from .charger_runner import ChargerRunner
 from .climate_runner import ClimateRunner
-from .const import APPLIANCE_STATES, CLIMATE_STATES, DOMAIN, EV_STATES
-from .entity import ApplianceEntity, ChargerEntity, ClimateBoostEntity
+from .const import APPLIANCE_STATES, CLIMATE_STATES, DOMAIN, EV_STATES, EVCC_STATES
+from .entity import ApplianceEntity, ChargerEntity, ClimateBoostEntity, EvccEntity
+from .evcc_runner import EvccRunner
 from .link import STATES
 from .runner import ApplianceRunner
 
@@ -27,6 +28,8 @@ async def async_setup_entry(
         async_add_entities([ApplianceStateSensor(runner)], config_subentry_id=subentry_id)
     for subentry_id, charger in entry.runtime_data.chargers.items():
         async_add_entities([ChargerStateSensor(charger)], config_subentry_id=subentry_id)
+    for subentry_id, evcc in entry.runtime_data.evcc.items():
+        async_add_entities([EvccStateSensor(evcc)], config_subentry_id=subentry_id)
     for subentry_id, climate in entry.runtime_data.climates.items():
         async_add_entities([ClimateStateSensor(climate)], config_subentry_id=subentry_id)
 
@@ -110,6 +113,26 @@ class ClimateStateSensor(ClimateBoostEntity, SensorEntity):
     def __init__(self, runner: ClimateRunner) -> None:
         super().__init__(runner, "climate_state")
         self._attr_options = list(CLIMATE_STATES)
+
+    @property
+    def native_value(self) -> str:
+        return self.runner.state
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        data = self.runner.as_dict()
+        data.pop("state")
+        return data
+
+
+class EvccStateSensor(EvccEntity, SensorEntity):
+    """What EVCC does with the charger, and what Control reported to ZEPHYR."""
+
+    _attr_device_class = SensorDeviceClass.ENUM
+
+    def __init__(self, runner: EvccRunner) -> None:
+        super().__init__(runner, "evcc_state")
+        self._attr_options = list(EVCC_STATES)
 
     @property
     def native_value(self) -> str:
