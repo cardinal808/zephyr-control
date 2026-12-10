@@ -1,0 +1,182 @@
+"""How Control boosts one heating or cooling device: per way of control, what it reads and writes.
+
+Each booster reads the device as a *value* (what Control would put back) and knows the value of a
+boost. The runner (climate_runner.py) does the rest the same for all: the plan, the blocks, one
+captain and the grid.
+
+- climate (C6a): ``(hvac, setpoint)``; boost the setpoint up while heating, down while cooling;
+- water_heater (C6b): ``(operation, target)``; boost the target up;
+- sg_ready (C6c): ``(contact 1, contact 2)``; only from state 2 (normal: off, off) to state 3
+  (recommended on: off, on). State 1 (the grid operator's block) or 4 is someone else's: left alone;
+- switch (C6c): ``(on,)``; only from off to on.
+
+Never on or off, never another mode (H3): a booster only boosts a device that is on (climate,
+water heater) or in its normal state (SG-ready, switch).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+
+from homeassistant.const import ATTR_TEMPERATURE, STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.core import HomeAssistant
+
+from .climates import Climate
+from .const import CONTROL_CLIMATE, CONTROL_SG_READY, CONTROL_WATER
+
+HEAT, COOL = "heat", "cool"
+DEVICE_OFF = "device_off"
+OTHER_STATE = "other_state"
+"""SG-ready not in state 2, or the switch already on: someone else steers it."""
+
+Value = tuple[Any, ...]
+
+
+@dataclass(frozen=True)
+class Reading:
+    value: Value | None
+    """None: unavailable."""
+    ready: bool = False
+    """May be boosted now."""
+    reason: str | None = None
+    last_updated: datetime | None = None
+
+
+def _float(value: Any) -> float | None:
+    try:
+        return float(value) if value is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+class Booster:
+    """A setpoint device: a climate entity."""
+
+    domain = "climate"
+    has_setpoint = True
+
+    def __init__(self, hass: HomeAssistant, device: Climate) -> None:
+        self.hass = hass
+        self.device = device
+
+    @property
+    def entities(self) -> list[str]:
+        return [self.device.climate_entity]
+
+    def read(self) -> Reading:
+        state = self.hass.states.get(self.device.climate_entity)
+        if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            return Reading(None)
+        setpoint = _float(state.attributes.get(ATTR_TEMPERATURE))
+        value = (state.state, setpoint)
+        if not self._on(state.state) or setpoint is None:
+            return Reading(value, reason=DEVICE_OFF, last_updated=state.last_updated)
+        return Reading(value, ready=True, last_updated=state.last_updated)
+
+    def _on(self, mode: str) -> bool:
+        return mode in (HEAT, COOL)
+
+    def step(self) -> float:
+        state = self.hass.states.get(self.device.climate_entity)
+        return (_float(state.attributes.get("target_temp_step")) if state is not None else None) or 0.5
+
+    def boost(self, value: Value) -> Value | None:
+        """The value of a boost from ``value``; None when there is nothing to gain (at the limit)."""
+        mode, setpoint = value
+        d = self.device
+        step = self.step()
+        target = min(setpoint + d.offset, d.max_heat) if mode != COOL else max(setpoint - d.offset, d.min_cool)
+        target = round(round(target / step) * step, 2)
+        gain = target > setpoint if mode != COOL else target < setpoint
+        return (mode, target) if gain else None
+
+    def same(self, a: Value, b: Value) -> bool:
+        return a[0] == b[0] and abs(float(a[1]) - float(b[1])) < 0.05
+
+    def mode_changed(self, now: Value, written: Value) -> bool:
+        """Another mode is someone else's at once; another setpoint only after the device had time to show ours."""
+        return bool(now[0] != written[0])
+
+    async def write(self, value: Value) -> None:
+        await self.hass.services.async_call(
+            self.domain, "set_temperature", {"entity_id": self.device.climate_entity, ATTR_TEMPERATURE: value[1]}, blocking=True
+        )
+
+    def setpoint(self, value: Value | None) -> float | None:
+        return _float(value[1]) if value is not None else None
+
+
+class WaterBooster(Booster):
+    """Hot water: the target temperature of a water_heater entity, only up."""
+
+    domain = "water_heater"
+
+    def _on(self, mode: str) -> bool:
+        return mode != STATE_OFF
+
+
+class RelayBooster(Booster):
+    """Switches: SG-ready's two contacts, or one switch."""
+
+    has_setpoint = False
+
+    @property
+    def entities(self) -> list[str]:
+        return [e for e in (self.device.climate_entity, self.device.relay2_entity) if e]
+
+    @property
+    def normal(self) -> Value:
+        return tuple(False for _ in self.entities)
+
+    @property
+    def boosted(self) -> Value:
+        return (False, True) if len(self.entities) == 2 else (True,)
+
+    def read(self) -> Reading:
+        states = [self.hass.states.get(e) for e in self.entities]
+        if any(s is None or s.state not in (STATE_ON, STATE_OFF) for s in states):
+            return Reading(None)
+        value = tuple(s.state == STATE_ON for s in states if s is not None)
+        updated = max(s.last_updated for s in states if s is not None)
+        if value != self.normal:
+            return Reading(value, reason=OTHER_STATE, last_updated=updated)
+        return Reading(value, ready=True, last_updated=updated)
+
+    def boost(self, value: Value) -> Value | None:
+        return self.boosted if value == self.normal else None
+
+    def same(self, a: Value, b: Value) -> bool:
+        return tuple(a) == tuple(b)
+
+    def mode_changed(self, now: Value, written: Value) -> bool:
+        return False
+
+    async def write(self, value: Value) -> None:
+        current = self.read().value
+        for i, (entity, on) in enumerate(zip(self.entities, value, strict=True)):
+            if current is not None and current[i] == on:
+                continue
+            domain = entity.split(".", 1)[0]
+            await self.hass.services.async_call(domain, "turn_on" if on else "turn_off", {"entity_id": entity}, blocking=True)
+
+    def setpoint(self, value: Value | None) -> float | None:
+        return None
+
+
+def booster_for(hass: HomeAssistant, device: Climate) -> Booster:
+    if device.control == CONTROL_CLIMATE:
+        return Booster(hass, device)
+    if device.control == CONTROL_WATER:
+        return WaterBooster(hass, device)
+    if device.control == CONTROL_SG_READY:
+        return RelayBooster(hass, device)
+    return RelayBooster(hass, device)
+
+
+def sg_state(value: Value | None) -> int | None:
+    """SG-ready's operating state (1–4) from the two contacts."""
+    if value is None or len(value) != 2:
+        return None
+    return {(True, False): 1, (False, False): 2, (False, True): 3, (True, True): 4}[(bool(value[0]), bool(value[1]))]
