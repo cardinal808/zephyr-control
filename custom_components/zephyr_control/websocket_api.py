@@ -57,6 +57,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
         ws_charger_goal,
         ws_charger_car,
         ws_charger_accept_power,
+        ws_climate_mode,
     ):
         async_register_command(hass, command)
 
@@ -314,3 +315,29 @@ def _battery_now(hass: HomeAssistant, runtime: Any) -> dict[str, Any] | None:
         "power_kw": round(power / 1000, 2) if isinstance(power, number) and not isinstance(power, bool) else None,
         "soc": soc if isinstance(soc, number) and not isinstance(soc, bool) else None,
     }
+
+
+# --- heating and cooling (C6, OPDRACHT-control-api-klimaat) -------------------------------------
+
+
+@websocket_command({vol.Required("type"): f"{DOMAIN}/climate_mode", vol.Required("climate_id"): str, vol.Required("mode"): str})
+@async_response
+async def ws_climate_mode(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """The boost mode of an airco, heat pump or boiler: plan, solar, shadow, off (as the select *Boost mode*)."""
+    entry = _entry(hass)
+    if entry is None:
+        await _send_error(hass, connection, msg["id"], "not_loaded", "ZEPHYR Control is not loaded")
+        return
+    runner = entry.runtime_data.climates.get(msg["climate_id"])
+    if runner is None:
+        await _send_error(hass, connection, msg["id"], "unknown_climate", "Unknown heating or cooling device")
+        return
+    try:
+        await runner.async_set_mode(msg["mode"])
+    except HomeAssistantError as err:
+        if err.translation_domain == DOMAIN and err.translation_key:
+            await _send_error(hass, connection, msg["id"], err.translation_key, str(err), err.translation_placeholders)
+        else:
+            connection.send_error(msg["id"], "failed", str(err))
+        return
+    connection.send_result(msg["id"])

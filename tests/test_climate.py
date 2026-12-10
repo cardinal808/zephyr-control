@@ -399,3 +399,19 @@ async def test_a_boost_stored_by_c6a_is_put_back(hass: HomeAssistant, freezer: F
     runner.blocks = []
     await _tick(hass, freezer)
     assert airco.setpoint == 20.0
+
+
+async def test_the_panel_picks_the_boost_mode(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, freezer: FrozenDateTimeFactory
+) -> None:
+    Zephyr(hass, ALL, power_w=1500)
+    airco = Airco(hass)
+    runner = await _setup(hass)
+    airco.register()
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "zephyr_control/climate_mode", "climate_id": KID, "mode": "shadow"})
+    assert (await client.receive_json())["success"] and runner.mode == "shadow"
+    await client.send_json_auto_id({"type": "zephyr_control/climate_mode", "climate_id": KID, "mode": "loud"})
+    assert (await client.receive_json())["error"]["code"] == "unknown_mode"
+    await client.send_json_auto_id({"type": "zephyr_control/climate_mode", "climate_id": "nope", "mode": "off"})
+    assert (await client.receive_json())["error"]["code"] == "unknown_climate"
