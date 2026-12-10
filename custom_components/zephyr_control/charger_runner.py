@@ -80,6 +80,7 @@ from .const import (
     EV_DONE,
     EV_IDLE,
     EVENT_CONTROL_STATE,
+    EVENT_PLAN_FEEDBACK,
     EXTERNAL_CAPTAIN,
     FULL_OR_ABSENT,
     LOAD_EV,
@@ -274,6 +275,7 @@ class ChargerRunner:
             async_track_time_interval(self.hass, self._tick, LOOP),
             async_track_state_change_event(self.hass, [HEADROOM], self._on_headroom),
             self.hass.bus.async_listen(PLAN_CHANGED, self._on_plan_changed),
+            self.hass.bus.async_listen(EVENT_PLAN_FEEDBACK, self._on_feedback),
             self.link.async_add_listener(self._on_link),
         ]
         self._on_link()
@@ -448,6 +450,14 @@ class ChargerRunner:
             room = None
         if room is not None and room < 0:
             self.hass.async_create_task(self._loop(), f"{DOMAIN}: grid room")
+
+    @callback
+    def _on_feedback(self, event: Event[Any]) -> None:
+        """Z9: ZEPHYR's feedback on the app's window (a charger the car's app steers)."""
+        if self.external is None or event.data.get("load") != self.load:
+            return
+        self.external.on_feedback(dict(event.data))
+        self._update()
 
     @callback
     def _on_plan_changed(self, event: Event[Any]) -> None:
@@ -966,7 +976,7 @@ class ChargerRunner:
             "blocks": session.blocks if session else [],
             "continuous": session.continuous if session else False,
             "default_ready_by": self.charger.ready_by.strftime("%H:%M"),
-            **(self.external.as_dict() if self.external is not None else {"external_window": None, "advice": None}),
+            **(self.external.as_dict() if self.external is not None else {"external_window": None, "advice": None, "conflicts": None}),
             "last_session": (
                 {"energy_kwh": self.last_session["energy_kwh"], "finished_at": iso(self.last_session["finished_at"])}
                 if self.last_session
