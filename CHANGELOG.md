@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.1.40 — Overview: climate cards
+OPDRACHT-control-ui-klimaat (C6a–c, mock approved 10-12).
+- Overview: a "Climate" section with a card per air conditioner, heat pump or boiler: temperature now and the set point with the boost arrow, the water temperature and target, the SG-ready state in words, or the switch on/off; the reason in plain words and the four boost modes (Control's `climate_mode`, else the select *Boost mode*). Their boost blocks are on the timeline and in the prices chart.
+
 ### 0.1.39 — Panel: ZEPHYR's view "Prices and plan"
 OPDRACHT-control-api-plan-view (UI-chat).
 - New panel command `zephyr_control/plan_view`: ZEPHYR's view *Prices and plan* (its action `get_plan_view`) passed on unchanged, at most every 30 s; `null` when ZEPHYR does not have it yet.
