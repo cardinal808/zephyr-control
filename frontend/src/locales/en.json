@@ -299,7 +299,8 @@
       "window": "may run",
       "solar": "charging on solar",
       "ready_by": "ready by",
-      "normal": "normal"
+      "normal": "normal",
+      "avoid": "off: power expensive"
     },
     "appliances": "Appliances",
     "plan_tonight": "Plan everything for tonight",
@@ -380,7 +381,9 @@
       "shadow": "Shadow",
       "planned": "Planned",
       "wait_sun": "Waiting for sun",
-      "idle": "Nothing planned"
+      "idle": "Nothing planned",
+      "avoiding": "Off: power expensive",
+      "left_off": "Still off"
     },
     "note": {
       "blocked": "Changed by you. Control waits until tomorrow and sets nothing back.",
@@ -392,7 +395,11 @@
       "at_limit": "Already at the limit ({limit}): Control does not boost further now.",
       "grid_limit": "Not now: the grid is full.",
       "no_zephyr": "No connection with ZEPHYR: no boost.",
-      "solar": "Solar only: Control boosts as soon as there is solar to spare."
+      "solar": "Solar only: Control boosts as soon as there is solar to spare.",
+      "avoiding": "Control switched the air conditioner off: power is expensive now. The expensive moment lasts until {until}. Control does not switch it back on itself.",
+      "left_off": "The air conditioner has been off since {since}. The expensive moment is over: switch it back on when you want it warm.",
+      "no_zephyr_avoid": "Off at expensive moments works once ZEPHYR can choose the expensive moments (newer version).",
+      "too_cold": "Not off today: the room is below {min}."
     },
     "sg": {
       "1": "Blocked by the grid operator",
@@ -410,6 +417,18 @@
     "target": "Target",
     "boost": "boost",
     "boost_today": "Boost today",
-    "next": "Next"
+    "next": "Next",
+    "room_now": "Room now",
+    "was": "was {before}",
+    "turn_on": "Switch back on",
+    "turn_on_as": "Switch back on · {before}",
+    "turn_on_you": "You do this, not Control: as in the air conditioner's app.",
+    "avoid": "Off at expensive moments",
+    "avoid_block": "at most {min} min in a row",
+    "avoid_day": "{hours} hours a day",
+    "avoid_min": "not below {temp}",
+    "avoid_max": "not above {temp}",
+    "off_blocks": "Off blocks",
+    "saves": "Saves"
   }
 }

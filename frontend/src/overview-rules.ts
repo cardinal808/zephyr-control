@@ -7,7 +7,7 @@ const QUARTER_MS = 15 * 60_000;
 export interface Span {
   from: number;
   to: number;
-  kind: "running" | "planned" | "window" | "solar";
+  kind: "running" | "planned" | "window" | "solar" | "avoid";
 }
 
 /** A fraction 0..1 of [now, horizon_end] for a time, or null when the times are unusable. */
@@ -71,6 +71,11 @@ export function climateSpans(d: Snapshot, c: ClimateView): Span[] {
   for (const b of c.blocks) {
     const s = span(at, b.start, b.end, "planned");
     if (s) out.push(s.from === 0 && c.state === "boosting" ? { ...s, kind: "running" } : s);
+  }
+  // C6d: off at an expensive moment, drawn striped.
+  for (const b of c.avoid ? (c.avoid_blocks ?? []) : []) {
+    const s = span(at, b.start, b.end, "avoid");
+    if (s) out.push(s);
   }
   return out.sort((x, y) => x.from - y.from);
 }

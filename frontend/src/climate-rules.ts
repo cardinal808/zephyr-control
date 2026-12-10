@@ -8,6 +8,8 @@ export const BOOST_MODES = ["plan", "solar", "shadow", "off"] as const;
 
 /** The chip: a text key and a tone. */
 export function climateChip(c: ClimateView): { key: string; tone: Tone } {
+  if (c.state === "avoiding") return { key: "climate.chip.avoiding", tone: "warn" };
+  if (c.reason === "left_off") return { key: "climate.chip.left_off", tone: "warn" };
   if (c.state === "boosting") {
     if (c.control === "sg_ready") return { key: "climate.chip.sg_3", tone: "good" };
     if (c.control === "switch") return { key: "climate.chip.on", tone: "good" };
@@ -26,6 +28,8 @@ export function climateChip(c: ClimateView): { key: string; tone: Tone } {
 
 /** The note on the card, or null. Params are filled in by the card. */
 export function climateNote(c: ClimateView): { key: string; tone: "info" | "warn" | "bad" } | null {
+  if (c.state === "avoiding") return { key: "climate.note.avoiding", tone: "info" };
+  if (c.reason === "left_off") return { key: "climate.note.left_off", tone: "warn" };
   if (c.state === "blocked") return { key: "climate.note.blocked", tone: "warn" };
   switch (c.reason) {
     case "other_state":
@@ -43,6 +47,10 @@ export function climateNote(c: ClimateView): { key: string; tone: "info" | "warn
       return { key: "climate.note.grid_limit", tone: "warn" };
     case "no_zephyr":
       return { key: "climate.note.no_zephyr", tone: "bad" };
+    case "no_zephyr_avoid":
+      return { key: "climate.note.no_zephyr_avoid", tone: "info" };
+    case "too_cold":
+      return { key: "climate.note.too_cold", tone: "info" };
   }
   if (c.mode === "solar" && c.state !== "boosting") return { key: "climate.note.solar", tone: "info" };
   return null;
@@ -63,4 +71,14 @@ export function nextBlock(c: ClimateView, nowIso: string): { start: string; end:
 /** The text key of the SG-ready state 1–4. */
 export function sgKey(n: number): string {
   return `climate.sg.${n}`;
+}
+
+/** Off at expensive moments (C6d) is there once Control sends the setting. */
+export function hasAvoid(c: ClimateView): boolean {
+  return typeof c.avoid === "boolean";
+}
+
+/** The airco is off because of Control (now, or left off after the expensive moment). */
+export function isOffByControl(c: ClimateView): boolean {
+  return c.state === "avoiding" || c.reason === "left_off";
 }

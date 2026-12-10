@@ -119,7 +119,7 @@ export class Timeline extends LitElement {
         : nothing}
       <svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label=${t(lang, "overview.chart_label")}>
         ${lanes.flatMap((l) =>
-          l.spans.map(
+          l.spans.filter((s) => s.kind !== "avoid").map(
             (s) => svg`<rect class="col" x=${s.from * W} y="0" width=${(s.to - s.from) * W} height=${H} style="fill:var(--z-k-${l.kind}-fg)" />`,
           ),
         )}
@@ -140,6 +140,9 @@ export class Timeline extends LitElement {
         <span><i class="sw" style="background:${MID_COLOUR}"></i>${t(lang, "overview.legend.normal")}</span>
         <span><i class="sw" style="background:${DEAR_STEPS[1]}"></i>${t(lang, "overview.legend.dear")}</span>
         ${goals.length ? html`<span><i class="goal-sw"></i>${t(lang, "overview.legend.ready_by")}</span>` : nothing}
+        ${lanes.some((l) => l.spans.some((s) => s.kind === "avoid"))
+          ? html`<span><i class="sw avoid"></i>${t(lang, "overview.legend.avoid")}</span>`
+          : nothing}
       </div>
     </section>`;
   }
@@ -161,6 +164,7 @@ export class Timeline extends LitElement {
         ${kinds.has("running") ? html`<span><i class="sw running"></i>${t(lang, "overview.legend.running")}</span>` : nothing}
         ${kinds.has("planned") ? html`<span><i class="sw planned"></i>${t(lang, "overview.legend.planned")}</span>` : nothing}
         ${kinds.has("window") ? html`<span><i class="sw window"></i>${t(lang, "overview.legend.window")}</span>` : nothing}
+        ${kinds.has("avoid") ? html`<span><i class="sw avoid"></i>${t(lang, "overview.legend.avoid")}</span>` : nothing}
         ${kinds.has("solar") ? html`<span><i class="sw solar"></i>${t(lang, "overview.legend.solar")}</span>` : nothing}
         ${anyGoal ? html`<span><i class="goal-sw"></i>${t(lang, "overview.legend.ready_by")}</span>` : nothing}
       </div>
@@ -278,6 +282,12 @@ export class Timeline extends LitElement {
       .span.running {
         background: var(--z-ok);
       }
+      .span.avoid,
+      .sw.avoid {
+        background: repeating-linear-gradient(135deg, var(--z-warn-text) 0 3px, transparent 3px 6px);
+        border: 1px solid var(--z-warn-text);
+        box-sizing: border-box;
+      }
       .span.window {
         background: color-mix(in srgb, var(--z-accent) 35%, transparent);
       }
@@ -370,6 +380,11 @@ export class Timeline extends LitElement {
         height: 3px;
         border-radius: 2px;
         background: var(--c);
+      }
+      /* Off at an expensive moment (C6d): striped. */
+      .lane-line.avoid {
+        height: 4px;
+        background: repeating-linear-gradient(135deg, var(--z-warn-text) 0 3px, transparent 3px 6px);
       }
       /* The app's window of a charger Control does not steer: dashed (C9). */
       .lane-line.window {
