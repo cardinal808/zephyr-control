@@ -109,3 +109,13 @@ describe("cards and the summary", () => {
     expect(r.next?.id).toBe("early");
   });
 });
+
+import { labelAlign } from "../src/timeline";
+
+describe("best-moment labels", () => {
+  it("stay inside the band near either end", () => {
+    expect(labelAlign(0.05)).toBe("start");
+    expect(labelAlign(0.5)).toBe("mid");
+    expect(labelAlign(0.95)).toBe("end");
+  });
+});

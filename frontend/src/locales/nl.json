@@ -63,7 +63,6 @@
   "dialog": {
     "title": "{name} plannen",
     "earliest": "Niet eerder dan",
-    "earliest_now": "nu",
     "done_by": "Klaar om",
     "runs": "Hoeveel keer",
     "run_n": "{n} keer",
@@ -76,7 +75,10 @@
     "cheaper": "{amount} goedkoper dan nu starten",
     "unreachable": "Niet haalbaar vóór {time}. ZEPHYR plant zo vroeg mogelijk.",
     "cancel": "Annuleren",
-    "plan": "Plannen"
+    "plan": "Plannen",
+    "plan_at": "Plannen om {time}",
+    "earliest_hint": "Leeg: vanaf nu",
+    "done_by_hint": "Leeg: de eigen instelling van het apparaat"
   },
   "failed": "Lukte niet: {error}",
   "empty_title": "Nog geen apparaten",

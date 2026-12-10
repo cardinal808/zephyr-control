@@ -125,12 +125,12 @@ export class PlanDialog extends LitElement {
             <input
               type="time"
               .value=${this.earliest}
-              placeholder=${t(lang, "dialog.earliest_now")}
               @change=${(e: Event) => {
                 this.earliest = (e.target as HTMLInputElement).value;
                 this.ask();
               }}
-          /></label>
+            />${this.earliest ? nothing : html`<span class="hint">${t(lang, "dialog.earliest_hint")}</span>`}</label
+          >
           <label
             >${t(lang, "dialog.done_by")}
             <input
@@ -140,7 +140,8 @@ export class PlanDialog extends LitElement {
                 this.doneBy = (e.target as HTMLInputElement).value;
                 this.ask();
               }}
-          /></label>
+            />${this.doneBy ? nothing : html`<span class="hint">${t(lang, "dialog.done_by_hint")}</span>`}</label
+          >
         </div>
         <label
           >${t(lang, "dialog.runs")}
@@ -167,7 +168,7 @@ export class PlanDialog extends LitElement {
             ${t(lang, "dialog.cancel")}
           </button>
           <button class="main" ?disabled=${this.busy} @click=${this.plan}>
-            ${t(lang, "dialog.plan")}
+            ${this.planLabel()}
           </button>
         </div>
       </div>
@@ -187,6 +188,13 @@ export class PlanDialog extends LitElement {
     return parts.length
       ? ` (${t(this.language, "dialog.learned", { what: parts.join(", ") })})`
       : "";
+  }
+
+  /** *Plannen om 13:00* when ZEPHYR proposed a start, so the button says what it does. */
+  private planLabel(): string {
+    const p = this.preview;
+    const start = p.kind === "ok" ? clock(p.preview.start, this.locale) : null;
+    return start ? t(this.language, "dialog.plan_at", { time: start }) : t(this.language, "dialog.plan");
   }
 
   private proposal(): TemplateResult | typeof nothing {
@@ -315,6 +323,10 @@ export class PlanDialog extends LitElement {
       }
       .small {
         font-size: 13px;
+      }
+      .hint {
+        font-size: 12px;
+        color: var(--z-muted);
       }
       .good-text {
         font-size: 14px;
