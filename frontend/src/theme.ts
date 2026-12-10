@@ -31,6 +31,8 @@ export const theme = css`
     --z-k-dryer-fg: #9a5a00;
     --z-k-charger: #ece6fb;
     --z-k-charger-fg: #5b3fc4;
+    --z-k-car: #efe9fb;
+    --z-k-car-fg: #5b3fc4;
     --z-k-airco: #e3f1f7;
     --z-k-airco-fg: #0b6e8a;
     --z-k-heat_pump: #e3f1f7;
@@ -72,6 +74,8 @@ export const theme = css`
     --z-k-dryer-fg: #f0c48a;
     --z-k-charger: #2a2440;
     --z-k-charger-fg: #b7a6f0;
+    --z-k-car: #2a2347;
+    --z-k-car-fg: #b7a6f0;
     --z-k-airco: #13303a;
     --z-k-airco-fg: #8fd0e6;
     --z-k-heat_pump: #13303a;
