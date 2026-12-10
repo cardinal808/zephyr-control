@@ -111,7 +111,7 @@ export class Timeline extends LitElement {
                   ></span
                 >
                 ${l.spans.map(
-                  (s) => html`<span class="lane-line" style="left:${s.from * 100}%;width:${(s.to - s.from) * 100}%;background:var(--z-k-${l.kind}-fg)"></span>`,
+                  (s) => html`<span class="lane-line ${s.kind}" style="left:${s.from * 100}%;width:${(s.to - s.from) * 100}%;--c:var(--z-k-${l.kind}-fg)"></span>`,
                 )}
               </div>`,
             )}
@@ -369,6 +369,13 @@ export class Timeline extends LitElement {
         bottom: 2px;
         height: 3px;
         border-radius: 2px;
+        background: var(--c);
+      }
+      /* The app's window of a charger Control does not steer: dashed (C9). */
+      .lane-line.window {
+        height: 0;
+        background: none;
+        border-top: 3px dashed var(--c);
       }
       .chart {
         display: block;

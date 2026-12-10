@@ -60,3 +60,13 @@ export function setGoal(
     }
   });
 }
+
+/** The car of this session (C9); null = no car chosen. Only through Control's command. */
+export async function setCar(hass: Hass, chargerId: string, carId: string | null): Promise<void> {
+  await hass.callWS!({ type: `${DOMAIN}/charger_car`, charger_id: chargerId, car_id: carId });
+}
+
+/** Take over the measured power of a charger that the car's app steers (C9). */
+export async function acceptPower(hass: Hass, chargerId: string): Promise<void> {
+  await hass.callWS!({ type: `${DOMAIN}/charger_accept_power`, charger_id: chargerId });
+}

@@ -36,6 +36,8 @@ export interface Snapshot {
   /** §4: the last 24 hours, newest first, and today's totals. */
   log?: LogEntry[];
   today?: { cost_eur: number | null; saved_eur: number | null } | null;
+  /** C9: the cars to choose from at a charger. */
+  cars?: CarView[];
   /** OPDRACHT-control-ui-klimaat (C6a–c): aircos, heat pumps and boilers that Control boosts. */
   climates?: ClimateView[];
 }
@@ -144,4 +146,22 @@ export interface ChargerView {
   /** OPDRACHT-control-api-overview §3: the car's battery in %. */
   soc?: number | null;
   soc_target?: number | null;
+  /** OPDRACHT-control-ui-laadpaal: a cloud integration, and the solar to spare in *Solar only* (C5). */
+  cloud?: boolean;
+  solar_surplus_w?: number | null;
+  /** OPDRACHT-control-ui-twee-laadpunten (C9). */
+  control?: "current" | "switch" | "external" | string;
+  car?: { id: string; name: string; soc: number | null } | null;
+  assumed_connected?: boolean;
+  phase_line?: string | null;
+  external_window?: { start: string; end: string } | null;
+  advice?: { start: string; end: string; kwh: number; cost_eur: number; saving_eur: number | null } | null;
+  power_estimate_w?: number | null;
+}
+
+export interface CarView {
+  id: string;
+  name: string;
+  battery_kwh: number | null;
+  charge_power_w: number | null;
 }
