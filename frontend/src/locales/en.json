@@ -63,7 +63,6 @@
   "dialog": {
     "title": "Plan {name}",
     "earliest": "Not before",
-    "earliest_now": "now",
     "done_by": "Ready by",
     "runs": "How many times",
     "run_n": "{n}×",
@@ -76,7 +75,10 @@
     "cheaper": "{amount} cheaper than starting now",
     "unreachable": "Not possible before {time}. ZEPHYR plans as early as it can.",
     "cancel": "Cancel",
-    "plan": "Plan"
+    "plan": "Plan",
+    "plan_at": "Plan for {time}",
+    "earliest_hint": "Empty: from now",
+    "done_by_hint": "Empty: the appliance's own setting"
   },
   "failed": "Did not work: {error}",
   "empty_title": "No appliances yet",

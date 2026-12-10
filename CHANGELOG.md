@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### 0.1.28 — Dialog Plan says what it does
+- The button in the dialog *Plan* names the start of ZEPHYR's proposal (*Plan for 13:00*), and *Not before* and *Ready by* say that empty is fine (from now / the appliance's own setting). Nothing has to be filled in.
+- The labels *Cheapest* and *Most sun* on the 24-hour timeline stay inside the panel near either end.
+
+### 0.1.27 — Choice lists show names
+- When adding or changing an appliance in the panel, the list *Appliance in ZEPHYR* shows the names of the appliances instead of their ids.
+
+### 0.1.26 — Airco and heat pump boost
+ONTWERP-C6-warmtepomp-airco (C6a).
+- New: *Add airco or heat pump*. Control raises the setpoint a little (default +1.5 °C, at most 23 °C; down when cooling) in the blocks ZEPHYR plans for a daily boost energy, and puts the old setpoint back afterwards.
+- Only while the device already heats or cools; never switched on or off, never another mode. Someone else changing it during a boost: hands off until tomorrow. The grid comes first.
+- Entities *Boost* (sensor) and *Boost mode* (select: by plan, solar only, shadow, off); `climates` in the panel snapshot and in the diagnostics.
+
 ### 0.1.25 — EV charger: one phase on little sun
 - With a phase switch (Peblar: *Force single phase*), *solar only* charges a three-phase charger on one phase when the sun stays below the three-phase minimum for five minutes, so it starts from about 1.4 kW instead of 4.1 kW; back to three phases with clearly enough sun.
 - At most one switch per ten minutes, and always paused while switching. Other modes use three phases; a single phase set by someone else is left alone.

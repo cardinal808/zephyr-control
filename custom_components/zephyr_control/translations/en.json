@@ -45,6 +45,17 @@
           "blocked": "Steered by another"
         }
       },
+      "climate_state": {
+        "name": "Boost",
+        "state": {
+          "idle": "Idle",
+          "planned": "Planned",
+          "boosting": "Boosting",
+          "blocked": "Paused until tomorrow",
+          "shadow": "Shadow (would boost)",
+          "off": "Off"
+        }
+      },
       "evcc_state": {
         "name": "EVCC",
         "state": {
@@ -76,6 +87,15 @@
           "now": "Charge now",
           "solar": "Solar only",
           "off": "Don't charge"
+        }
+      },
+      "boost_mode": {
+        "name": "Boost mode",
+        "state": {
+          "plan": "By plan",
+          "solar": "Solar only",
+          "shadow": "Shadow (write nothing)",
+          "off": "Off"
         }
       }
     },
@@ -416,6 +436,77 @@
         "single_charger": "This version drives one EV charger; it is already set up.",
         "reconfigure_successful": "The appliance is changed."
       }
+    },
+    "climate": {
+      "initiate_flow": {
+        "user": "Add airco or heat pump",
+        "reconfigure": "Change"
+      },
+      "entry_type": "Heating and cooling",
+      "step": {
+        "user": {
+          "title": "Airco or heat pump",
+          "description": "Control pre-heats or pre-cools a little in ZEPHYR's cheapest or sunniest hours. Never less comfort: only up when heating, only down when cooling.",
+          "data": {
+            "name": "Name",
+            "kind": "Type",
+            "climate_entity": "Climate entity",
+            "power_entity": "Power",
+            "energy_entity": "Energy counter (total)",
+            "offset": "Boost",
+            "max_heat": "Heat at most to",
+            "min_cool": "Cool at most to",
+            "boost_kwh": "Boost energy per day",
+            "power_w": "Power while boosting",
+            "earliest": "Not before",
+            "ready_by": "Done by"
+          },
+          "data_description": {
+            "name": "Optional; otherwise the name of the climate entity.",
+            "climate_entity": "The airco or heat pump room unit. Control only boosts while it already heats or cools; it never switches it on or off or changes its mode.",
+            "power_entity": "Optional: to see what boosting draws.",
+            "energy_entity": "Optional: with it Control registers the device in ZEPHYR as a large consumer.",
+            "offset": "Degrees added to the setpoint (heating) or taken off (cooling) in cheap or sunny hours.",
+            "boost_kwh": "Energy ZEPHYR may place in the cheapest or sunniest hours each day.",
+            "power_w": "Roughly what the device draws while boosting.",
+            "ready_by": "The boost of a day is done by then, before the expensive evening."
+          }
+        },
+        "reconfigure": {
+          "title": "Airco or heat pump",
+          "data": {
+            "climate_entity": "Climate entity",
+            "power_entity": "Power",
+            "energy_entity": "Energy counter (total)",
+            "offset": "Boost",
+            "max_heat": "Heat at most to",
+            "min_cool": "Cool at most to",
+            "boost_kwh": "Boost energy per day",
+            "power_w": "Power while boosting",
+            "earliest": "Not before",
+            "ready_by": "Done by"
+          },
+          "data_description": {
+            "climate_entity": "The airco or heat pump room unit. Control only boosts while it already heats or cools; it never switches it on or off or changes its mode.",
+            "power_entity": "Optional: to see what boosting draws.",
+            "energy_entity": "Optional: with it Control registers the device in ZEPHYR as a large consumer.",
+            "offset": "Degrees added to the setpoint (heating) or taken off (cooling) in cheap or sunny hours.",
+            "boost_kwh": "Energy ZEPHYR may place in the cheapest or sunniest hours each day.",
+            "power_w": "Roughly what the device draws while boosting.",
+            "ready_by": "The boost of a day is done by then, before the expensive evening."
+          }
+        }
+      },
+      "error": {
+        "climate_required": "Pick a climate entity.",
+        "offset_range": "The boost must be between 0 and 5 °C.",
+        "boost_positive": "Boost energy and power must be more than zero.",
+        "climate_taken": "This climate entity is already in Control.",
+        "unknown_kind": "Unknown type."
+      },
+      "abort": {
+        "reconfigure_successful": "Saved."
+      }
     }
   },
   "selector": {
@@ -453,6 +544,12 @@
       "options": {
         "1": "1 phase",
         "3": "3 phases"
+      }
+    },
+    "climate_kind": {
+      "options": {
+        "airco": "Airco",
+        "heat_pump": "Heat pump"
       }
     }
   },
