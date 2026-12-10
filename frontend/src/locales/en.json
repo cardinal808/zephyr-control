@@ -235,21 +235,16 @@
   },
   "overview": {
     "next24": "Next 24 hours",
-    "band_hint": "background: electricity price and solar",
-    "best_hint": "nothing planned: these are the best moments",
-    "cheapest": "Cheapest",
-    "most_sun": "Most sun",
-    "up_to": "up to {kw} kW",
     "nothing_planned": "nothing planned",
     "legend": {
       "cheap": "cheap",
       "dear": "expensive",
-      "sun": "solar",
       "running": "running",
       "planned": "planned",
       "window": "may run",
       "solar": "charging on solar",
-      "ready_by": "ready by"
+      "ready_by": "ready by",
+      "normal": "normal"
     },
     "appliances": "Appliances",
     "plan_tonight": "Plan everything for tonight",
@@ -270,7 +265,9 @@
     "saved": "Saved",
     "soc_to": "battery {from}% → {to}%",
     "still": "{energy} to go",
-    "to_charger": "To the charger"
+    "to_charger": "To the charger",
+    "price_range": "{lo} – {hi} per kWh",
+    "chart_label": "Electricity price per quarter with the planned appliances"
   },
   "log": {
     "title": "Log",

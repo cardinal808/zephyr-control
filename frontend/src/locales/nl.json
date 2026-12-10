@@ -235,21 +235,16 @@
   },
   "overview": {
     "next24": "Komende 24 uur",
-    "band_hint": "achtergrond: stroomprijs en zon",
-    "best_hint": "niets gepland: dit zijn de beste momenten",
-    "cheapest": "Goedkoopst",
-    "most_sun": "Meeste zon",
-    "up_to": "tot {kw} kW",
     "nothing_planned": "niets gepland",
     "legend": {
       "cheap": "goedkoop",
       "dear": "duur",
-      "sun": "zon",
       "running": "draait",
       "planned": "gepland",
       "window": "mag draaien",
       "solar": "laden op zon",
-      "ready_by": "klaar om"
+      "ready_by": "klaar om",
+      "normal": "normaal"
     },
     "appliances": "Apparaten",
     "plan_tonight": "Alles voor vannacht plannen",
@@ -270,7 +265,9 @@
     "saved": "Bespaard",
     "soc_to": "accu {from}% → {to}%",
     "still": "nog {energy}",
-    "to_charger": "Naar de laadpaal"
+    "to_charger": "Naar de laadpaal",
+    "price_range": "{lo} – {hi} per kWh",
+    "chart_label": "Stroomprijs per kwartier met de geplande apparaten"
   },
   "log": {
     "title": "Logboek",
