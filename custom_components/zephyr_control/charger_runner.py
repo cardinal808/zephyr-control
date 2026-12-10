@@ -89,6 +89,7 @@ from .const import (
     VOLTAGE,
     ZEPHYR,
 )
+from .consumers import check_consumer
 from .external import ExternalCharger
 from .grid_share import GridShare
 from .link import ZephyrLink
@@ -337,6 +338,8 @@ class ChargerRunner:
         load = response.get("load") if isinstance(response, dict) else None
         if isinstance(load, str) and load:
             self.load = load  # the user already had it as a consumer: use that id
+        if self.charger.external:  # its window goes to ZEPHYR as fixed blocks: the consumer must be right
+            check_consumer(self.hass, self.charger.id, self.charger.name, response)
 
     @callback
     def async_add_listener(self, listener: Callable[[], None]) -> Callable[[], None]:

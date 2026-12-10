@@ -140,6 +140,18 @@
     "evcc_battery_control": {
       "title": "EVCC stuurt de thuisaccu",
       "description": "EVCC houdt de thuisaccu vast of laadt hem (accu-ontlaadsturing of een accustand). ZEPHYR stuurt de accu ook: dan werken twee regelaars tegen elkaar in. Zet de accusturing in EVCC uit; ZEPHYR voorkomt al dat de accu {name} voedt."
+    },
+    "consumer_settings_not_from_battery": {
+      "title": "{name}: de accu kan de auto voeden",
+      "description": "In ZEPHYR staat de verbruiker {consumer} niet op *niet uit de accu*. Control meldt het plan van deze laadpaal bij ZEPHYR, dus de thuisaccu zou de auto live voeden. Zet *niet uit de accu* voor die verbruiker aan in ZEPHYR."
+    },
+    "consumer_settings_has_power": {
+      "title": "{name}: geen vermogensmeter in ZEPHYR",
+      "description": "In ZEPHYR heeft de verbruiker {consumer} geen vermogensmeter. Zonder die meter kan ZEPHYR niet live voorkomen dat de thuisaccu de auto voedt. Voeg de vermogenssensor van de laadpaal eraan toe in ZEPHYR."
+    },
+    "consumer_settings_both": {
+      "title": "{name}: de verbruiker in ZEPHYR staat er niet goed voor",
+      "description": "In ZEPHYR staat de verbruiker {consumer} niet op *niet uit de accu* en heeft hij geen vermogensmeter. Control meldt het plan van deze laadpaal bij ZEPHYR, dus de thuisaccu zou de auto live voeden. Zet *niet uit de accu* aan en voeg de vermogenssensor van de laadpaal toe in ZEPHYR."
     }
   },
   "config_subentries": {

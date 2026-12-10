@@ -117,8 +117,20 @@ async def test_timeline_from_zephyrs_plan(hass: HomeAssistant, hass_ws_client: W
     assert [q["action"] for q in timeline] == ["L", "H", "N", None]
     assert [q["battery_kw"] for q in timeline] == [2.4, 0.0, -0.8, None]
     assert [q["soc"] for q in timeline] == [48.5, 48.5, 46.0, None]
+    assert data["battery_now"] is None  # a ZEPHYR without grid_headroom
     assert data["log"] == [] and data["today"] == {"cost_eur": None, "saved_eur": None}
     assert data["appliances"][0]["power_w"] == 0
+
+
+async def test_battery_now_from_zephyrs_grid_room(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> None:
+    Zephyr(hass, ["get_plan", "plan_appliance", "clear_appliance", "appliance_start_event", "grid_headroom"])
+    hass.states.async_set("sensor.zephyr_grid_headroom", "5000", {"battery_w": -400, "grid_w": 300})
+    await _setup(hass, [_washer()])
+    data = await _snapshot(hass, hass_ws_client)
+    assert data["battery_now"] == {"power_kw": -0.4, "soc": None}  # no SOC from ZEPHYR yet
+    hass.states.async_set("sensor.zephyr_grid_headroom", "5000", {"battery_w": 2400, "battery_soc": 48.5})
+    data = await _snapshot(hass, hass_ws_client)
+    assert data["battery_now"] == {"power_kw": 2.4, "soc": 48.5}
 
 
 async def test_no_plan_no_timeline(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> None:
