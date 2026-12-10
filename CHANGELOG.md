@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.1.44 — Overview: air conditioner off at expensive moments
+ONTWERP-C6 §8 (C6d), mock approved 11-12. Shown once Control sends the fields (OPDRACHT-control-api-klimaat-uit).
+- Climate card: "Off: power expensive" and "Still off" with the reason in plain words, the room now and how it was, the button "Switch back on" (the user's action, not Control's), the setting "Off at expensive moments" with its limits, the off blocks and what they save.
+- Timeline: off blocks striped; no column or label for them in the prices chart.
+
 ### 0.1.43 — Settings: chargers, heating and cooling, and cars in the panel
 Mock "Instellingen: alle soorten" (approved 11-12).
 - Settings: "Add device" first asks what to add (appliance, charger, heating or cooling, car) and then runs Control's own steps for it, with Control's own texts. The list shows everything by kind, each with Change and Remove. A step that stops (e.g. a limit of this version) says why.
