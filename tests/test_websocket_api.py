@@ -274,3 +274,26 @@ async def test_adding_an_appliance_reaches_the_panel_at_once(hass: HomeAssistant
         while "Droger" not in names:
             names = [a["name"] for a in (await client.receive_json())["event"]["appliances"]]
     assert names == ["Droger", "Wasmachine"]
+
+
+async def test_plan_view_passes_zephyrs_view_on(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> None:
+    """C8: ZEPHYR's view "Prices and plan" unchanged, cached 30 s; null without ZEPHYR's action."""
+    await _setup(hass)
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "zephyr_control/plan_view"})
+    msg = await client.receive_json()
+    assert msg["success"] and msg["result"] is None
+
+    calls: list[int] = []
+
+    async def get_plan_view(call: ServiceCall) -> ServiceResponse:
+        calls.append(1)
+        return {"state": "ok", "soc_now": 48.5, "quarters": [{"start": "2026-12-11T00:00:00+00:00", "action": "L"}]}
+
+    hass.services.async_register("zephyr", "get_plan_view", get_plan_view, supports_response=SupportsResponse.ONLY)
+    hass.data.pop("zephyr_control_plan_view", None)
+    for _ in range(2):
+        await client.send_json_auto_id({"type": "zephyr_control/plan_view"})
+        msg = await client.receive_json()
+        assert msg["success"] and msg["result"]["soc_now"] == 48.5 and msg["result"]["quarters"][0]["action"] == "L"
+    assert calls == [1]  # the second within 30 s from the cache

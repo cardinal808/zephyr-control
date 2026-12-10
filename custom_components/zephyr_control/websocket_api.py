@@ -30,7 +30,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, SIGNAL_UPDATE
+from .const import DOMAIN, LOGGER, SIGNAL_UPDATE, ZEPHYR
 
 if TYPE_CHECKING:
     from . import ZephyrControlConfigEntry
@@ -57,6 +57,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
         ws_charger_goal,
         ws_charger_car,
         ws_charger_accept_power,
+        ws_plan_view,
     ):
         async_register_command(hass, command)
 
@@ -314,3 +315,36 @@ def _battery_now(hass: HomeAssistant, runtime: Any) -> dict[str, Any] | None:
         "power_kw": round(power / 1000, 2) if isinstance(power, number) and not isinstance(power, bool) else None,
         "soc": soc if isinstance(soc, number) and not isinstance(soc, bool) else None,
     }
+
+
+# --- ZEPHYR's view "Prices and plan" (C8, OPDRACHT-control-api-plan-view) ------------------------
+
+PLAN_VIEW_CACHE: Final = timedelta(seconds=30)
+_PLAN_VIEW: Final = f"{DOMAIN}_plan_view"
+
+
+@websocket_command({vol.Required("type"): f"{DOMAIN}/plan_view"})
+@async_response
+async def ws_plan_view(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """ZEPHYR's ``get_plan_view`` passed on unchanged, at most every 30 s; null when ZEPHYR has none."""
+    if _entry(hass) is None:
+        await _send_error(hass, connection, msg["id"], "not_loaded", "ZEPHYR Control is not loaded")
+        return
+    connection.send_result(msg["id"], await async_plan_view(hass))
+
+
+async def async_plan_view(hass: HomeAssistant) -> Any:
+    """Through the contract only (the action), never ZEPHYR's own websocket."""
+    cached = hass.data.get(_PLAN_VIEW)
+    now = dt_util.utcnow()
+    if cached is not None and now - cached[0] < PLAN_VIEW_CACHE:
+        return cached[1]
+    view: Any = None
+    if hass.services.has_service(ZEPHYR, "get_plan_view"):
+        try:
+            view = await hass.services.async_call(ZEPHYR, "get_plan_view", {}, blocking=True, return_response=True)
+        except HomeAssistantError as err:
+            LOGGER.debug("ZEPHYR's plan view is not there: %s", err)
+            view = None
+    hass.data[_PLAN_VIEW] = (now, view)
+    return view
