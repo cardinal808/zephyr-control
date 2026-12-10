@@ -20,6 +20,8 @@ import {
   savedOf,
 } from "./overview-rules";
 import "./timeline";
+import "./zephyr/prices-plan";
+import { PLAN_VIEW_MIN_MS, fetchPlanView, plannedDevices, pushedView, type PlanViewState } from "./zephyr/plan-view";
 import { element } from "./define";
 import "./dialog";
 import { CHANGED_EVENT } from "./settings";
@@ -82,6 +84,9 @@ export class ZephyrControlPanel extends LitElement {
   @state() private planning: string | null = null;
   @state() private tab: "appliances" | "charger" | "settings" = "appliances";
   @state() private adding = false;
+  @state() private planView: PlanViewState = { kind: "unknown" };
+  private planViewAsked = 0;
+  private planViewTimer?: number;
 
   private unsub?: () => Promise<void> | void;
   private subscribing = false;
@@ -106,6 +111,7 @@ export class ZephyrControlPanel extends LitElement {
     super.disconnectedCallback();
     this.removeEventListener(CHANGED_EVENT, this.onChanged);
     window.clearTimeout(this.retry);
+    window.clearTimeout(this.planViewTimer);
     void this.unsub?.();
     this.unsub = undefined;
   }
@@ -136,6 +142,20 @@ export class ZephyrControlPanel extends LitElement {
     await this.subscribe();
   }
 
+  /** ZEPHYR's plan view via Control, at most every 30 s and at least every 5 minutes. */
+  private async loadPlanView(force = false): Promise<void> {
+    if (!this.hass || this.planView.kind === "unsupported" || pushedView(this.data)) return;
+    const now = Date.now();
+    if (!force && now - this.planViewAsked < PLAN_VIEW_MIN_MS) return;
+    this.planViewAsked = now;
+    const next = await fetchPlanView(this.hass);
+    // A failed request keeps the view on screen; the next snapshot or the timer tries again.
+    if (next.kind !== "unknown" || this.planView.kind !== "ok") this.planView = next;
+    window.clearTimeout(this.planViewTimer);
+    if (next.kind !== "unsupported")
+      this.planViewTimer = window.setTimeout(() => void this.loadPlanView(true), 5 * 60_000);
+  }
+
   private async subscribe(): Promise<void> {
     const conn = this.hass?.connection;
     if (!conn || this.unsub || this.subscribing) return;
@@ -146,6 +166,7 @@ export class ZephyrControlPanel extends LitElement {
           this.data = data;
           this.status = "ok";
           this.since = null;
+          void this.loadPlanView();
         },
         { type: "zephyr_control/subscribe" },
       );
@@ -165,6 +186,28 @@ export class ZephyrControlPanel extends LitElement {
     } finally {
       this.subscribing = false;
     }
+  }
+
+  /** ZEPHYR's "Prijzen en plan" card with the appliances; the 24-hour chart while there is no plan view. */
+  private pricesPlan(lang: Lang, d: Snapshot): TemplateResult {
+    const view = pushedView(d) ?? (this.planView.kind === "ok" ? this.planView.view : null);
+    if (view)
+      return html`<zephyr-control-prices-plan
+        ?dark=${Boolean(this.hass?.themes?.darkMode)}
+        .view=${view}
+        .uiLang=${lang}
+        .locale=${this.locale}
+        .timeZone=${this.hass?.config?.time_zone ?? "UTC"}
+        .narrow=${this.narrow}
+        .devices=${plannedDevices(d)}
+      ></zephyr-control-prices-plan>`;
+    return html`<zephyr-control-timeline
+      ?dark=${Boolean(this.hass?.themes?.darkMode)}
+      .hass=${this.hass}
+      .language=${lang}
+      .data=${d}
+      @plan-appliance=${(e: CustomEvent<{ id: string }>) => (this.planning = e.detail.id)}
+    ></zephyr-control-timeline>`;
   }
 
   override render(): TemplateResult {
@@ -275,13 +318,7 @@ export class ZephyrControlPanel extends LitElement {
         ? html`<div class="note bad">${t(lang, `link.${d.link.state}`)}</div>`
         : nothing}
       ${this.summary(lang, d)}
-      <zephyr-control-timeline
-        ?dark=${Boolean(this.hass?.themes?.darkMode)}
-        .hass=${this.hass}
-        .language=${lang}
-        .data=${d}
-        @plan-appliance=${(e: CustomEvent<{ id: string }>) => (this.planning = e.detail.id)}
-      ></zephyr-control-timeline>
+      ${this.pricesPlan(lang, d)}
       ${d.appliances.length
         ? html`<div class="section-head">
             <h2 class="section">${t(lang, "overview.appliances")}</h2>
@@ -633,6 +670,7 @@ export class ZephyrControlPanel extends LitElement {
         margin: 0 auto;
         padding: 24px 16px;
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: 16px;
       }
       .card {
