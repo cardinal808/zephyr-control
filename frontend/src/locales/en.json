@@ -99,7 +99,27 @@
     "link_ok": "Connected",
     "zephyr": "ZEPHYR",
     "control": "Zephyr Control",
-    "admin_only": "Only an administrator can add or change appliances."
+    "admin_only": "Only an administrator can add or change appliances.",
+    "what": "What do you add?",
+    "group": {
+      "appliance": "Appliances",
+      "charger": "Charge points",
+      "climate": "Heating and cooling",
+      "car": "Cars"
+    },
+    "kind": {
+      "appliance": "Appliance",
+      "charger": "Charger",
+      "climate": "Heating or cooling",
+      "car": "Car"
+    },
+    "kind_hint": {
+      "appliance": "washer, dryer, dishwasher",
+      "charger": "also EVCC or the car's app",
+      "climate": "air conditioner, heat pump, boiler",
+      "car": "battery and charging power, for the charger"
+    },
+    "charges_with": "charges at {power}"
   },
   "kind": {
     "washer": "Washer",
@@ -173,7 +193,10 @@
       "unknown_kind": "Unknown kind.",
       "unknown_adapter": "Unknown adapter.",
       "unknown_mode": "Unknown mode."
-    }
+    },
+    "step_n": "Step {n}",
+    "stopped": "Stopped: {reason}",
+    "close": "Close"
   },
   "charger": {
     "state": {

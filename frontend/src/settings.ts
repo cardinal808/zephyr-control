@@ -1,12 +1,14 @@
-// The tab *Instellingen* (mock C8): the appliances with Change / Remove, Add appliance, and the
-// connection with ZEPHYR. Adding and changing run Control's own flow (flow-dialog.ts); only an
+// The tab *Instellingen* (mock C8; all kinds since the mock *Instellingen: alle soorten*, 11-12):
+// everything Control has, by kind, with Change / Remove, *Apparaat toevoegen* that first asks what
+// to add, and the connection with ZEPHYR. Adding and changing run Control's own flow (flow-dialog.ts); only an
 // administrator can do them, as in Home Assistant's own settings.
 import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
 
-import { errorText, type ApplianceView, type Snapshot } from "./api";
+import { errorText, type Snapshot } from "./api";
 import { element } from "./define";
-import { entries, removeAppliance } from "./flow";
+import { entries, listSubentries, removeAppliance, SUBENTRY_TYPES, type SubentryInfo } from "./flow";
+import { kindBadge } from "./kinds";
 import "./flow-dialog";
 import { t, type Lang } from "./i18n";
 import { theme } from "./theme";
@@ -17,6 +19,18 @@ const PLUS = html`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" st
 
 /** Sent after an appliance was added, changed or removed (Control then reloads). */
 export const CHANGED_EVENT = "control-changed";
+
+interface Row {
+  type: string;
+  id: string;
+  name: string;
+  about: string;
+  kind: string;
+  shadow: boolean;
+}
+
+/** The badge of a kind of subentry, until the snapshot says more (an airco or a washer). */
+const KIND_OF: Record<string, string> = { appliance: "washer", charger: "charger", climate: "airco", car: "car" };
 
 @element("zephyr-control-settings")
 export class Settings extends LitElement {
@@ -30,7 +44,10 @@ export class Settings extends LitElement {
 
   @state() private entryId: string | null = null;
   @state() private domains: Record<string, string> = {};
-  @state() private dialog: { subentryId: string; name: string } | null = null;
+  @state() private dialog: { type: string; subentryId: string; name: string } | null = null;
+  /** The chooser *Wat voeg je toe?* is open, with this kind selected. */
+  @state() private choosing: string | null = null;
+  @state() private subentries: SubentryInfo[] | null = null;
   @state() private asking: string | null = null;
   @state() private error = "";
 
@@ -49,14 +66,30 @@ export class Settings extends LitElement {
       const found = await entries(this.hass);
       this.entryId = found.controlEntryId;
       this.domains = found.domains;
+      await this.loadList();
       if (this.adding) this.openAdd();
     } catch (err) {
       this.error = t(this.language, "failed", { error: errorText(err) });
     }
   }
 
+  /** Everything Control has, from Home Assistant (also what the snapshot does not show yet). */
+  private async loadList(): Promise<void> {
+    if (!this.hass || !this.entryId) return;
+    try {
+      this.subentries = await listSubentries(this.hass, this.entryId);
+    } catch {
+      this.subentries = null; // fall back to the snapshot
+    }
+  }
+
+  override willUpdate(changed: Map<string, unknown>): void {
+    // A new snapshot after a change: read the list again.
+    if (changed.has("data") && changed.get("data") !== undefined) void this.loadList();
+  }
+
   private openAdd(): void {
-    if (this.entryId) this.dialog = { subentryId: "", name: "" };
+    if (this.entryId) this.choosing = "appliance";
   }
 
   /** An appliance was added, changed or removed: Control reloads, the panel subscribes again. */
@@ -64,11 +97,12 @@ export class Settings extends LitElement {
     this.dispatchEvent(new CustomEvent(CHANGED_EVENT, { bubbles: true, composed: true }));
   }
 
-  private async removeOne(a: ApplianceView): Promise<void> {
+  private async removeOne(a: { id: string }): Promise<void> {
     if (!this.hass || !this.entryId) return;
     this.error = "";
     try {
       await removeAppliance(this.hass, this.entryId, a.id);
+      await this.loadList();
       this.changed();
     } catch (err) {
       this.error = t(this.language, "failed", { error: errorText(err) });
@@ -80,8 +114,8 @@ export class Settings extends LitElement {
   override render(): TemplateResult {
     const lang = this.language;
     const admin = Boolean(this.hass?.user?.is_admin);
-    const apps = this.data?.appliances ?? [];
     const link = this.data?.link;
+    const rows = this.rows(lang);
     return html`
       <section class="card">
         <div class="head">
@@ -93,7 +127,15 @@ export class Settings extends LitElement {
             : nothing}
         </div>
         ${admin ? nothing : html`<div class="muted">${t(lang, "settings.admin_only")}</div>`}
-        ${apps.map((a) => this.row(lang, a, admin))}
+        ${SUBENTRY_TYPES.map((type) => {
+          const list = rows.filter((r) => r.type === type);
+          return list.length
+            ? html`<div class="group">
+                <h3>${t(lang, `settings.group.${type}`)}</h3>
+                ${list.map((r) => this.row(lang, r, admin))}
+              </div>`
+            : nothing;
+        })}
         ${this.error ? html`<div class="note bad">${this.error}</div>` : nothing}
       </section>
       <section class="card">
@@ -119,18 +161,23 @@ export class Settings extends LitElement {
           </div>
         </div>
       </section>
+      ${this.choosing !== null ? this.chooser(lang) : nothing}
       ${this.dialog && this.entryId
         ? html`<zephyr-control-flow-dialog
             .hass=${this.hass}
             .language=${lang}
             .entryId=${this.entryId}
+            .subentryType=${this.dialog.type}
             .subentryId=${this.dialog.subentryId}
             .applianceName=${this.dialog.name}
             .entryDomains=${this.domains}
             ?dark=${this.dark}
             @closed=${(e: CustomEvent<{ changed?: boolean }>) => {
               this.dialog = null;
-              if (e.detail?.changed) this.changed();
+              if (e.detail?.changed) {
+                this.changed();
+                void this.loadList();
+              }
               this.dispatchEvent(new CustomEvent("dialog-closed", { bubbles: true, composed: true }));
             }}
           ></zephyr-control-flow-dialog>`
@@ -138,33 +185,124 @@ export class Settings extends LitElement {
     `;
   }
 
-  private row(lang: Lang, a: ApplianceView, admin: boolean): TemplateResult {
-    const parts = [t(lang, `kind.${a.kind}`)];
-    if (a.done_by) parts.push(t(lang, "settings.ready_by", { time: a.done_by }));
-    const asking = this.asking === a.id;
+  /** One row per thing Control has: from Home Assistant's list, with details from the snapshot. */
+  private rows(lang: Lang): Row[] {
+    const d = this.data;
+    const sub = (type: string, id: string, title: string): Row => {
+      const row: Row = { type, id, name: title, about: "", kind: KIND_OF[type] ?? "washer", shadow: false };
+      if (type === "appliance") {
+        const a = d?.appliances.find((x) => x.id === id);
+        if (a) {
+          row.kind = a.kind ?? "washer";
+          const parts = [t(lang, `kind.${a.kind}`)];
+          if (a.done_by) parts.push(t(lang, "settings.ready_by", { time: a.done_by }));
+          row.about = parts.join(" · ");
+          row.shadow = a.mode === "shadow";
+        }
+      } else if (type === "charger") {
+        const c = d?.chargers?.find((x) => x.id === id);
+        if (c) {
+          const parts: string[] = [];
+          if (c.control === "external") parts.push(t(lang, "charger.app_steers", { car: t(lang, "charger.the_car") }));
+          else if (c.control === "switch") parts.push(t(lang, "charger.by_switch"));
+          if (c.phase_line) parts.push(t(lang, "charger.one_phase", { line: c.phase_line }));
+          row.about = parts.join(" · ");
+        }
+      } else if (type === "climate") {
+        const c = d?.climates?.find((x) => x.id === id);
+        if (c) {
+          row.kind = c.kind;
+          row.about = t(lang, `climate.kind.${c.kind}`);
+          row.shadow = c.mode === "shadow";
+        }
+      } else if (type === "car") {
+        const car = d?.cars?.find((x) => x.id === id);
+        if (car) {
+          const parts: string[] = [];
+          if (car.battery_kwh) parts.push(`${car.battery_kwh} kWh`);
+          if (car.charge_power_w) parts.push(t(lang, "settings.charges_with", { power: `${(car.charge_power_w / 1000).toLocaleString(lang, { maximumFractionDigits: 1 })} kW` }));
+          row.about = parts.join(" · ");
+        }
+      }
+      return row;
+    };
+    if (this.subentries)
+      return this.subentries
+        .filter((s) => (SUBENTRY_TYPES as readonly string[]).includes(s.subentry_type))
+        .map((s) => sub(s.subentry_type, s.subentry_id, s.title))
+        .sort((x, y) => x.name.localeCompare(y.name));
+    // Not an administrator, or no list: what the snapshot shows.
+    return [
+      ...(d?.appliances ?? []).map((a) => sub("appliance", a.id, a.name)),
+      ...(d?.chargers ?? []).map((c) => sub("charger", c.id, c.name)),
+      ...(d?.climates ?? []).map((c) => sub("climate", c.id, c.name)),
+      ...(d?.cars ?? []).map((c) => sub("car", c.id, c.name)),
+    ];
+  }
+
+  /** *Wat voeg je toe?*: the kind first, then Control's own steps for it. */
+  private chooser(lang: Lang): TemplateResult {
+    const go = () => {
+      const type = this.choosing ?? "appliance";
+      this.choosing = null;
+      this.dialog = { type, subentryId: "", name: "" };
+    };
+    return html`<div class="overlay" @keydown=${(e: KeyboardEvent) => e.key === "Escape" && (this.choosing = null)}>
+      <div class="scrim" @click=${() => (this.choosing = null)}></div>
+      <div class="box" role="dialog" aria-modal="true" aria-labelledby="choose-title">
+        <div class="titles">
+          <span class="muted small">${t(lang, "settings.add")}</span>
+          <h2 id="choose-title">${t(lang, "settings.what")}</h2>
+        </div>
+        <div class="kinds" role="radiogroup" aria-labelledby="choose-title">
+          ${SUBENTRY_TYPES.map(
+            (type) => html`<button
+              class="kind ${this.choosing === type ? "on" : ""}"
+              role="radio"
+              aria-checked=${this.choosing === type ? "true" : "false"}
+              @click=${() => (this.choosing = type)}
+              @dblclick=${go}
+            >
+              ${kindBadge(KIND_OF[type], 36)}
+              <span class="kind-text">
+                <b>${t(lang, `settings.kind.${type}`)}</b>
+                <span class="muted small">${t(lang, `settings.kind_hint.${type}`)}</span>
+              </span>
+            </button>`,
+          )}
+        </div>
+        <div class="actions">
+          <button class="quiet plain" @click=${() => (this.choosing = null)}>${t(lang, "flow.cancel")}</button>
+          <button class="main" @click=${go}>${t(lang, "flow.next")}</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  private row(lang: Lang, r: Row, admin: boolean): TemplateResult {
+    const asking = this.asking === r.id;
     return html`<div class="row">
+      ${kindBadge(r.kind, 32)}
       <div class="what">
         <span class="name"
-          >${a.name}
-          ${a.mode === "shadow"
-            ? html`<span class="chip warn">${t(lang, "settings.shadow")}</span>`
-            : nothing}</span
+          >${r.name}
+          ${r.shadow ? html`<span class="chip warn">${t(lang, "settings.shadow")}</span>` : nothing}</span
         >
-        <span class="muted small">${parts.join(" · ")}</span>
+        ${r.about ? html`<span class="muted small">${r.about}</span>` : nothing}
       </div>
       ${admin && !asking
-        ? html`<button @click=${() => (this.dialog = { subentryId: a.id, name: a.name })}>
+        ? html`<button @click=${() => (this.dialog = { type: r.type, subentryId: r.id, name: r.name })}>
               ${t(lang, "settings.change")}
             </button>
-            <button class="quiet" @click=${() => (this.asking = a.id)}>
+            <button class="quiet" @click=${() => (this.asking = r.id)}>
               ${t(lang, "settings.remove")}
             </button>`
         : nothing}
       ${asking
         ? html`<div class="ask">
-            <span>${t(lang, "settings.remove_ask", { name: a.name })}</span>
+            <span>${t(lang, "settings.remove_ask", { name: r.name })}</span>
             <button @click=${() => (this.asking = null)}>${t(lang, "settings.remove_no")}</button>
-            <button class="danger" @click=${() => this.removeOne(a)}>
+            <button class="danger" @click=${() => this.removeOne(r)}>
               ${t(lang, "settings.remove_yes")}
             </button>
           </div>`
@@ -198,6 +336,75 @@ export class Settings extends LitElement {
         flex: 1;
         font-size: 17px;
         font-weight: 600;
+      }
+      .group h3 {
+        margin: 12px 0 4px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--z-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: grid;
+        place-items: center;
+      }
+      .scrim {
+        position: absolute;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.5);
+      }
+      .box {
+        position: relative;
+        width: min(560px, calc(100vw - 24px));
+        max-height: calc(100vh - 24px);
+        overflow: auto;
+        box-sizing: border-box;
+        background: var(--z-card);
+        border: 1px solid var(--z-border);
+        border-radius: 16px;
+        padding: 22px 24px;
+        display: grid;
+        gap: 16px;
+      }
+      .titles {
+        display: grid;
+        gap: 4px;
+      }
+      .box h2 {
+        font-size: 20px;
+      }
+      .kinds {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 10px;
+      }
+      button.kind {
+        min-height: 64px;
+        padding: 12px 14px;
+        justify-content: flex-start;
+        text-align: left;
+        gap: 12px;
+        border-radius: 12px;
+      }
+      button.kind.on {
+        border: 2px solid var(--z-accent);
+        background: var(--z-info-bg);
+      }
+      .kind-text {
+        display: grid;
+        gap: 2px;
+      }
+      .actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+      button.quiet.plain {
+        color: var(--z-text);
       }
       .row {
         display: flex;

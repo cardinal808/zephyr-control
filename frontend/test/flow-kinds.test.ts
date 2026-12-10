@@ -1,0 +1,28 @@
+import { describe, expect, it } from "vitest";
+
+import { flowText, initialValue, kindOf, payload, type FlowField } from "../src/flow";
+
+const bool: FlowField = { name: "assumed_connected", optional: true, selector: { boolean: {} } };
+const multi: FlowField = { name: "connected_states", optional: true, selector: { select: { options: ["on", "charging"], multiple: true } } };
+
+describe("flows for chargers, climates and cars", () => {
+  it("knows a yes/no and a multiple choice", () => {
+    expect(kindOf(bool)).toBe("boolean");
+    expect(kindOf(multi)).toBe("multi");
+    expect(initialValue(bool)).toBe(false);
+    expect(initialValue(multi)).toEqual([]);
+  });
+
+  it("sends false and a list", () => {
+    expect(payload([bool, multi], { assumed_connected: false, connected_states: ["on"] })).toEqual({
+      assumed_connected: false,
+      connected_states: ["on"],
+    });
+  });
+
+  it("reads Control's own texts with placeholders", () => {
+    const texts = { "component.zephyr_control.config_subentries.charger.step.user.title": "Laadpaal {name}" };
+    expect(flowText(texts, "config_subentries.charger.step.user.title", { name: "1" })).toBe("Laadpaal 1");
+    expect(flowText(texts, "config_subentries.charger.step.user.description")).toBeNull();
+  });
+});

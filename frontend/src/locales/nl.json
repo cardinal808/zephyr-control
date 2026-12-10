@@ -99,7 +99,27 @@
     "link_ok": "Verbonden",
     "zephyr": "ZEPHYR",
     "control": "Zephyr Control",
-    "admin_only": "Alleen een beheerder kan apparaten toevoegen of wijzigen."
+    "admin_only": "Alleen een beheerder kan apparaten toevoegen of wijzigen.",
+    "what": "Wat voeg je toe?",
+    "group": {
+      "appliance": "Witgoed",
+      "charger": "Laadpunten",
+      "climate": "Verwarmen en koelen",
+      "car": "Auto's"
+    },
+    "kind": {
+      "appliance": "Witgoed",
+      "charger": "Laadpaal",
+      "climate": "Verwarmen of koelen",
+      "car": "Auto"
+    },
+    "kind_hint": {
+      "appliance": "wasmachine, droger, vaatwasser",
+      "charger": "ook EVCC of de app van de auto",
+      "climate": "airco, warmtepomp, boiler",
+      "car": "accu en laadvermogen, voor de laadpaal"
+    },
+    "charges_with": "laadt met {power}"
   },
   "kind": {
     "washer": "Wasmachine",
@@ -173,7 +193,10 @@
       "unknown_kind": "Onbekende soort.",
       "unknown_adapter": "Onbekende adapter.",
       "unknown_mode": "Onbekende stand."
-    }
+    },
+    "step_n": "Stap {n}",
+    "stopped": "Gestopt: {reason}",
+    "close": "Sluiten"
   },
   "charger": {
     "state": {
