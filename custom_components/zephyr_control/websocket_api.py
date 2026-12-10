@@ -59,6 +59,8 @@ def async_register_commands(hass: HomeAssistant) -> None:
         ws_charger_accept_power,
         ws_plan_view,
         ws_climate_mode,
+        ws_climate_avoid,
+        ws_climate_turn_on,
     ):
         async_register_command(hass, command)
 
@@ -375,3 +377,37 @@ async def ws_climate_mode(hass: HomeAssistant, connection: ActiveConnection, msg
             connection.send_error(msg["id"], "failed", str(err))
         return
     connection.send_result(msg["id"])
+
+
+async def _run_climate(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any], action: Any) -> None:
+    entry = _entry(hass)
+    if entry is None:
+        await _send_error(hass, connection, msg["id"], "not_loaded", "ZEPHYR Control is not loaded")
+        return
+    runner = entry.runtime_data.climates.get(msg["climate_id"])
+    if runner is None:
+        await _send_error(hass, connection, msg["id"], "unknown_climate", "Unknown heating or cooling device")
+        return
+    try:
+        await action(runner)
+    except HomeAssistantError as err:
+        if err.translation_domain == DOMAIN and err.translation_key:
+            await _send_error(hass, connection, msg["id"], err.translation_key, str(err), err.translation_placeholders)
+        else:
+            connection.send_error(msg["id"], "failed", str(err))
+        return
+    connection.send_result(msg["id"])
+
+
+@websocket_command({vol.Required("type"): f"{DOMAIN}/climate_avoid", vol.Required("climate_id"): str, vol.Required("avoid"): bool})
+@async_response
+async def ws_climate_avoid(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """The setting *off at expensive moments* (C6d)."""
+    await _run_climate(hass, connection, msg, lambda r: r.async_set_avoid(msg["avoid"]))
+
+
+@websocket_command({vol.Required("type"): f"{DOMAIN}/climate_turn_on", vol.Required("climate_id"): str})
+@async_response
+async def ws_climate_turn_on(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """The user switches the airco on again after Control left it off: the mode and setpoint from before."""
+    await _run_climate(hass, connection, msg, lambda r: r.async_turn_on())

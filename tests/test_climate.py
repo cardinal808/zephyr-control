@@ -5,10 +5,13 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
+import pytest
 from freezegun.api import FrozenDateTimeFactory
+from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigSubentryData
-from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
@@ -415,3 +418,119 @@ async def test_the_panel_picks_the_boost_mode(
     assert (await client.receive_json())["error"]["code"] == "unknown_mode"
     await client.send_json_auto_id({"type": "zephyr_control/climate_mode", "climate_id": "nope", "mode": "off"})
     assert (await client.receive_json())["error"]["code"] == "unknown_climate"
+
+
+# --- off at expensive moments (C6d) ---------------------------------------------------------------
+
+
+class Avoid:
+    """ZEPHYR's plan_avoid: one block from now for an hour (or none)."""
+
+    def __init__(self, hass: HomeAssistant, blocks: bool = True) -> None:
+        self.requests: list[dict[str, Any]] = []
+
+        async def plan_avoid(call: ServiceCall) -> ServiceResponse:
+            self.requests.append(dict(call.data))
+            now = dt_util.utcnow()
+            found = [{"start": (now - timedelta(minutes=1)).isoformat(), "end": (now + timedelta(hours=1)).isoformat()}] if blocks else []
+            return {"load": call.data["load"], "blocks": found, "saving_eur": 0.18}
+
+        async def clear_avoid(call: ServiceCall) -> None:
+            return None
+
+        hass.services.async_register("zephyr", "plan_avoid", plan_avoid, supports_response=SupportsResponse.ONLY)
+        hass.services.async_register("zephyr", "clear_avoid", clear_avoid)
+
+
+def _hvac(hass: HomeAssistant, airco: Airco) -> list[str]:
+    modes: list[str] = []
+
+    async def set_hvac_mode(call: ServiceCall) -> None:
+        modes.append(call.data["hvac_mode"])
+        state = hass.states.get(ENTITY)
+        assert state is not None
+        hass.states.async_set(ENTITY, call.data["hvac_mode"], dict(state.attributes))
+
+    hass.services.async_register("climate", "set_hvac_mode", set_hvac_mode)
+    return modes
+
+
+async def test_off_at_an_expensive_moment_and_not_on_again(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    Zephyr(hass, [*ALL, "plan_avoid"], power_w=1500)
+    zephyr_avoid = Avoid(hass)
+    airco = Airco(hass)
+    runner = await _setup(hass)
+    airco.register()
+    modes = _hvac(hass, airco)
+    await runner.async_set_avoid(True)
+    (request,) = zephyr_avoid.requests
+    assert (request["max_block_min"], request["max_day_min"], request["power_w"]) == (60, 120, 1500)
+    assert modes == ["off"] and runner.state == "avoiding" and runner.reason == "expensive"
+    data = runner.as_dict()
+    assert data["before_off"] == {"hvac": "heat", "setpoint": 20.0} and data["avoid_until"] is not None
+    assert data["avoid_limits"] == {"block_min": 60, "day_min": 120, "min_temp": 19.0, "max_temp": 27.0}
+    assert airco.writes == []  # no boost in an off-block
+
+    # The block ends: Control does not switch it on (H9); a notification.
+    freezer.tick(timedelta(hours=1, minutes=1))
+    await runner._loop()
+    await hass.async_block_till_done()
+    assert modes == ["off"] and runner.reason == "left_off" and runner.as_dict()["left_off_since"] is not None
+    notes = persistent_notification._async_get_or_create_notifications(hass)
+    assert f"zephyr_control_{KID}_left_off" in notes
+
+    # The user: Turn on again, as before.
+    await runner.async_turn_on()
+    assert modes == ["off", "heat"] and airco.writes[0] == 20.0 and runner.as_dict()["before_off"] is None  # then the boost may follow
+    with pytest.raises(HomeAssistantError):
+        await runner.async_turn_on()
+
+
+async def test_not_off_in_a_cold_room(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    Zephyr(hass, [*ALL, "plan_avoid"], power_w=1500)
+    Avoid(hass)
+    airco = Airco(hass)
+    hass.states.async_set(ENTITY, "heat", {"temperature": 20.0, "current_temperature": 18.5, "target_temp_step": 0.5})
+    runner = await _setup(hass)
+    airco.register()
+    modes = _hvac(hass, airco)
+    await runner.async_set_avoid(True)
+    assert modes == [] and runner.reason in ("too_cold", None) and runner.state != "avoiding"
+
+
+async def test_switched_on_during_a_block_no_more_off_today(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    Zephyr(hass, [*ALL, "plan_avoid"], power_w=1500)
+    Avoid(hass)
+    airco = Airco(hass)
+    runner = await _setup(hass)
+    airco.register()
+    modes = _hvac(hass, airco)
+    await runner.async_set_avoid(True)
+    assert modes == ["off"]
+    airco.set("heat", 21.0)  # someone switches it on
+    await runner._loop()
+    await runner._loop()
+    assert modes == ["off"] and runner.state != "avoiding" and runner.as_dict()["before_off"] is None
+
+
+async def test_without_zephyrs_plan_avoid_nothing_happens(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    Zephyr(hass, ALL, power_w=1500)
+    airco = Airco(hass)
+    runner = await _setup(hass)
+    airco.register()
+    modes = _hvac(hass, airco)
+    await runner.async_set_avoid(True)
+    assert modes == [] and runner.as_dict()["avoid"] is True
+
+
+async def test_the_panel_switches_avoid(hass: HomeAssistant, hass_ws_client: WebSocketGenerator, freezer: FrozenDateTimeFactory) -> None:
+    Zephyr(hass, [*ALL, "plan_avoid"], power_w=1500)
+    Avoid(hass, blocks=False)
+    airco = Airco(hass)
+    runner = await _setup(hass)
+    airco.register()
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "zephyr_control/climate_avoid", "climate_id": KID, "avoid": True})
+    assert (await client.receive_json())["success"] and runner.avoider.on
+    await client.send_json_auto_id({"type": "zephyr_control/climate_turn_on", "climate_id": KID})
+    assert (await client.receive_json())["error"]["code"] == "not_left_off"
