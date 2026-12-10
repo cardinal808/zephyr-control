@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.1.34 — Overview: ZEPHYR's battery plan per quarter
+OPDRACHT-control-api-accu (UI-chat).
+- Every quarter of `timeline` in the panel snapshot also has ZEPHYR's battery plan: `action` (ZEPHYR's code), `battery_kw` (+ charging) and `soc` (expected at the end of the quarter); null without a battery.
+
 ### 0.1.33 — Hot water, SG-ready and a switch
 ONTWERP-C6-warmtepomp-airco (C6b, C6c).
 - *Add heating or cooling* now asks how Control boosts the device: a climate setpoint (as before), the temperature of a water heater (default +5 °C, at most 55 °C), a heat pump's SG-ready relays (state 3 in a block, state 2 after; state 1 or 4 left alone), or a switch (on in a block, only when it was off).
