@@ -54,12 +54,21 @@ export function kindOf(field: FlowField): FieldKind {
   return "unknown";
 }
 
-export function optionsOf(field: FlowField): string[] {
+export interface FlowOption {
+  value: string;
+  /** Control's own label (e.g. the name of an appliance in ZEPHYR), or null for a plain value. */
+  label: string | null;
+}
+
+/** The options of a select: plain values, or `{value, label}` as Control sends them. */
+export function optionsOf(field: FlowField): FlowOption[] {
   const opts = field.selector?.select?.options;
   if (!Array.isArray(opts)) return [];
-  return opts.map((o) =>
-    typeof o === "string" ? o : String((o as { value: unknown }).value),
-  );
+  return opts.map((o) => {
+    if (typeof o === "string") return { value: o, label: null };
+    const { value, label } = o as { value: unknown; label?: unknown };
+    return { value: String(value), label: typeof label === "string" && label !== "" ? label : null };
+  });
 }
 
 export function unitOf(field: FlowField): string | null {

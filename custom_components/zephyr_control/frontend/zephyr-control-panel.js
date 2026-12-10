@@ -2337,7 +2337,17 @@ function bt(e) {
 }
 function xt(e) {
 	let t = e.selector?.select?.options;
-	return Array.isArray(t) ? t.map((e) => typeof e == "string" ? e : String(e.value)) : [];
+	return Array.isArray(t) ? t.map((e) => {
+		if (typeof e == "string") return {
+			value: e,
+			label: null
+		};
+		let { value: t, label: n } = e;
+		return {
+			value: String(t),
+			label: typeof n == "string" && n !== "" ? n : null
+		};
+	}) : [];
 }
 function St(e) {
 	let t = e.selector?.number?.unit_of_measurement;
@@ -2495,8 +2505,8 @@ var It = /* @__PURE__ */ new Set(["home_connect", "miele"]), J = class extends D
 		return n === t ? null : n;
 	}
 	optionLabel(e, t) {
-		let n = `flow.option.${e}.${t}`, r = z(this.language, n);
-		return r === n ? t : r;
+		let n = `flow.option.${e}.${t.value}`, r = z(this.language, n);
+		return r === n ? t.label ?? t.value : r;
 	}
 	errorFor(e) {
 		if (!e) return null;
@@ -2563,16 +2573,16 @@ var It = /* @__PURE__ */ new Set(["home_connect", "miele"]), J = class extends D
           <div class="chips">
             ${t.map((t) => x`<button
                 type="button"
-                class="chip ${t === n ? "on" : ""}"
-                aria-pressed=${t === n ? "true" : "false"}
-                @click=${() => this.set(e.name, t)}
+                class="chip ${t.value === n ? "on" : ""}"
+                aria-pressed=${t.value === n ? "true" : "false"}
+                @click=${() => this.set(e.name, t.value)}
               >
                 ${this.optionLabel(e.name, t)}
               </button>`)}
           </div>
           ${o}
         </div>` : this.select(e, a, t.map((t) => ({
-				id: t,
+				id: t.value,
 				name: this.optionLabel(e.name, t)
 			})), o);
 		}

@@ -23,7 +23,11 @@ describe("form fields", () => {
     expect(kindOf(f({ name: "x", selector: { time: {} } }))).toBe("time");
     expect(kindOf(f({ name: "x", selector: { device: { integration: "miele" } } }))).toBe("device");
     expect(kindOf(f({ name: "x" }))).toBe("unknown");
-    expect(optionsOf(f({ name: "x", selector: { select: { options: ["a", { value: "b", label: "B" }] } } }))).toEqual(["a", "b"]);
+    expect(optionsOf(f({ name: "x", selector: { select: { options: ["a", { value: "01M8GM4T", label: "Vaatwasser" }, { value: "c", label: "" }] } } }))).toEqual([
+      { value: "a", label: null },
+      { value: "01M8GM4T", label: "Vaatwasser" },
+      { value: "c", label: null },
+    ]);
     expect(unitOf(f({ name: "x", selector: { number: { unit_of_measurement: "W" } } }))).toBe("W");
   });
 
