@@ -31,6 +31,12 @@ export const theme = css`
     --z-k-dryer-fg: #9a5a00;
     --z-k-charger: #ece6fb;
     --z-k-charger-fg: #5b3fc4;
+    --z-k-airco: #e3f1f7;
+    --z-k-airco-fg: #0b6e8a;
+    --z-k-heat_pump: #e3f1f7;
+    --z-k-heat_pump-fg: #0b6e8a;
+    --z-k-boiler: #e3f1f7;
+    --z-k-boiler-fg: #0b6e8a;
     --z-good-bg: #ddf2ec;
     --z-good-text: #0b5a4b;
     --z-bad-bg: #fbdcdc;
@@ -66,6 +72,12 @@ export const theme = css`
     --z-k-dryer-fg: #f0c48a;
     --z-k-charger: #2a2440;
     --z-k-charger-fg: #b7a6f0;
+    --z-k-airco: #13303a;
+    --z-k-airco-fg: #8fd0e6;
+    --z-k-heat_pump: #13303a;
+    --z-k-heat_pump-fg: #8fd0e6;
+    --z-k-boiler: #13303a;
+    --z-k-boiler-fg: #8fd0e6;
     --z-good-bg: #163b33;
     --z-good-text: #9fe3cf;
     --z-bad-bg: #3d1a1a;

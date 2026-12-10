@@ -36,6 +36,31 @@ export interface Snapshot {
   /** §4: the last 24 hours, newest first, and today's totals. */
   log?: LogEntry[];
   today?: { cost_eur: number | null; saved_eur: number | null } | null;
+  /** OPDRACHT-control-ui-klimaat (C6a–c): aircos, heat pumps and boilers that Control boosts. */
+  climates?: ClimateView[];
+}
+
+export interface ClimateView {
+  id: string;
+  name: string;
+  kind: "airco" | "heat_pump" | "boiler" | string;
+  control: "climate" | "water_heater" | "sg_ready" | "switch" | string;
+  state: "idle" | "planned" | "boosting" | "blocked" | "shadow" | "off" | string;
+  mode: "plan" | "solar" | "shadow" | "off" | string;
+  reason: string | null;
+  hvac: string | null;
+  setpoint: number | null;
+  current_temperature: number | null;
+  base_setpoint: number | null;
+  boost_setpoint: number | null;
+  sg_state: number | null;
+  switch_on: boolean | null;
+  ready_by: string | null;
+  boost_kwh: number | null;
+  planned_kwh: number | null;
+  cost_eur: number | null;
+  blocks: { start: string; end: string; power_w?: number | null }[];
+  blocked_until: string | null;
 }
 
 export interface TimelineQuarter {
