@@ -559,7 +559,9 @@ def _charger_settings_fields(values: dict[str, Any], cars: list[selector.SelectO
             else {}
         ),
         _opt(CONF_FIXED_W, values): box(500, 22000, 100, "W"),
-        _opt(CONF_PHASE_LINE, values): _select(PHASE_LINES, "phase_line"),
+        _opt(CONF_PHASE_LINE, values): selector.SelectSelector(
+            selector.SelectSelectorConfig(options=list(PHASE_LINES), mode=selector.SelectSelectorMode.DROPDOWN)
+        ),
     }
 
 
