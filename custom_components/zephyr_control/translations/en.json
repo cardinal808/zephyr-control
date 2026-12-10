@@ -140,6 +140,18 @@
     "evcc_battery_control": {
       "title": "EVCC steers the home battery",
       "description": "EVCC holds or charges the home battery (battery discharge control or a battery mode). ZEPHYR steers the battery too: two controllers then work against each other. Turn the battery control off in EVCC; ZEPHYR already keeps the battery from feeding {name}."
+    },
+    "consumer_settings_not_from_battery": {
+      "title": "{name}: the battery may feed the car",
+      "description": "In ZEPHYR, the consumer {consumer} is not set to *not from the battery*. Control reports this charger's plan to ZEPHYR, so the home battery would feed the car live. Turn *not from the battery* on for it in ZEPHYR."
+    },
+    "consumer_settings_has_power": {
+      "title": "{name}: no power meter in ZEPHYR",
+      "description": "In ZEPHYR, the consumer {consumer} has no power meter. Without it ZEPHYR cannot keep the home battery from feeding the car live. Add the charger's power sensor to it in ZEPHYR."
+    },
+    "consumer_settings_both": {
+      "title": "{name}: ZEPHYR's consumer is not set up for it",
+      "description": "In ZEPHYR, the consumer {consumer} is not set to *not from the battery* and has no power meter. Control reports this charger's plan to ZEPHYR, so the home battery would feed the car live. Turn *not from the battery* on and add the charger's power sensor in ZEPHYR."
     }
   },
   "config_subentries": {

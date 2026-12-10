@@ -41,6 +41,7 @@ from .const import (
     LOGGER,
     SIGNAL_UPDATE,
 )
+from .consumers import check_consumer
 from .evcc import EvccError, EvccSource, Loadpoint, async_read_state, read_loadpoint, site_battery_control
 from .link import ZephyrLink
 
@@ -161,6 +162,7 @@ class EvccRunner:
             if isinstance(load, str) and load:
                 self.load = load
             self.known = bool(response.get("known"))
+        check_consumer(self.hass, self.source.id, self.source.name, response)
         self._update()
 
     @callback

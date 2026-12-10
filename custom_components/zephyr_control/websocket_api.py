@@ -120,6 +120,7 @@ def snapshot(entry: ZephyrControlConfigEntry) -> dict[str, Any]:
         "now": now.isoformat(),
         "horizon_end": (now + HORIZON).isoformat(),
         "timeline": runtime.overview.as_list(dt_util.utcnow(), dt_util.utcnow() + HORIZON),
+        "battery_now": _battery_now(runtime.link.hass, runtime),
         "log": runtime.log.as_list(),
         "today": runtime.log.today(),
         "appliances": [_appliance(r) for r in runners],
@@ -298,3 +299,18 @@ async def ws_charger_car(hass: HomeAssistant, connection: ActiveConnection, msg:
 async def ws_charger_accept_power(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
     """A charger the car's app steers: take over the measured power (C9, B4)."""
     await _run_charger(hass, connection, msg, lambda r: r.async_accept_power())
+
+
+def _battery_now(hass: HomeAssistant, runtime: Any) -> dict[str, Any] | None:
+    """The home battery now, from ZEPHYR's grid room (feature grid_headroom): power (+ charging) and, if given, the SOC."""
+    if not runtime.link.has("grid_headroom"):
+        return None
+    state = hass.states.get("sensor.zephyr_grid_headroom")
+    if state is None:
+        return None
+    power, soc = state.attributes.get("battery_w"), state.attributes.get("battery_soc")
+    number = (int, float)
+    return {
+        "power_kw": round(power / 1000, 2) if isinstance(power, number) and not isinstance(power, bool) else None,
+        "soc": soc if isinstance(soc, number) and not isinstance(soc, bool) else None,
+    }

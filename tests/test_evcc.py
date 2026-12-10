@@ -32,7 +32,9 @@ FEATURES = ["get_plan", "plan_appliance", "clear_appliance", "appliance_start_ev
 class Zephyr:
     """ZEPHYR by its contract, with fixed blocks (Z8)."""
 
-    def __init__(self, hass: HomeAssistant, fixed_blocks: bool = True, known: bool = False) -> None:
+    def __init__(
+        self, hass: HomeAssistant, fixed_blocks: bool = True, known: bool = False, consumer: dict[str, bool] | None = None
+    ) -> None:
         self.requests: list[dict[str, Any]] = []
         self.cleared: list[str] = []
         self.registered: list[dict[str, Any]] = []
@@ -56,7 +58,7 @@ class Zephyr:
 
         async def register_load(call: ServiceCall) -> ServiceResponse:
             self.registered.append(dict(call.data))
-            return {"load": "laadpaal" if known else call.data["load"], "known": known, "changed": True, "reload": True}
+            return {"load": "laadpaal" if known else call.data["load"], "known": known, "changed": True, "reload": True, **(consumer or {})}
 
         for name, handler in (
             ("get_api", get_api),
@@ -267,3 +269,24 @@ async def test_the_flow_adds_evcc(hass: HomeAssistant, aioclient_mock: AiohttpCl
     assert result["data"] == {"adapter": "evcc", "url": URL, "loadpoint": 1, "energy_entity": "sensor.test_charger_energy"}
     await hass.async_block_till_done()
     assert entry.runtime_data.chargers == {} and len(entry.runtime_data.evcc) == 1
+
+
+async def test_zephyrs_own_consumer_is_checked(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """The user's own consumer in ZEPHYR is not *not from the battery*: a notice, nothing changed."""
+    Zephyr(hass, known=True, consumer={"not_from_battery": False, "has_power": True})
+    Evcc(aioclient_mock)
+    await _setup(hass)
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, f"consumer_settings_{EID}")
+    assert issue is not None and issue.translation_key == "consumer_settings_not_from_battery"
+    assert issue.translation_placeholders == {"name": "Laadpaal", "consumer": "laadpaal"}
+
+
+async def test_a_right_consumer_has_no_notice(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, aioclient_mock: AiohttpClientMocker
+) -> None:
+    Zephyr(hass, consumer={"not_from_battery": True, "has_power": True})
+    Evcc(aioclient_mock)
+    await _setup(hass)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, f"consumer_settings_{EID}") is None
