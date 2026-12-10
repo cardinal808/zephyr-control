@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 0.1.26 — Airco and heat pump boost
+ONTWERP-C6-warmtepomp-airco (C6a).
+- New: *Add airco or heat pump*. Control raises the setpoint a little (default +1.5 °C, at most 23 °C; down when cooling) in the blocks ZEPHYR plans for a daily boost energy, and puts the old setpoint back afterwards.
+- Only while the device already heats or cools; never switched on or off, never another mode. Someone else changing it during a boost: hands off until tomorrow. The grid comes first.
+- Entities *Boost* (sensor) and *Boost mode* (select: by plan, solar only, shadow, off); `climates` in the panel snapshot and in the diagnostics.
+
 ### 0.1.25 — EV charger: one phase on little sun
 - With a phase switch (Peblar: *Force single phase*), *solar only* charges a three-phase charger on one phase when the sun stays below the three-phase minimum for five minutes, so it starts from about 1.4 kW instead of 4.1 kW; back to three phases with clearly enough sun.
 - At most one switch per ten minutes, and always paused while switching. Other modes use three phases; a single phase set by someone else is left alone.
