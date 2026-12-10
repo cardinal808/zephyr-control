@@ -38,7 +38,7 @@ class Zephyr:
         self.requests: list[dict[str, Any]] = []
         self.cleared: list[str] = []
         self.registered: list[dict[str, Any]] = []
-        features = [*FEATURES, "register_load", *(["fixed_blocks"] if fixed_blocks else [])]
+        features = [*FEATURES, "register_load", "plan_feedback", *(["fixed_blocks"] if fixed_blocks else [])]
 
         async def get_api(call: ServiceCall) -> ServiceResponse:
             return {"api_version": 1, "zephyr_version": "0.8.470", "features": features}
@@ -290,3 +290,32 @@ async def test_a_right_consumer_has_no_notice(
     Evcc(aioclient_mock)
     await _setup(hass)
     assert ir.async_get(hass).async_get_issue(DOMAIN, f"consumer_settings_{EID}") is None
+
+
+async def test_zephyrs_feedback_on_evccs_plan(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Z9: where EVCC's plan and the house go over the grid limit; unknown kinds are left out."""
+    Zephyr(hass)
+    evcc = Evcc(aioclient_mock)
+    runner = await _setup(hass)
+    evcc.plan((1, 4))
+    await _tick(hass, freezer)
+    assert runner.as_dict()["conflicts"] == []
+    hass.bus.async_fire(
+        "zephyr_plan_feedback",
+        {
+            "load": runner.load,
+            "conflicts": [
+                {"start": "2026-12-11T00:15:00+00:00", "end": "2026-12-11T01:00:00+00:00", "kind": "grid_limit", "over_w": 1400},
+                {"start": "2026-12-11T02:00:00+00:00", "end": "2026-12-11T02:15:00+00:00", "kind": "something_new"},
+            ],
+        },
+    )
+    await hass.async_block_till_done()
+    (conflict,) = runner.as_dict()["conflicts"]
+    assert conflict["kind"] == "grid_limit" and conflict["over_w"] == 1400
+    assert dt_util.parse_datetime(conflict["start"]) == dt_util.parse_datetime("2026-12-11T00:15:00+00:00")
+    hass.bus.async_fire("zephyr_plan_feedback", {"load": runner.load, "conflicts": []})
+    await hass.async_block_till_done()
+    assert runner.as_dict()["conflicts"] == []

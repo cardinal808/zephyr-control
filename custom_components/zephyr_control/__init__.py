@@ -133,6 +133,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrControlConfigEntry
     for charger_runner in chargers.values():
         entry.async_on_unload(charger_runner.async_start())
     for evcc_runner in evcc.values():
+        evcc_runner.overview = overview
         entry.async_on_unload(evcc_runner.async_start())
     for climate_runner in climates.values():
         entry.async_on_unload(climate_runner.async_start())

@@ -44,6 +44,7 @@ from .const import (
 from .consumers import check_consumer
 from .evcc import EvccError, EvccSource, Loadpoint, async_read_state, read_loadpoint, site_battery_control
 from .link import ZephyrLink
+from .overview import Overview, read_conflicts
 
 ZEPHYR: Final = "zephyr"
 LOOP: Final = timedelta(seconds=30)
@@ -109,6 +110,7 @@ class EvccRunner:
         self._busy = False
         self._listeners: list[Callable[[], None]] = []
         self._shown: dict[str, Any] | None = None
+        self.overview: Overview | None = None
 
     # --- lifecycle -------------------------------------------------------------------------
 
@@ -170,8 +172,7 @@ class EvccRunner:
         """Z9: what ZEPHYR finds in the reported plan (first only conflicts with the grid limit)."""
         if event.data.get("load") != self.load:
             return
-        conflicts = event.data.get("conflicts")
-        self.feedback = list(conflicts) if isinstance(conflicts, list) else None
+        self.feedback = read_conflicts(event.data.get("conflicts"))
         self._update()
 
     # --- the loop --------------------------------------------------------------------------
@@ -341,6 +342,14 @@ class EvccRunner:
             listener()
         async_dispatcher_send(self.hass, SIGNAL_UPDATE)
 
+    def conflicts(self) -> list[dict[str, Any]] | None:
+        """Z9: the last event, else what get_plan had (after a restart); None without feature plan_feedback."""
+        if not self.link.has("plan_feedback"):
+            return None
+        if self.feedback is not None:
+            return self.feedback
+        return self.overview.conflicts.get(self.load, []) if self.overview is not None else []
+
     def as_dict(self) -> dict[str, Any]:
         lp = self.loadpoint
         kwh = sum(
@@ -361,5 +370,5 @@ class EvccRunner:
             "reported": bool(self.reported),
             "battery_control": self.battery_control,
             "known_consumer": self.known,
-            "conflicts": self.feedback,
+            "conflicts": self.conflicts(),
         }
