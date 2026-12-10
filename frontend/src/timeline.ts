@@ -20,6 +20,16 @@ import {
 import { theme } from "./theme";
 import type { Hass } from "./types";
 
+/** Keep a label above the band: centred on its block, but against the edge near either end. */
+export function labelAlign(center: number): "start" | "end" | "mid" {
+  return center < 0.15 ? "start" : center > 0.85 ? "end" : "mid";
+}
+
+function labelPos(center: number): string {
+  const a = labelAlign(center);
+  return a === "start" ? "left:0" : a === "end" ? "right:0" : `left:${center * 100}%`;
+}
+
 /** Asks the panel to open *Plannen* for an appliance. */
 export const PLAN_EVENT = "plan-appliance";
 
@@ -140,7 +150,7 @@ export class Timeline extends LitElement {
 
   private moment(m: { from: number; to: number }, cls: string, label: string, sub: string): TemplateResult {
     return html`<div class="best ${cls}" style="left:${m.from * 100}%;width:${(m.to - m.from) * 100}%"></div>
-      <div class="best-label" style="left:${((m.from + m.to) / 2) * 100}%">
+      <div class="best-label ${labelAlign((m.from + m.to) / 2)}" style=${labelPos((m.from + m.to) / 2)}>
         <b>${label}</b><span>${sub}</span>
       </div>`;
   }
@@ -294,12 +304,20 @@ export class Timeline extends LitElement {
       .best-label {
         position: absolute;
         top: -38px;
-        transform: translateX(-50%);
         display: grid;
         text-align: center;
         font-size: 12px;
         line-height: 1.35;
         white-space: nowrap;
+      }
+      .best-label.mid {
+        transform: translateX(-50%);
+      }
+      .best-label.start {
+        text-align: left;
+      }
+      .best-label.end {
+        text-align: right;
       }
       .best-label span {
         color: var(--z-muted);
