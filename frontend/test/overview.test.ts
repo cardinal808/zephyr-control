@@ -2,9 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import type { ApplianceView, ChargerView, Snapshot, TimelineQuarter } from "../src/api";
 import {
+  CHEAP_STEPS,
+  DEAR_STEPS,
+  MID_COLOUR,
   applianceSpans,
-  bandOf,
-  bestMoments,
+  barsOf,
+  lanesOf,
+  priceColours,
   chargerSpans,
   goalAt,
   isQuiet,
@@ -47,38 +51,6 @@ describe("timeline rows", () => {
   });
 });
 
-const q = (h: number, price: number, solar = 0): TimelineQuarter => ({
-  start: new Date(Date.parse(NOW) + h * 3_600_000).toISOString(), price, solar_kw: solar,
-});
-
-describe("price, solar and the best moments", () => {
-  const timeline: TimelineQuarter[] = [];
-  for (let i = 0; i < 96; i++) {
-    const h = i / 4;
-    const price = h >= 12 && h < 16 ? 0.1 : 0.3; // cheap 00:00–04:00 (UTC)
-    const solar = h >= 20 && h < 24 ? 3 - Math.abs(22 - h) : 0; // peak 22 h after now
-    timeline.push(q(h, price, solar));
-  }
-
-  it("scales price 0..1 and solar 0..1", () => {
-    const band = bandOf(snap({ timeline }))!;
-    expect(band.cells).toHaveLength(96);
-    expect(Math.min(...band.cells.map((c) => c.price ?? 1))).toBe(0);
-    expect(Math.max(...band.cells.map((c) => c.solar))).toBeCloseTo(1);
-    expect(bandOf(snap())).toBeNull();
-  });
-
-  it("finds the cheapest three hours and the sunny stretch", () => {
-    const best = bestMoments(snap({ timeline }));
-    expect(best.cheapest?.start).toBe("2026-12-09T00:00:00.000Z");
-    expect(best.cheapest?.value).toBeCloseTo(0.1);
-    expect(best.solar?.value).toBeCloseTo(3);
-    expect(best.solar!.from).toBeLessThan(22 / 24);
-    expect(best.solar!.to).toBeGreaterThan(22 / 24);
-    expect(bestMoments(snap())).toEqual({ cheapest: null, solar: null });
-  });
-});
-
 describe("cards and the summary", () => {
   it("shows progress and what was saved", () => {
     const run = a({ state: "running", started_at: "2026-12-08T11:00:00Z", planned_finish: "2026-12-08T13:00:00Z" });
@@ -110,12 +82,47 @@ describe("cards and the summary", () => {
   });
 });
 
-import { labelAlign } from "../src/timeline";
 
-describe("best-moment labels", () => {
-  it("stay inside the band near either end", () => {
-    expect(labelAlign(0.05)).toBe("start");
-    expect(labelAlign(0.5)).toBe("mid");
-    expect(labelAlign(0.95)).toBe("end");
+describe("price chart (as in ZEPHYR)", () => {
+  const quarter = (h: number, price: number | null): TimelineQuarter => ({
+    start: new Date(Date.parse(NOW) + h * 3_600_000).toISOString(),
+    price,
+    solar_kw: 0,
+  });
+
+  it("colours per day: cheap ≥10 % below the mean, dear ≥10 % above, grey between, two steps", () => {
+    // one UTC day: mean 0.25 → cheap ≤ 0.225, dear ≥ 0.275
+    const q = [quarter(0, 0.1), quarter(1, 0.22), quarter(2, 0.25), quarter(3, 0.28), quarter(4, 0.4), quarter(5, 0.25), quarter(6, null)];
+    expect(priceColours(q, "UTC")).toEqual([CHEAP_STEPS[1], CHEAP_STEPS[0], MID_COLOUR, DEAR_STEPS[0], DEAR_STEPS[1], MID_COLOUR, null]);
+  });
+
+  it("scales the bars from a zero line, below it for a negative price", () => {
+    const d = snap({ timeline: [quarter(0, 0.3), quarter(1, -0.1), quarter(2, 0.2)] });
+    const c = barsOf(d, "UTC")!;
+    expect(c.bars).toHaveLength(3);
+    expect(c.zero).toBeCloseTo(0.25);
+    expect(c.bars[0].value).toBeCloseTo(0.75);
+    expect(c.bars[1].value).toBeCloseTo(-0.25);
+    expect(barsOf(snap(), "UTC")).toBeNull();
+    expect(barsOf(snap({ timeline: [quarter(0, null)] }), "UTC")).toBeNull();
+  });
+
+  it("puts one lane per planned appliance or charger, with its times, sorted by start", () => {
+    const d = snap({
+      appliances: [
+        a({ id: "v", name: "Vaatwasser", kind: "dishwasher", state: "planned", planned_start: "2026-12-09T01:15:00Z", planned_finish: "2026-12-09T03:15:00Z" }),
+        a({ id: "d", name: "Droger", state: "idle" }),
+        a({ id: "w", name: "Wasmachine", state: "planned", planned_start: "2026-12-09T10:00:00Z", planned_finish: "2026-12-09T11:00:00Z" }),
+      ],
+      chargers: [{ id: "c", name: "Laadpaal", state: "connected", mode: "plan", blocks: [{ start: "2026-12-09T00:00:00Z", end: "2026-12-09T02:00:00Z", power_w: 1 }, { start: "2026-12-09T04:00:00Z", end: "2026-12-09T06:00:00Z", power_w: 1 }] } as ChargerView],
+    });
+    const lanes = lanesOf(d);
+    expect(lanes.map((l) => l.name)).toEqual(["Laadpaal", "Vaatwasser", "Wasmachine"]);
+    expect(lanes[0].times).toEqual([
+      { start: "2026-12-09T00:00:00.000Z", end: "2026-12-09T02:00:00.000Z" },
+      { start: "2026-12-09T04:00:00.000Z", end: "2026-12-09T06:00:00.000Z" },
+    ]);
+    expect(lanes[2].alignEnd).toBe(true);
+    expect(lanes[0].alignEnd).toBe(false);
   });
 });

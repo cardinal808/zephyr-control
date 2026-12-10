@@ -74,80 +74,6 @@ export function goalAt(d: Snapshot, value: string | null | undefined): number | 
   return x === null || x <= 0 || x >= 1 ? null : x;
 }
 
-export interface Band {
-  /** Per quarter: start fraction, width, price 0..1 (cheap..dear), solar 0..1. */
-  cells: { from: number; width: number; price: number | null; solar: number }[];
-}
-
-export function bandOf(d: Snapshot): Band | null {
-  const q = d.timeline ?? [];
-  const at = scale(d.now, d.horizon_end);
-  if (!q.length || !at) return null;
-  const prices = q.map((x) => x.price).filter((p): p is number => p !== null && p !== undefined);
-  const lo = prices.length ? Math.min(...prices) : 0;
-  const hi = prices.length ? Math.max(...prices) : 0;
-  const top = Math.max(0.001, ...q.map((x) => x.solar_kw ?? 0));
-  const cells = [];
-  for (const x of q) {
-    const start = Date.parse(x.start);
-    if (Number.isNaN(start)) continue;
-    const from = at(x.start);
-    const to = at(new Date(start + QUARTER_MS).toISOString());
-    if (from === null || to === null || to <= from) continue;
-    cells.push({
-      from,
-      width: to - from,
-      price: x.price === null || x.price === undefined || hi === lo ? (x.price == null ? null : 0.5) : (x.price - lo) / (hi - lo),
-      solar: Math.max(0, (x.solar_kw ?? 0) / top),
-    });
-  }
-  return cells.length ? { cells } : null;
-}
-
-export interface Moment {
-  from: number;
-  to: number;
-  start: string;
-  end: string;
-  value: number;
-}
-
-/**
- * The best moments when nothing is planned (mock *Overzicht zonder plan*): the cheapest run of
- * `hours` consecutive hours (lowest mean price), and the stretch with solar above a third of the
- * peak around the peak. Null without data.
- */
-export function bestMoments(
-  d: Snapshot,
-  hours = 3,
-): { cheapest: Moment | null; solar: Moment | null } {
-  const q = (d.timeline ?? []).filter((x) => !Number.isNaN(Date.parse(x.start)));
-  const at = scale(d.now, d.horizon_end);
-  if (!q.length || !at) return { cheapest: null, solar: null };
-  const end = (x: TimelineQuarter) => new Date(Date.parse(x.start) + QUARTER_MS).toISOString();
-  const n = Math.max(1, Math.round(hours * 4));
-  let cheapest: Moment | null = null;
-  for (let i = 0; i + n <= q.length; i++) {
-    const part = q.slice(i, i + n);
-    if (part.some((x) => x.price === null || x.price === undefined)) continue;
-    const mean = part.reduce((s, x) => s + (x.price as number), 0) / n;
-    if (!cheapest || mean < cheapest.value - 1e-9)
-      cheapest = { from: at(part[0].start)!, to: at(end(part[n - 1]))!, start: part[0].start, end: end(part[n - 1]), value: mean };
-  }
-  let peak = -1;
-  for (let i = 0; i < q.length; i++) if ((q[i].solar_kw ?? 0) > (peak < 0 ? 0 : (q[peak].solar_kw ?? 0))) peak = i;
-  let solar: Moment | null = null;
-  if (peak >= 0 && (q[peak].solar_kw ?? 0) > 0.2) {
-    const limit = (q[peak].solar_kw ?? 0) / 3;
-    let a = peak;
-    let b = peak;
-    while (a > 0 && (q[a - 1].solar_kw ?? 0) >= limit) a--;
-    while (b < q.length - 1 && (q[b + 1].solar_kw ?? 0) >= limit) b++;
-    solar = { from: at(q[a].start)!, to: at(end(q[b]))!, start: q[a].start, end: end(q[b]), value: q[peak].solar_kw ?? 0 };
-  }
-  return { cheapest, solar };
-}
-
 /** Share 0..100 of a running appliance, from its start and planned finish. */
 export function runProgress(a: ApplianceView, nowMs: number): number | null {
   if (a.state !== "running") return null;
@@ -189,4 +115,135 @@ export function nowAndNext(d: Snapshot): { now: ApplianceView | null; next: Appl
     .filter((a) => ["planned", "waiting"].includes(a.state) && (a.planned_start || a.window_start))
     .sort((x, y) => Date.parse(x.planned_start ?? x.window_start!) - Date.parse(y.planned_start ?? y.window_start!));
   return { now, next: planned[0] ?? null };
+}
+
+// --- The price chart (mock *Prijsgrafiek zoals ZEPHYR*) ---
+
+/**
+ * Price colours and their rule, from the ZEPHYR panel (frontend/src/plan.ts: `priceBands`,
+ * `CHEAP_STEPS`, `DEAR_STEPS`): per calendar day, a quarter at least 10 % of the mean below the
+ * mean is cheap, at least 10 % above it dear, the rest normal (grey). Two steps per side: light up
+ * to halfway to the day's extreme, deep beyond.
+ */
+export const CHEAP_STEPS = ["#65A982", "#238B57"] as const;
+export const DEAR_STEPS = ["#D77979", "#C74747"] as const;
+export const MID_COLOUR = "#858B89";
+const PRICE_BAND = 0.1;
+
+function dayKey(iso: string, timeZone: string | undefined): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
+  } catch {
+    return iso.slice(0, 10);
+  }
+}
+
+export function priceColours(q: TimelineQuarter[], timeZone?: string): (string | null)[] {
+  const days = new Map<string, number[]>();
+  for (const x of q) {
+    if (x.price === null || x.price === undefined) continue;
+    const k = dayKey(x.start, timeZone);
+    const list = days.get(k);
+    if (list) list.push(x.price);
+    else days.set(k, [x.price]);
+  }
+  const stats = new Map(
+    [...days].map(([k, v]) => [k, { mean: v.reduce((a, b) => a + b, 0) / v.length, lo: Math.min(...v), hi: Math.max(...v) }]),
+  );
+  return q.map((x) => {
+    if (x.price === null || x.price === undefined) return null;
+    const d = stats.get(dayKey(x.start, timeZone));
+    if (!d || d.mean <= 0) return MID_COLOUR;
+    const step = Math.abs(d.mean) * PRICE_BAND;
+    const low = d.mean - step;
+    const high = d.mean + step;
+    if (x.price <= low) {
+      const k = d.lo < low ? (low - x.price) / (low - d.lo) : 1;
+      return CHEAP_STEPS[k < 0.5 ? 0 : 1];
+    }
+    if (x.price >= high) {
+      const k = d.hi > high ? (x.price - high) / (d.hi - high) : 1;
+      return DEAR_STEPS[k < 0.5 ? 0 : 1];
+    }
+    return MID_COLOUR;
+  });
+}
+
+export interface Bar {
+  from: number;
+  width: number;
+  /** 0..1 of the chart height, measured from the zero line (negative = below it). */
+  value: number;
+  colour: string | null;
+  start: string;
+  price: number | null;
+}
+
+/** The bars of the chart, and where the zero line sits (0..1 from the bottom). */
+export function barsOf(d: Snapshot, timeZone?: string): { bars: Bar[]; zero: number } | null {
+  const q = (d.timeline ?? []).filter((x) => !Number.isNaN(Date.parse(x.start)));
+  const at = scale(d.now, d.horizon_end);
+  if (!at || !q.some((x) => x.price !== null && x.price !== undefined)) return null;
+  const prices = q.map((x) => x.price).filter((p): p is number => p !== null && p !== undefined);
+  const lo = Math.min(0, ...prices);
+  const hi = Math.max(0.01, ...prices);
+  const span = hi - lo;
+  const colours = priceColours(q, timeZone);
+  const bars: Bar[] = [];
+  q.forEach((x, i) => {
+    const start = Date.parse(x.start);
+    const from = at(x.start);
+    const to = at(new Date(start + QUARTER_MS).toISOString());
+    if (from === null || to === null || to <= from) return;
+    bars.push({
+      from,
+      width: to - from,
+      value: x.price === null || x.price === undefined ? 0 : x.price / span,
+      colour: colours[i],
+      start: x.start,
+      price: x.price ?? null,
+    });
+  });
+  return bars.length ? { bars, zero: -lo / span } : null;
+}
+
+export interface Lane {
+  id: string;
+  name: string;
+  kind: string;
+  spans: Span[];
+  /** The times as written on the label, e.g. "00:00 – 02:00, 04:00 – 06:00". */
+  times: { start: string; end: string }[];
+  /** Put the label against the last block's end (near the right edge) instead of the first's start. */
+  alignEnd: boolean;
+}
+
+/** One lane above the chart per appliance or charger with something planned or running. */
+export function lanesOf(d: Snapshot): Lane[] {
+  const at = scale(d.now, d.horizon_end);
+  if (!at) return [];
+  const now = Date.parse(d.now);
+  const end = Date.parse(d.horizon_end);
+  const iso = (f: number) => new Date(Math.round((now + f * (end - now)) / 60_000) * 60_000).toISOString();
+  const lane = (id: string, name: string, kind: string, spans: Span[]): Lane | null => {
+    if (!spans.length) return null;
+    return {
+      id,
+      name,
+      kind,
+      spans,
+      times: spans.map((s) => ({ start: iso(s.from), end: iso(s.to) })),
+      alignEnd: spans[0].from > 0.7,
+    };
+  };
+  const out: Lane[] = [];
+  for (const a of d.appliances) {
+    const l = lane(a.id, a.name, a.kind ?? "washer", applianceSpans(d, a));
+    if (l) out.push(l);
+  }
+  for (const c of d.chargers ?? []) {
+    const l = lane(c.id, c.name, "charger", chargerSpans(d, c));
+    if (l) out.push(l);
+  }
+  return out.sort((x, y) => x.spans[0].from - y.spans[0].from);
 }

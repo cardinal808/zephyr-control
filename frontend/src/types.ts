@@ -23,6 +23,7 @@ export interface HassDevice {
 
 export interface Hass {
   language?: string;
+  config?: { time_zone?: string };
   locale?: { language?: string };
   themes?: { darkMode?: boolean };
   states: Record<string, HassEntityState>;

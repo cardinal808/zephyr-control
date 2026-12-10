@@ -10,25 +10,19 @@ import { euro, hhmm } from "./format";
 import { t, type Lang } from "./i18n";
 import { kindBadge } from "./kinds";
 import {
+  CHEAP_STEPS,
+  DEAR_STEPS,
+  MID_COLOUR,
   applianceSpans,
-  bandOf,
-  bestMoments,
+  barsOf,
   chargerSpans,
   goalAt,
+  lanesOf,
+  type Bar,
   type Span,
 } from "./overview-rules";
 import { theme } from "./theme";
 import type { Hass } from "./types";
-
-/** Keep a label above the band: centred on its block, but against the edge near either end. */
-export function labelAlign(center: number): "start" | "end" | "mid" {
-  return center < 0.15 ? "start" : center > 0.85 ? "end" : "mid";
-}
-
-function labelPos(center: number): string {
-  const a = labelAlign(center);
-  return a === "start" ? "left:0" : a === "end" ? "right:0" : `left:${center * 100}%`;
-}
 
 /** Asks the panel to open *Plannen* for an appliance. */
 export const PLAN_EVENT = "plan-appliance";
@@ -77,49 +71,93 @@ export class Timeline extends LitElement {
   override render(): TemplateResult {
     const d = this.data;
     if (!d) return html``;
-    const lang = this.language;
     const rows = this.rows(d);
-    const band = bandOf(d);
-    const empty = rows.every((r) => !r.spans.length);
-    const best = empty && band ? bestMoments(d) : { cheapest: null, solar: null };
-    const kinds = new Set(rows.flatMap((r) => r.spans.map((s) => s.kind)));
-    const anyGoal = rows.some((r) => r.goal !== null);
     if (!rows.length) return html``;
+    const chart = barsOf(d, this.hass?.config?.time_zone);
+    return chart ? this.chart(d, chart, rows) : this.plain(d, rows);
+  }
+
+  /** With prices: ZEPHYR's price chart, the planned appliances as coloured columns and lanes. */
+  private chart(d: Snapshot, chart: { bars: Bar[]; zero: number }, rows: Row[]): TemplateResult {
+    const lang = this.language;
+    const loc = this.locale;
+    const lanes = lanesOf(d);
+    const priced = chart.bars.filter((b) => b.price !== null);
+    const now = priced[0]?.price ?? null;
+    const lo = Math.min(...priced.map((b) => b.price as number));
+    const hi = Math.max(...priced.map((b) => b.price as number));
+    const goals = [...new Set(rows.map((r) => r.goal).filter((g): g is number => g !== null).map((g) => g.toFixed(4)))].map(Number);
+    const W = 1000;
+    const H = 100;
+    const z = H * (1 - chart.zero);
     return html`<section class="card">
       <div class="title">
         <h2>${t(lang, "overview.next24")}</h2>
-        ${band
+        ${now !== null
           ? html`<span class="muted small"
-              >${t(lang, empty && (best.cheapest || best.solar) ? "overview.best_hint" : "overview.band_hint")}</span
+              >${t(lang, "label.now")} <b class="now-price">${euro(now, loc)}</b> ·
+              ${t(lang, "overview.price_range", { lo: euro(lo, loc), hi: euro(hi, loc) })}</span
             >`
           : nothing}
       </div>
-      ${band
-        ? html`<div class="line ${best.cheapest || best.solar ? "with-best" : ""}">
-            <span class="label"></span>
-            <div class="track band" aria-hidden="true">
-              <div class="cells" style="background-image:${this.gradient(band.cells)}">
-                <svg class="sun" viewBox="0 0 1000 100" preserveAspectRatio="none">
-                  ${svg`<path d=${this.sunPath(band.cells)} />`}
-                </svg>
-              </div>
-              <div class="now"></div>
-              ${best.cheapest ? this.moment(best.cheapest, "cheap", t(lang, "overview.cheapest"), `${hhmm(Date.parse(best.cheapest.start), this.locale)} – ${hhmm(Date.parse(best.cheapest.end), this.locale)} · ${euro(best.cheapest.value, this.locale)}/kWh`) : nothing}
-              ${best.solar ? this.moment(best.solar, "sunny", t(lang, "overview.most_sun"), `${hhmm(Date.parse(best.solar.start), this.locale)} – ${hhmm(Date.parse(best.solar.end), this.locale)} · ${t(lang, "overview.up_to", { kw: new Intl.NumberFormat(this.locale, { maximumFractionDigits: 1 }).format(best.solar.value) })}`) : nothing}
-            </div>
+      ${lanes.length
+        ? html`<div class="lanes">
+            ${lanes.map(
+              (l) => html`<div class="lane">
+                <span class="lane-label ${l.alignEnd ? "end" : ""}" style=${l.alignEnd ? `right:${(1 - l.spans[l.spans.length - 1].to) * 100}%` : `left:${l.spans[0].from * 100}%`}
+                  >${kindBadge(l.kind, 20)}<b>${l.name}</b
+                  ><span class="lane-times muted"
+                    >${l.times.map((x) => `${hhmm(Date.parse(x.start), loc)} – ${hhmm(Date.parse(x.end), loc)}`).join(", ")}</span
+                  ></span
+                >
+                ${l.spans.map(
+                  (s) => html`<span class="lane-line" style="left:${s.from * 100}%;width:${(s.to - s.from) * 100}%;background:var(--z-k-${l.kind}-fg)"></span>`,
+                )}
+              </div>`,
+            )}
           </div>`
         : nothing}
+      <svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label=${t(lang, "overview.chart_label")}>
+        ${lanes.flatMap((l) =>
+          l.spans.map(
+            (s) => svg`<rect class="col" x=${s.from * W} y="0" width=${(s.to - s.from) * W} height=${H} style="fill:var(--z-k-${l.kind}-fg)" />`,
+          ),
+        )}
+        ${chart.bars.map((b) => {
+          const h = Math.abs(b.value) * H;
+          const y = b.value >= 0 ? z - h : z;
+          return svg`<rect x=${b.from * W + 0.6} y=${y} width=${Math.max(0.8, b.width * W - 1.2)} height=${h} style="fill:${b.colour ?? "transparent"}"><title>${hhmm(Date.parse(b.start), loc)} · ${b.price === null ? "—" : euro(b.price, loc)}</title></rect>`;
+        })}
+        ${chart.zero > 0.001 ? svg`<rect x="0" y=${z - 0.3} width=${W} height="0.6" class="zero" />` : nothing}
+        <rect x="0" y="0" width="3" height=${H} class="nowline" />
+        ${goals.map((g) => svg`<rect x=${g * W - 1} y="0" width="3" height=${H} class="goalline" />`)}
+      </svg>
+      <div class="line">
+        <div class="ticks">${this.ticks(d)}</div>
+      </div>
+      <div class="legend muted">
+        <span><i class="sw" style="background:${CHEAP_STEPS[1]}"></i>${t(lang, "overview.legend.cheap")}</span>
+        <span><i class="sw" style="background:${MID_COLOUR}"></i>${t(lang, "overview.legend.normal")}</span>
+        <span><i class="sw" style="background:${DEAR_STEPS[1]}"></i>${t(lang, "overview.legend.dear")}</span>
+        ${goals.length ? html`<span><i class="goal-sw"></i>${t(lang, "overview.legend.ready_by")}</span>` : nothing}
+      </div>
+    </section>`;
+  }
+
+  /** Without prices (no ZEPHYR plan yet): a row per appliance on one time axis. */
+  private plain(d: Snapshot, rows: Row[]): TemplateResult {
+    const lang = this.language;
+    const empty = rows.every((r) => !r.spans.length);
+    const kinds = new Set(rows.flatMap((r) => r.spans.map((s) => s.kind)));
+    const anyGoal = rows.some((r) => r.goal !== null);
+    return html`<section class="card">
+      <div class="title"><h2>${t(lang, "overview.next24")}</h2></div>
       ${rows.map((r) => this.row(r, empty))}
       <div class="line">
         <span class="label"></span>
         <div class="ticks">${this.ticks(d)}</div>
       </div>
       <div class="legend muted">
-        ${band
-          ? html`<span><i class="sw price-lo"></i>${t(lang, "overview.legend.cheap")}</span
-              ><span><i class="sw price-hi"></i>${t(lang, "overview.legend.dear")}</span
-              ><span><i class="sw sun-sw"></i>${t(lang, "overview.legend.sun")}</span>`
-          : nothing}
         ${kinds.has("running") ? html`<span><i class="sw running"></i>${t(lang, "overview.legend.running")}</span>` : nothing}
         ${kinds.has("planned") ? html`<span><i class="sw planned"></i>${t(lang, "overview.legend.planned")}</span>` : nothing}
         ${kinds.has("window") ? html`<span><i class="sw window"></i>${t(lang, "overview.legend.window")}</span>` : nothing}
@@ -127,32 +165,6 @@ export class Timeline extends LitElement {
         ${anyGoal ? html`<span><i class="goal-sw"></i>${t(lang, "overview.legend.ready_by")}</span>` : nothing}
       </div>
     </section>`;
-  }
-
-  /** The price band as one gradient with hard stops: no seams between the quarters. */
-  private gradient(cells: { from: number; width: number; price: number | null }[]): string {
-    const stops: string[] = [];
-    for (const c of cells) {
-      const pct = c.price === null ? 0 : Math.round(8 + c.price * 92);
-      const col = `color-mix(in srgb, var(--z-price) ${pct}%, transparent)`;
-      stops.push(`${col} ${(c.from * 100).toFixed(2)}%`, `${col} ${((c.from + c.width) * 100).toFixed(2)}%`);
-    }
-    return `linear-gradient(to right, ${stops.join(", ")})`;
-  }
-
-  private sunPath(cells: { from: number; width: number; solar: number }[]): string {
-    if (!cells.some((c) => c.solar > 0)) return "";
-    const pts = cells.map((c) => `${((c.from + c.width / 2) * 1000).toFixed(1)} ${(100 - c.solar * 90).toFixed(1)}`);
-    const first = (cells[0].from * 1000).toFixed(1);
-    const last = ((cells[cells.length - 1].from + cells[cells.length - 1].width) * 1000).toFixed(1);
-    return `M${first} 100 L${pts.join(" L")} L${last} 100 Z`;
-  }
-
-  private moment(m: { from: number; to: number }, cls: string, label: string, sub: string): TemplateResult {
-    return html`<div class="best ${cls}" style="left:${m.from * 100}%;width:${(m.to - m.from) * 100}%"></div>
-      <div class="best-label ${labelAlign((m.from + m.to) / 2)}" style=${labelPos((m.from + m.to) / 2)}>
-        <b>${label}</b><span>${sub}</span>
-      </div>`;
   }
 
   private row(r: Row, empty: boolean): TemplateResult {
@@ -230,9 +242,6 @@ export class Timeline extends LitElement {
         align-items: center;
         gap: 12px;
       }
-      .line.with-best {
-        padding-top: 40px;
-      }
       .label {
         width: 130px;
         flex: none;
@@ -258,69 +267,6 @@ export class Timeline extends LitElement {
         padding: 0 4px 0 10px;
         box-sizing: border-box;
         min-width: 0;
-      }
-      .track.band {
-        height: 48px;
-        padding: 0;
-        background: none;
-      }
-      .cells {
-        position: absolute;
-        inset: 0;
-        border-radius: 8px;
-        overflow: hidden;
-        background: var(--z-bg);
-      }
-      .sun {
-        position: absolute;
-        left: 0;
-        bottom: 0;
-        width: 100%;
-        height: 60%;
-      }
-      .sun path {
-        fill: var(--z-solar);
-        fill-opacity: 0.55;
-      }
-      .now {
-        position: absolute;
-        left: 0;
-        top: 0;
-        bottom: 0;
-        width: 2px;
-        background: var(--z-text);
-      }
-      .best {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        border-radius: 8px;
-        border: 2px solid var(--z-accent);
-        box-sizing: border-box;
-      }
-      .best.sunny {
-        border-color: var(--z-sun-line);
-      }
-      .best-label {
-        position: absolute;
-        top: -38px;
-        display: grid;
-        text-align: center;
-        font-size: 12px;
-        line-height: 1.35;
-        white-space: nowrap;
-      }
-      .best-label.mid {
-        transform: translateX(-50%);
-      }
-      .best-label.start {
-        text-align: left;
-      }
-      .best-label.end {
-        text-align: right;
-      }
-      .best-label span {
-        color: var(--z-muted);
       }
       .span {
         position: absolute;
@@ -391,15 +337,58 @@ export class Timeline extends LitElement {
         height: 10px;
         border-radius: 3px;
       }
-      .sw.price-lo {
-        background: color-mix(in srgb, var(--z-price) 12%, var(--z-bg));
-      }
-      .sw.price-hi {
-        background: var(--z-price);
-      }
-      .sw.sun-sw,
       .sw.solar {
         background: var(--z-solar);
+      }
+      .now-price {
+        color: var(--z-text);
+        font-size: 15px;
+      }
+      .lanes {
+        display: grid;
+        gap: 2px;
+      }
+      .lane {
+        position: relative;
+        height: 30px;
+      }
+      .lane-label {
+        position: absolute;
+        top: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .lane-label b {
+        font-weight: 600;
+      }
+      .lane-line {
+        position: absolute;
+        bottom: 2px;
+        height: 3px;
+        border-radius: 2px;
+      }
+      .chart {
+        display: block;
+        width: 100%;
+        height: 180px;
+      }
+      .chart .col {
+        fill-opacity: 0.16;
+      }
+      :host([dark]) .chart .col {
+        fill-opacity: 0.24;
+      }
+      .chart .nowline {
+        fill: var(--z-text);
+      }
+      .chart .goalline {
+        fill: var(--z-goal);
+      }
+      .chart .zero {
+        fill: var(--z-muted);
       }
       .sw.running {
         background: var(--z-ok);
@@ -434,10 +423,12 @@ export class Timeline extends LitElement {
         .ticks {
           flex-basis: 100%;
         }
-        .best-label {
-          font-size: 11px;
+        .lane-times {
+          display: none;
         }
-      }
-    `,
+        .chart {
+          height: 140px;
+        }
+      `,
   ];
 }
