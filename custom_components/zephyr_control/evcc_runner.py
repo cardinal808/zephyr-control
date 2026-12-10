@@ -1,7 +1,7 @@
 """EVCC plans and drives the charger; Control reads it and reports the plan to ZEPHYR (read only).
 
 Every 30 s Control reads EVCC's ``/api/state`` for one loadpoint and turns it into fixed blocks for
-ZEPHYR (``plan_flexible`` with ``fixed_blocks``, ``source: evcc``), so ZEPHYR plans the batteries
+ZEPHYR (``plan_flexible`` with ``fixed_blocks``, ``origin: evcc``), so ZEPHYR plans the batteries
 around the car:
 
 - **smart with a plan** (a goal time): EVCC's planned slots, at the loadpoint's maximum power;
@@ -283,7 +283,7 @@ class EvccRunner:
         data: dict[str, Any] = {
             "load": self.load,
             "fixed_blocks": [b.as_contract() for b in wanted],
-            "source": "evcc",
+            "origin": "evcc",
             "consumer": self.load,
         }
         if await self._call("plan_flexible", data, response=True):
