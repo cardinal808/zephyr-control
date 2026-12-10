@@ -508,11 +508,6 @@ class ChargerRunner:
         c = self.charger
         data: dict[str, Any] = {
             "load": self.load,
-            "cloud": self.cloud,
-            "phases": 1 if self._single() else self.charger.phases,
-            "solar_surplus_w": self.surplus_w if self.mode == CHARGE_SOLAR else None,
-            "soc": self.adapter._number(self.charger.soc_entity),
-            "soc_target": (session.target if session else float(self.charger.target_soc)) if self.charger.uses_soc else None,
             "energy_kwh": round(remaining, 3),
             "deadline": session.ready_by.isoformat(),
             "max_w": c.max_w,

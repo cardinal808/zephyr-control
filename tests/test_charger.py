@@ -22,6 +22,10 @@ from custom_components.zephyr_control.const import DOMAIN, SUBENTRY_CHARGER
 V1 = ["get_plan", "plan_appliance", "clear_appliance", "appliance_start_event", "plan_flexible", "plan_changed_event"]
 ALL = [*V1, "grid_headroom", "register_load"]
 CID = "01TESTCHARGER"
+PLAN_FLEXIBLE_FIELDS = {
+    "load", "energy_kwh", "deadline", "max_w", "min_w", "earliest", "step_w", "interruptible", "min_block_min", "source",
+    "fixed_blocks", "origin", "consumer",
+}  # fmt: skip
 PEBLAR: dict[str, Any] = {
     "adapter": "peblar",
     "device_id": "test-device",
@@ -56,6 +60,8 @@ class Zephyr:
             return {"state": None, "blocks": [], "timeline": []}
 
         async def plan_flexible(call: ServiceCall) -> ServiceResponse:
+            # As ZEPHYR's schema (docs/API.md): no other fields.
+            assert set(call.data) <= PLAN_FLEXIBLE_FIELDS, set(call.data) - PLAN_FLEXIBLE_FIELDS
             self.requests.append(dict(call.data))
             now = dt_util.utcnow()
             block = {
