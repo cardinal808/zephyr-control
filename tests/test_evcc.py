@@ -45,6 +45,9 @@ class Zephyr:
             return {"state": None, "blocks": [], "timeline": []}
 
         async def plan_flexible(call: ServiceCall) -> ServiceResponse:
+            # As ZEPHYR's schema: source is only any or solar_only; who planned fixed blocks is origin.
+            assert call.data.get("source", "any") in ("any", "solar_only")
+            assert set(call.data) <= {"load", "fixed_blocks", "origin", "consumer", "energy_kwh", "deadline", "max_w"}
             self.requests.append(dict(call.data))
             return {"load": call.data["load"], "blocks": call.data.get("fixed_blocks", [])}
 
@@ -137,7 +140,7 @@ async def test_a_plan_is_reported_once_and_again_on_a_change(
     evcc.plan((1, 4))  # 01:00–04:00 from now, 16 A on one phase: 3.7 kW
     await _tick(hass, freezer)
     (request,) = zephyr.requests
-    assert request["source"] == "evcc" and request["consumer"] == "control_evcc_1" and "energy_kwh" not in request
+    assert request["origin"] == "evcc" and request["consumer"] == "control_evcc_1" and "energy_kwh" not in request
     (block,) = request["fixed_blocks"]
     assert block["power_w"] == 3680
     assert dt_util.parse_datetime(block["end"]) - dt_util.parse_datetime(block["start"]) == timedelta(hours=3)  # type: ignore[operator]
