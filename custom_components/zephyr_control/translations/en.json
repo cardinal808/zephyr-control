@@ -390,7 +390,7 @@
             "power_entity": "Power"
           },
           "data_description": {
-            "url": "For example http://evcc.local:7070. Control only reads /api/state; it never changes anything in EVCC.",
+            "url": "For example {example}. Control only reads /api/state; it never changes anything in EVCC.",
             "loadpoint": "1 for the first loadpoint in EVCC.",
             "energy_entity": "The charger's kWh counter: Control registers the charger in ZEPHYR as a large consumer, not fed by the battery.",
             "power_entity": "The charger's power. Without it ZEPHYR cannot keep the battery from feeding the car live."
@@ -405,7 +405,7 @@
             "power_entity": "Power"
           },
           "data_description": {
-            "url": "For example http://evcc.local:7070. Control only reads /api/state; it never changes anything in EVCC.",
+            "url": "For example {example}. Control only reads /api/state; it never changes anything in EVCC.",
             "loadpoint": "1 for the first loadpoint in EVCC.",
             "energy_entity": "The charger's kWh counter: Control registers the charger in ZEPHYR as a large consumer, not fed by the battery.",
             "power_entity": "The charger's power. Without it ZEPHYR cannot keep the battery from feeding the car live."

@@ -390,7 +390,7 @@
             "power_entity": "Vermogen"
           },
           "data_description": {
-            "url": "Bijvoorbeeld http://evcc.local:7070. Control leest alleen /api/state; het wijzigt nooit iets in EVCC.",
+            "url": "Bijvoorbeeld {example}. Control leest alleen /api/state; het wijzigt nooit iets in EVCC.",
             "loadpoint": "1 voor het eerste laadpunt in EVCC.",
             "energy_entity": "De kWh-teller van de laadpaal: Control meldt de laadpaal bij ZEPHYR aan als grootverbruiker die niet uit de accu laadt.",
             "power_entity": "Het vermogen van de laadpaal. Zonder dit kan ZEPHYR niet live voorkomen dat de accu de auto voedt."
@@ -405,7 +405,7 @@
             "power_entity": "Vermogen"
           },
           "data_description": {
-            "url": "Bijvoorbeeld http://evcc.local:7070. Control leest alleen /api/state; het wijzigt nooit iets in EVCC.",
+            "url": "Bijvoorbeeld {example}. Control leest alleen /api/state; het wijzigt nooit iets in EVCC.",
             "loadpoint": "1 voor het eerste laadpunt in EVCC.",
             "energy_entity": "De kWh-teller van de laadpaal: Control meldt de laadpaal bij ZEPHYR aan als grootverbruiker die niet uit de accu laadt.",
             "power_entity": "Het vermogen van de laadpaal. Zonder dit kan ZEPHYR niet live voorkomen dat de accu de auto voedt."

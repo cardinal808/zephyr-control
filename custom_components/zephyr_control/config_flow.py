@@ -600,7 +600,12 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
             errors = await self._check_evcc(data, None)
             if not errors:
                 return self.async_create_entry(title=self._name, data=data)
-        return self.async_show_form(step_id="evcc", data_schema=vol.Schema(_evcc_fields(values)), errors=errors)
+        return self.async_show_form(
+            step_id="evcc",
+            data_schema=vol.Schema(_evcc_fields(values)),
+            errors=errors,
+            description_placeholders={"example": DEFAULT_EVCC_URL},
+        )
 
     async def _check_evcc(self, data: dict[str, Any], except_id: str | None) -> dict[str, str]:
         try:
@@ -636,7 +641,12 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
             errors = await self._check_evcc(data, subentry.subentry_id)
             if not errors:
                 return self.async_update_and_abort(entry, subentry, data=data)
-        return self.async_show_form(step_id="reconfigure_evcc", data_schema=vol.Schema(_evcc_fields(values)), errors=errors)
+        return self.async_show_form(
+            step_id="reconfigure_evcc",
+            data_schema=vol.Schema(_evcc_fields(values)),
+            errors=errors,
+            description_placeholders={"example": DEFAULT_EVCC_URL},
+        )
 
     async def async_step_device(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         if user_input is not None:
