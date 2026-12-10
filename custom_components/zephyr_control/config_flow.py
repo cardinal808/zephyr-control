@@ -28,6 +28,7 @@ from .const import (
     CONF_CONFIRM_MIN,
     CONF_CONNECTED,
     CONF_CONNECTED_STATES,
+    CONF_CONTROL,
     CONF_CURRENT,
     CONF_DEVICE,
     CONF_DONE_BY,
@@ -52,6 +53,7 @@ from .const import (
     CONF_POWER_W,
     CONF_READY,
     CONF_READY_BY,
+    CONF_RELAY_2,
     CONF_RUNNING_W,
     CONF_SESSION_ENERGY,
     CONF_SMART_MODE,
@@ -62,6 +64,11 @@ from .const import (
     CONF_TARGET_KWH,
     CONF_TARGET_SOC,
     CONF_ZEPHYR_APPLIANCE,
+    CONTROL_CLIMATE,
+    CONTROL_SG_READY,
+    CONTROL_SWITCH,
+    CONTROL_WATER,
+    CONTROLS,
     DEFAULT_BOOST_KWH,
     DEFAULT_CLIMATE_READY_BY,
     DEFAULT_CONFIRM_MIN,
@@ -70,6 +77,7 @@ from .const import (
     DEFAULT_GRACE_MIN,
     DEFAULT_MAX_A,
     DEFAULT_MAX_HEAT,
+    DEFAULT_MAX_WATER,
     DEFAULT_MIN_A,
     DEFAULT_MIN_COOL,
     DEFAULT_OFFSET,
@@ -79,6 +87,9 @@ from .const import (
     DEFAULT_RUNNING_W,
     DEFAULT_TARGET_KWH,
     DEFAULT_TARGET_SOC,
+    DEFAULT_WATER_KWH,
+    DEFAULT_WATER_OFFSET,
+    DEFAULT_WATER_READY_BY,
     DOMAIN,
     ELECTROLUX,
     EVCC,
@@ -738,18 +749,45 @@ def _box(minimum: float, maximum: float, step: float, unit: str) -> selector.Num
 
 
 def _climate_fields(values: dict[str, Any]) -> dict[Any, Any]:
-    """The climate entity, optional meters, and how far and how much Control may boost."""
-    return {
-        _req(CONF_CLIMATE, values): _entity(["climate"]),
+    """The device, optional meters, and how far and how much Control may boost; per way of control."""
+    control = values.get(CONF_CONTROL, CONTROL_CLIMATE)
+    water = control == CONTROL_WATER
+    switches = ["switch", "input_boolean"]
+    device: dict[Any, Any]
+    if control == CONTROL_CLIMATE:
+        device = {_req(CONF_CLIMATE, values): _entity(["climate"])}
+    elif water:
+        device = {_req(CONF_CLIMATE, values): _entity(["water_heater"])}
+    elif control == CONTROL_SG_READY:
+        device = {_req(CONF_CLIMATE, values): _entity(switches), _req(CONF_RELAY_2, values): _entity(switches)}
+    else:
+        device = {_req(CONF_CLIMATE, values): _entity(switches)}
+    meters = {
         _opt(CONF_POWER, values): _entity(["sensor"], "power"),
         _opt(CONF_ENERGY, values): _entity(["sensor"], "energy"),
-        vol.Required(CONF_OFFSET, default=values.get(CONF_OFFSET, DEFAULT_OFFSET)): _box(0.5, 5, 0.5, "°C"),
-        vol.Required(CONF_MAX_HEAT, default=values.get(CONF_MAX_HEAT, DEFAULT_MAX_HEAT)): _box(15, 28, 0.5, "°C"),
-        vol.Required(CONF_MIN_COOL, default=values.get(CONF_MIN_COOL, DEFAULT_MIN_COOL)): _box(16, 28, 0.5, "°C"),
-        vol.Required(CONF_BOOST_KWH, default=values.get(CONF_BOOST_KWH, DEFAULT_BOOST_KWH)): _box(0.5, 30, 0.5, "kWh"),
+    }
+    boost: dict[Any, Any] = {}
+    if control == CONTROL_CLIMATE:
+        boost = {
+            vol.Required(CONF_OFFSET, default=values.get(CONF_OFFSET, DEFAULT_OFFSET)): _box(0.5, 5, 0.5, "°C"),
+            vol.Required(CONF_MAX_HEAT, default=values.get(CONF_MAX_HEAT, DEFAULT_MAX_HEAT)): _box(15, 28, 0.5, "°C"),
+            vol.Required(CONF_MIN_COOL, default=values.get(CONF_MIN_COOL, DEFAULT_MIN_COOL)): _box(16, 28, 0.5, "°C"),
+        }
+    elif water:
+        boost = {
+            vol.Required(CONF_OFFSET, default=values.get(CONF_OFFSET, DEFAULT_WATER_OFFSET)): _box(1, 20, 1, "°C"),
+            vol.Required(CONF_MAX_HEAT, default=values.get(CONF_MAX_HEAT, DEFAULT_MAX_WATER)): _box(35, 75, 1, "°C"),
+        }
+    kwh = DEFAULT_BOOST_KWH if control == CONTROL_CLIMATE else DEFAULT_WATER_KWH
+    ready_by = DEFAULT_WATER_READY_BY if water else DEFAULT_CLIMATE_READY_BY
+    return {
+        **device,
+        **meters,
+        **boost,
+        vol.Required(CONF_BOOST_KWH, default=values.get(CONF_BOOST_KWH, kwh)): _box(0.5, 30, 0.5, "kWh"),
         vol.Required(CONF_POWER_W, default=values.get(CONF_POWER_W, DEFAULT_POWER_W)): _box(200, 10000, 50, "W"),
         _opt(CONF_EARLIEST, values): selector.TimeSelector(),
-        vol.Required(CONF_READY_BY, default=values.get(CONF_READY_BY, DEFAULT_CLIMATE_READY_BY)): selector.TimeSelector(),
+        vol.Required(CONF_READY_BY, default=values.get(CONF_READY_BY, ready_by)): selector.TimeSelector(),
     }
 
 
@@ -766,40 +804,82 @@ def _clean_climate(base: dict[str, Any], user_input: dict[str, Any]) -> dict[str
     return data
 
 
+_CONTROL_STEPS = {
+    CONTROL_CLIMATE: "climate",
+    CONTROL_WATER: "water_heater",
+    CONTROL_SG_READY: "sg_ready",
+    CONTROL_SWITCH: "switch",
+}
+
+
 class ClimateSubentryFlow(ConfigSubentryFlow):
-    """An airco or heat pump Control may boost (C6a): only when it already heats or cools, never on or off."""
+    """A heating or cooling device Control may boost (C6a–C6c): never on or off, never another mode."""
+
+    def __init__(self) -> None:
+        self._base: dict[str, Any] = {}
+        self._name = ""
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        errors: dict[str, str] = {}
-        values: dict[str, Any] = {CONF_KIND: AIRCO}
         if user_input is not None:
-            name = str(user_input.pop(CONF_NAME, "")).strip()
-            data = _clean_climate({}, user_input)
-            values = {**data, CONF_NAME: name}
-            errors = self._check(data, None)
-            if not errors:
-                return self.async_create_entry(title=name or self._title(data), data=data)
+            self._name = str(user_input.get(CONF_NAME, "")).strip()
+            self._base = {CONF_KIND: user_input[CONF_KIND], CONF_CONTROL: user_input[CONF_CONTROL]}
+            return await self._step_device(None)
         schema = vol.Schema(
             {
-                _opt(CONF_NAME, values): selector.TextSelector(),
-                vol.Required(CONF_KIND, default=values.get(CONF_KIND, AIRCO)): _select(CLIMATE_KINDS, "climate_kind"),
-                **_climate_fields(values),
+                vol.Optional(CONF_NAME): selector.TextSelector(),
+                vol.Required(CONF_KIND, default=AIRCO): _select(CLIMATE_KINDS, "climate_kind"),
+                vol.Required(CONF_CONTROL, default=CONTROL_CLIMATE): _select(CONTROLS, "climate_control"),
             }
         )
-        return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
+        return self.async_show_form(step_id="user", data_schema=schema)
+
+    async def async_step_climate(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        return await self._step_device(user_input)
+
+    async def async_step_water_heater(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        return await self._step_device(user_input)
+
+    async def async_step_sg_ready(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        return await self._step_device(user_input)
+
+    async def async_step_switch(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        return await self._step_device(user_input)
+
+    async def _step_device(self, user_input: dict[str, Any] | None) -> SubentryFlowResult:
+        errors: dict[str, str] = {}
+        values: dict[str, Any] = dict(self._base)
+        if user_input is not None:
+            data = _clean_climate(self._base, user_input)
+            values = data
+            errors = self._check(data, None)
+            if not errors:
+                return self.async_create_entry(title=self._name or self._title(data), data=data)
+        step = _CONTROL_STEPS.get(self._base[CONF_CONTROL], "climate")
+        return self.async_show_form(step_id=step, data_schema=vol.Schema(_climate_fields(values)), errors=errors)
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         entry = self._get_entry()
         subentry = self._get_reconfigure_subentry()
-        values: dict[str, Any] = dict(subentry.data)
+        control = subentry.data.get(CONF_CONTROL, CONTROL_CLIMATE)
+        values: dict[str, Any] = {CONF_CONTROL: control, **subentry.data}
         errors: dict[str, str] = {}
         if user_input is not None:
-            data = _clean_climate({CONF_KIND: subentry.data[CONF_KIND]}, user_input)
+            data = _clean_climate({CONF_KIND: subentry.data[CONF_KIND], CONF_CONTROL: control}, user_input)
             values = data
             errors = self._check(data, subentry.subentry_id)
             if not errors:
                 return self.async_update_and_abort(entry, subentry, data=data)
-        return self.async_show_form(step_id="reconfigure", data_schema=vol.Schema(_climate_fields(values)), errors=errors)
+        step = "reconfigure" if control == CONTROL_CLIMATE else f"reconfigure_{_CONTROL_STEPS[control]}"
+        return self.async_show_form(step_id=step, data_schema=vol.Schema(_climate_fields(values)), errors=errors)
+
+    async def async_step_reconfigure_water_heater(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        return await self.async_step_reconfigure(user_input)
+
+    async def async_step_reconfigure_sg_ready(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        return await self.async_step_reconfigure(user_input)
+
+    async def async_step_reconfigure_switch(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        return await self.async_step_reconfigure(user_input)
 
     def _title(self, data: dict[str, Any]) -> str:
         state = self.hass.states.get(str(data.get(CONF_CLIMATE)))
