@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.1.38 — ZEPHYR's feedback on EVCC's and the app's plan
+OPDRACHT-zephyr-api-consumer-feedback §2 (ZEPHYR feature `plan_feedback`).
+- For a charger EVCC or the car's app steers, the panel snapshot has `conflicts`: where its plan and the house go over the grid limit, from ZEPHYR's event `zephyr_plan_feedback` and, after a restart, from `get_plan`. Kinds Control does not know are left out; null with a ZEPHYR without the feature.
+
 ### 0.1.37 — Overview: ZEPHYR's "Prices and plan" card with the appliances
 OPDRACHT-control-api-plan-view (C8, mock approved 10-12).
 - Overview: the "Prices and plan" card of ZEPHYR (today, tomorrow or 48 hours, tiles, home battery and solar strips, expected charge), with the planned appliances and the charger as labels and columns in the chart instead of the lowest and highest price. Shown when Control passes ZEPHYR's plan view on (`zephyr_control/plan_view`, or `plan_view` in the snapshot); otherwise the 24-hour chart stays.
