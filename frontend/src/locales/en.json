@@ -182,7 +182,10 @@
       "charging": "Charging",
       "done": "Done",
       "blocked": "Blocked",
-      "solar": "Solar only"
+      "solar": "Solar only",
+      "external": "Via the app",
+      "full_or_absent": "Full or no car",
+      "wait_sun": "Waiting for sun"
     },
     "mode": {
       "plan": "By plan",
@@ -219,7 +222,10 @@
       "other_captain": "Someone else is driving the charger (for example the charger's app). Choose a mode to take over.",
       "charger_smart_mode": "The charger follows its own smart charging. Turn that off in the charger's app, then Control drives it.",
       "evcc_found": "EVCC also drives this charger. Choose a mode to take over, or leave it to EVCC.",
-      "plan_failed": "ZEPHYR could not make a plan. Control tries again."
+      "plan_failed": "ZEPHYR could not make a plan. Control tries again.",
+      "no_surplus": "Waiting for sun: there is too little solar to spare now. Control starts after 1 minute of enough sun.",
+      "full_or_absent": "The car took no power for 5 minutes: full or no car. This session is done.",
+      "grid_limit_other": "Slower for now: the grid room goes to the other charger and the house. Control continues as soon as there is room."
     },
     "continuous": "The car does not resume after a pause by itself. Control therefore plans without pauses.",
     "unreachable": "Not full in time: {goal} does not fit before {time}. Control charges as much as it can.",
@@ -231,7 +237,33 @@
       "replan": "ZEPHYR plans again after saving.",
       "cancel": "Cancel",
       "save": "Save"
-    }
+    },
+    "by_switch": "switch",
+    "one_phase": "1 phase ({line})",
+    "app_steers": "the app of {car} steers",
+    "the_car": "the car",
+    "and": "and",
+    "charges": "Charges",
+    "charging": "Charging",
+    "solar_over": "Solar to spare",
+    "assumed_hint": "A car is always plugged in: Control plans a session every day, ready by {time}.",
+    "cloud": "Works through the cloud: reacts slowly to the grid.",
+    "car": "Car",
+    "other_car": "Other car",
+    "app_charges": "The app charges",
+    "no_app_window": "No window from the app known yet.",
+    "advice": "ZEPHYR's advice",
+    "advice_good": "The app's window is good",
+    "advice_set": "Set in the app of {app}: {from} – {to}",
+    "advice_good_sub": "it cannot be cheaper before {time}",
+    "advice_sub": "saves {saving} · {energy} for {cost}",
+    "power": "Power",
+    "assumed": "(assumed)",
+    "measured": "measured ± {power}",
+    "accept": "Take over",
+    "external_note": "Control does not steer this charger: it counts in the plan and the grid room.",
+    "legend_app": "The app's window",
+    "legend_advice": "Advice for the app"
   },
   "overview": {
     "next24": "Next 24 hours",

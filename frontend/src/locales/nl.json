@@ -182,7 +182,10 @@
       "charging": "Laadt",
       "done": "Klaar",
       "blocked": "Geblokkeerd",
-      "solar": "Alleen zon"
+      "solar": "Alleen zon",
+      "external": "Via de app",
+      "full_or_absent": "Vol of geen auto",
+      "wait_sun": "Wacht op zon"
     },
     "mode": {
       "plan": "Volgens plan",
@@ -219,7 +222,10 @@
       "other_captain": "Iemand anders stuurt de laadpaal (bijvoorbeeld de app van de laadpaal). Kies een stand om het over te nemen.",
       "charger_smart_mode": "De laadpaal volgt zijn eigen slim laden. Zet dat uit in de app van de laadpaal, dan stuurt Control.",
       "evcc_found": "EVCC stuurt deze laadpaal ook. Kies een stand om het over te nemen, of laat EVCC het doen.",
-      "plan_failed": "ZEPHYR kon geen plan maken. Control probeert het opnieuw."
+      "plan_failed": "ZEPHYR kon geen plan maken. Control probeert het opnieuw.",
+      "no_surplus": "Wacht op zon: er is nu te weinig zon over. Control start na 1 minuut genoeg zon.",
+      "full_or_absent": "De auto nam 5 minuten geen stroom: vol of geen auto. Deze sessie is klaar.",
+      "grid_limit_other": "Even minder: de netruimte gaat nu naar het andere laadpunt en het huis. Control gaat verder zodra er ruimte is."
     },
     "continuous": "De auto laadt na een pauze niet vanzelf verder. Control plant daarom zonder pauzes.",
     "unreachable": "Niet op tijd vol: {goal} past niet vóór {time}. Control laadt zoveel mogelijk.",
@@ -231,7 +237,33 @@
       "replan": "ZEPHYR rekent het plan opnieuw uit na opslaan.",
       "cancel": "Annuleren",
       "save": "Opslaan"
-    }
+    },
+    "by_switch": "schakelaar",
+    "one_phase": "1 fase ({line})",
+    "app_steers": "de app van {car} stuurt",
+    "the_car": "de auto",
+    "and": "en",
+    "charges": "Laadt",
+    "charging": "Laadt",
+    "solar_over": "Zon over",
+    "assumed_hint": "Er staat altijd een auto aan: Control plant elke dag een sessie, klaar om {time}.",
+    "cloud": "Werkt via de cloud: reageert traag op het net.",
+    "car": "Auto",
+    "other_car": "Andere auto",
+    "app_charges": "De app laadt",
+    "no_app_window": "Nog geen venster van de app bekend.",
+    "advice": "Advies van ZEPHYR",
+    "advice_good": "Het app-venster is goed",
+    "advice_set": "Zet in de app van {app}: {from} – {to}",
+    "advice_good_sub": "goedkoper kan niet vóór {time}",
+    "advice_sub": "scheelt {saving} · {energy} voor {cost}",
+    "power": "Vermogen",
+    "assumed": "(aangenomen)",
+    "measured": "gemeten ± {power}",
+    "accept": "Overnemen",
+    "external_note": "Control stuurt dit laadpunt niet: het telt mee in het plan en de netruimte.",
+    "legend_app": "Venster van de app",
+    "legend_advice": "Advies voor de app"
   },
   "overview": {
     "next24": "Komende 24 uur",
