@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.1.43 — Settings: chargers, heating and cooling, and cars in the panel
+Mock "Instellingen: alle soorten" (approved 11-12).
+- Settings: "Add device" first asks what to add (appliance, charger, heating or cooling, car) and then runs Control's own steps for it, with Control's own texts. The list shows everything by kind, each with Change and Remove. A step that stops (e.g. a limit of this version) says why.
+
 ### 0.1.42 — Panel: boost mode of heating and cooling
 OPDRACHT-control-api-klimaat §1 (UI-chat).
 - New panel command `zephyr_control/climate_mode` (`climate_id`, `mode`): the boost mode of an airco, heat pump or boiler, as the select *Boost mode*. Errors `unknown_climate` and `unknown_mode`.
