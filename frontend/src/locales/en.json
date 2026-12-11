@@ -208,7 +208,8 @@
       "solar": "Solar only",
       "external": "Via the app",
       "full_or_absent": "Full or no car",
-      "wait_sun": "Waiting for sun"
+      "wait_sun": "Waiting for sun",
+      "shadow": "Shadow"
     },
     "mode": {
       "plan": "By plan",
@@ -430,5 +431,24 @@
     "avoid_max": "not above {temp}",
     "off_blocks": "Off blocks",
     "saves": "Saves"
+  },
+  "shadow_mode": {
+    "title": "Shadow mode",
+    "on": "Shadow mode is on",
+    "explain": "Control plans everything with ZEPHYR and shows it here, but switches nothing: no appliance, charger or air conditioner.",
+    "turn_off": "Shadow mode off",
+    "switch": "Plan and show, switch nothing",
+    "switch_hint": "To see what Control would do, before it may really switch. Stays on after a restart.",
+    "would": "Would now:",
+    "would_later": "Would:",
+    "would_start": "start at {time}",
+    "would_charge": "charge at {power}",
+    "would_charge_window": "Would charge",
+    "would_boost": "boost until {time}",
+    "would_boost_to": "boost to {temp} until {time}",
+    "would_boost_at": "boost at {time}",
+    "would_off": "switch off until {time} (power expensive)",
+    "would_off_at": "switch off {from} – {to}",
+    "external": "Shadow mode changes nothing here: Control does not steer this charge point anyway."
   }
 }

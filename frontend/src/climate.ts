@@ -12,6 +12,7 @@ import { clock, euro, number } from "./format";
 import { t, type Lang } from "./i18n";
 import { kindBadge } from "./kinds";
 import { theme } from "./theme";
+import { wouldLine, wouldStyles } from "./shadow";
 import type { Hass } from "./types";
 
 const DOMAIN = "zephyr_control";
@@ -138,6 +139,7 @@ export class ZephyrControlClimate extends LitElement {
           </div>`
         : nothing}
       ${isOffByControl(c) ? this.offBody(c) : this.body(c, next)}
+      ${c.shadow ? this.would(c, next) : nothing}
       ${hasAvoid(c) ? this.avoidRow(c) : nothing}
       <div class="modes" role="group" aria-label=${t(lang, "climate.modes")}>
         ${BOOST_MODES.map(
@@ -154,6 +156,29 @@ export class ZephyrControlClimate extends LitElement {
       ${this.error ? html`<div class="note bad">${t(lang, "failed", { error: this.error })}</div>` : nothing}
       ${this.stats(c, next)}
     </section>`;
+  }
+
+  /** In shadow: what Control would do now (boost, or switch off at an expensive moment). */
+  private would(c: ClimateView, next: ReturnType<typeof nextBlock>): TemplateResult | typeof nothing {
+    const lang = this.language;
+    const loc = this.locale;
+    const nowMs = Date.parse(this.now || new Date().toISOString());
+    const off = c.avoid ? (c.avoid_blocks ?? []).find((b) => Date.parse(b.end) > nowMs) : undefined;
+    const label = t(lang, "shadow_mode.would");
+    if (off && Date.parse(off.start) <= nowMs)
+      return wouldLine(label, t(lang, "shadow_mode.would_off", { time: clock(off.end, loc) ?? "" }));
+    if (next?.now) {
+      const to = c.boost_setpoint != null ? this.deg(c.boost_setpoint) : null;
+      return wouldLine(
+        label,
+        to
+          ? t(lang, "shadow_mode.would_boost_to", { temp: to, time: clock(next.end, loc) ?? "" })
+          : t(lang, "shadow_mode.would_boost", { time: clock(next.end, loc) ?? "" }),
+      );
+    }
+    if (next) return wouldLine(t(lang, "shadow_mode.would_later"), t(lang, "shadow_mode.would_boost_at", { time: clock(next.start, loc) ?? "" }));
+    if (off) return wouldLine(t(lang, "shadow_mode.would_later"), t(lang, "shadow_mode.would_off_at", { from: clock(off.start, loc) ?? "", to: clock(off.end, loc) ?? "" }));
+    return nothing;
   }
 
   /** Switched off by Control: the room now and how it was; after the expensive moment, the button. */
@@ -290,6 +315,7 @@ export class ZephyrControlClimate extends LitElement {
   }
 
   static override styles = [
+    wouldStyles,
     theme,
     css`
       :host {

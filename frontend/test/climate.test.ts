@@ -85,3 +85,9 @@ describe("off at expensive moments (C6d)", () => {
     expect(lanesOf({ ...d, climates: [c({ avoid: false, avoid_blocks: [off] })] })).toHaveLength(0);
   });
 });
+
+describe("shadow mode for climates", () => {
+  it("says shadow", () => {
+    expect(climateChip(c({ shadow: true }))).toEqual({ key: "climate.chip.shadow", tone: "warn" });
+  });
+});
