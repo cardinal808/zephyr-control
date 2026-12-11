@@ -83,6 +83,14 @@ export function unitOf(field: FlowField): string | null {
   return typeof u === "string" ? u : null;
 }
 
+/** step, min and max of a number field for the browser; without a step any value is allowed (not only whole ones). */
+export function numberAttrs(field: FlowField): { step: string; min?: string; max?: string } {
+  const n = field.selector?.number ?? {};
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? String(v) : undefined);
+  const step = typeof n.step === "number" && n.step > 0 ? String(n.step) : "any";
+  return { step, min: num(n.min), max: num(n.max) };
+}
+
 /** The value a field starts with: what the user had, else the suggestion, else the default. */
 export function initialValue(field: FlowField): unknown {
   const v = field.description?.suggested_value ?? field.default;
