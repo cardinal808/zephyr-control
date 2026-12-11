@@ -976,7 +976,11 @@ class ChargerRunner:
             "blocks": session.blocks if session else [],
             "continuous": session.continuous if session else False,
             "default_ready_by": self.charger.ready_by.strftime("%H:%M"),
-            **(self.external.as_dict() if self.external is not None else {"external_window": None, "advice": None, "conflicts": None}),
+            **(
+                self.external.as_dict()
+                if self.external is not None
+                else {"external_window": None, "advice": None, "conflicts": None, "feedback": None}
+            ),
             "last_session": (
                 {"energy_kwh": self.last_session["energy_kwh"], "finished_at": iso(self.last_session["finished_at"])}
                 if self.last_session

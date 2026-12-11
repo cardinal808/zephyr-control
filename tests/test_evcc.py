@@ -319,3 +319,42 @@ async def test_zephyrs_feedback_on_evccs_plan(
     hass.bus.async_fire("zephyr_plan_feedback", {"load": runner.load, "conflicts": []})
     await hass.async_block_till_done()
     assert runner.as_dict()["conflicts"] == []
+
+
+async def test_zephyrs_cheaper_plan_shows_when_it_holds(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Z9: what EVCC's plan costs, and ZEPHYR's cheaper one only from € 0.25 and two plans in a row."""
+    Zephyr(hass)
+    evcc = Evcc(aioclient_mock)
+    runner = await _setup(hass)
+    evcc.plan((1, 4))
+    await _tick(hass, freezer)
+    best = {
+        "blocks": [{"start": "2026-12-11T02:00:00+00:00", "end": "2026-12-11T05:00:00+00:00", "power_w": 3680}],
+        "cost": 2.22,
+        "solar_kwh": 0.0,
+    }
+
+    def feedback(saving: float) -> None:
+        hass.bus.async_fire(
+            "zephyr_plan_feedback",
+            {"load": runner.load, "conflicts": [], "cost": 2.22 + saving, "solar_kwh": 0.0, "saving": saving, "best": best},
+        )
+
+    feedback(1.11)
+    await hass.async_block_till_done()
+    first = runner.as_dict()["feedback"]
+    assert first["cost_eur"] == 3.33 and first["saving_eur"] is None and first["best"] is None  # once is not enough
+    feedback(1.10)
+    await hass.async_block_till_done()
+    shown = runner.as_dict()["feedback"]
+    assert shown["saving_eur"] == 1.1 and shown["best"]["cost_eur"] == 2.22
+    assert dt_util.parse_datetime(shown["best"]["blocks"][0]["start"]) == dt_util.parse_datetime("2026-12-11T02:00:00+00:00")
+    feedback(0.5)  # moved a lot: wait again
+    await hass.async_block_till_done()
+    assert runner.as_dict()["feedback"]["saving_eur"] is None
+    feedback(0.2)
+    feedback(0.2)
+    await hass.async_block_till_done()
+    assert runner.as_dict()["feedback"]["saving_eur"] is None  # below € 0.25

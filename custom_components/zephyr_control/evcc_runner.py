@@ -43,8 +43,9 @@ from .const import (
 )
 from .consumers import check_consumer
 from .evcc import EvccError, EvccSource, Loadpoint, async_read_state, read_loadpoint, site_battery_control
+from .feedback import PlanFeedback
 from .link import ZephyrLink
-from .overview import Overview, read_conflicts
+from .overview import Overview
 
 ZEPHYR: Final = "zephyr"
 LOOP: Final = timedelta(seconds=30)
@@ -101,7 +102,7 @@ class EvccRunner:
         self.loadpoint: Loadpoint | None = None
         self.battery_control = False
         self.reported: list[Block] = []
-        self.feedback: list[Any] | None = None
+        self.plan_feedback = PlanFeedback()
         self._reported_at: datetime | None = None
         self._unreachable_since: datetime | None = None
         self._idle_since: datetime | None = None
@@ -172,7 +173,7 @@ class EvccRunner:
         """Z9: what ZEPHYR finds in the reported plan (first only conflicts with the grid limit)."""
         if event.data.get("load") != self.load:
             return
-        self.feedback = read_conflicts(event.data.get("conflicts"))
+        self.plan_feedback.update(dict(event.data))
         self._update()
 
     # --- the loop --------------------------------------------------------------------------
@@ -342,13 +343,17 @@ class EvccRunner:
             listener()
         async_dispatcher_send(self.hass, SIGNAL_UPDATE)
 
-    def conflicts(self) -> list[dict[str, Any]] | None:
+    def _feedback(self) -> PlanFeedback | None:
         """Z9: the last event, else what get_plan had (after a restart); None without feature plan_feedback."""
         if not self.link.has("plan_feedback"):
             return None
-        if self.feedback is not None:
-            return self.feedback
-        return self.overview.conflicts.get(self.load, []) if self.overview is not None else []
+        if self.plan_feedback.data is None and self.overview is not None and self.load in self.overview.feedback:
+            self.plan_feedback.update(self.overview.feedback[self.load])
+        return self.plan_feedback
+
+    def conflicts(self) -> list[dict[str, Any]] | None:
+        feedback = self._feedback()
+        return feedback.conflicts() if feedback is not None else None
 
     def as_dict(self) -> dict[str, Any]:
         lp = self.loadpoint
@@ -371,4 +376,5 @@ class EvccRunner:
             "battery_control": self.battery_control,
             "known_consumer": self.known,
             "conflicts": self.conflicts(),
+            "feedback": feedback.as_dict() if (feedback := self._feedback()) is not None else None,
         }
