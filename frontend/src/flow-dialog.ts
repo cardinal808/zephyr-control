@@ -13,6 +13,7 @@ import {
   flowText,
   flowTexts,
   initialValue,
+  numberAttrs,
   isAdvanced,
   kindOf,
   optionsOf,
@@ -360,11 +361,16 @@ export class FlowDialog extends LitElement {
     if (kind === "entity")
       return this.select(f, label, entitiesFor(this.hass!, f.selector?.entity), below);
     const unit = kind === "number" ? unitOf(f) : null;
+    const nums = kind === "number" ? numberAttrs(f) : null;
     return html`<label class="field">
       <span>${label}</span>
       <span class="input-wrap">
         <input
           type=${kind === "time" ? "time" : kind === "number" ? "number" : "text"}
+          step=${nums?.step ?? nothing}
+          min=${nums?.min ?? nothing}
+          max=${nums?.max ?? nothing}
+          inputmode=${nums ? (nums.step === "any" || nums.step.includes(".") ? "decimal" : "numeric") : nothing}
           .value=${kind === "time" ? timeInput(value) : String(value ?? "")}
           ?required=${Boolean(f.required) && kind !== "time"}
           @input=${(e: Event) => this.set(f.name, (e.target as HTMLInputElement).value)}

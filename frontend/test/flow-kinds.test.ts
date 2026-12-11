@@ -26,3 +26,15 @@ describe("flows for chargers, climates and cars", () => {
     expect(flowText(texts, "config_subentries.charger.step.user.description")).toBeNull();
   });
 });
+
+import { numberAttrs } from "../src/flow";
+
+describe("number fields", () => {
+  it("take the step of the selector, so 1.5 °C is allowed", () => {
+    const f: FlowField = { name: "offset", required: true, selector: { number: { min: 0.5, max: 5, step: 0.5, unit_of_measurement: "°C" } } };
+    expect(numberAttrs(f)).toEqual({ step: "0.5", min: "0.5", max: "5" });
+  });
+  it("allow any value without a step", () => {
+    expect(numberAttrs({ name: "x", selector: { number: { step: "any" } } }).step).toBe("any");
+  });
+});
