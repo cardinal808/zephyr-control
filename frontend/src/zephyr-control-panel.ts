@@ -7,7 +7,7 @@ import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
 
 import { actionsOf, minutesLeft, reasonKey, toneOf, type ButtonKey } from "./appliances";
-import { errorCode, errorText, type ApplianceView, type ChargerView, type Snapshot } from "./api";
+import { errorCode, errorText, type ApplianceView, type ChargerView, type EvccView, type Snapshot } from "./api";
 import { chargerTone, chipKey, hhmmOf, kw, kwh, titleOf } from "./charger-rules";
 import { kindBadge } from "./kinds";
 import { setShadow, wouldLine, wouldStyles } from "./shadow";
@@ -28,6 +28,9 @@ import "./dialog";
 import { CHANGED_EVENT } from "./settings";
 import "./charger";
 import "./climate";
+import "./evcc";
+import { evccChip, evccWindows } from "./evcc-rules";
+import { windowText } from "./evcc";
 import { clock, euro } from "./format";
 import { language, t, type Lang } from "./i18n";
 import { theme } from "./theme";
@@ -232,7 +235,7 @@ export class ZephyrControlPanel extends LitElement {
           >
             ${t(lang, "tabs.overview")}
           </button>
-          ${this.data?.chargers?.length
+          ${this.data?.chargers?.length || this.data?.evcc?.length
             ? html`<button
                 class="tab ${this.tab === "charger" ? "on" : ""}"
                 aria-pressed=${this.tab === "charger" ? "true" : "false"}
@@ -273,8 +276,8 @@ export class ZephyrControlPanel extends LitElement {
                 }
               }}
             ></zephyr-control-settings>`
-          : this.tab === "charger" && this.data?.chargers?.length
-            ? html`<div class="chargers ${this.data.chargers.length > 1 ? "two" : ""}">${this.data.chargers.map(
+          : this.tab === "charger" && (this.data?.chargers?.length || this.data?.evcc?.length)
+            ? html`<div class="chargers ${(this.data.chargers?.length ?? 0) + (this.data.evcc?.length ?? 0) > 1 ? "two" : ""}">${(this.data.chargers ?? []).map(
                 (c) => html`<zephyr-control-charger
                   .hass=${this.hass}
                   .language=${lang}
@@ -282,6 +285,14 @@ export class ZephyrControlPanel extends LitElement {
                   .charger=${c}
                   ?dark=${Boolean(this.hass?.themes?.darkMode)}
                 ></zephyr-control-charger>`,
+              )}${(this.data.evcc ?? []).map(
+                (e) => html`<zephyr-control-evcc
+                  .hass=${this.hass}
+                  .language=${lang}
+                  .evcc=${e}
+                  .now=${this.data!.now}
+                  ?dark=${Boolean(this.hass?.themes?.darkMode)}
+                ></zephyr-control-evcc>`,
               )}</div>`
             : this.body(lang)}
       </main>
@@ -310,7 +321,7 @@ export class ZephyrControlPanel extends LitElement {
         ${text}
       </div>`;
     }
-    if (!d.appliances.length && !d.chargers?.length && !d.climates?.length) return this.empty(lang);
+    if (!d.appliances.length && !d.chargers?.length && !d.climates?.length && !d.evcc?.length) return this.empty(lang);
     const active = d.appliances.filter((a) => !isQuiet(a));
     const quiet = d.appliances.filter((a) => isQuiet(a));
     const tonight = plannableTonight(d);
@@ -339,6 +350,7 @@ export class ZephyrControlPanel extends LitElement {
       <div class="grid">
         ${active.map((a) => this.card(lang, a))}
         ${(d.chargers ?? []).map((c) => this.chargerCard(lang, c))}
+        ${(d.evcc ?? []).map((e) => this.evccCard(lang, e, d.now))}
         ${quiet.map((a) => this.quietRow(lang, a))}
       </div>
       ${d.climates?.length
@@ -555,6 +567,31 @@ export class ZephyrControlPanel extends LitElement {
         ? html`<button @click=${() => this.act(a, "plan")}>${t(lang, "button.plan")}</button>`
         : nothing}
     </div>`;
+  }
+
+  /** EVCC in the overview: as compact as the charger card, without controls (EVCC steers). */
+  private evccCard(lang: Lang, e: EvccView, now: string): TemplateResult {
+    const loc = this.locale;
+    const chip = evccChip(e);
+    const nowMs = Date.parse(now);
+    const plan = evccWindows(e)
+      .filter((w) => Date.parse(w.end) > nowMs)
+      .map((w) => windowText(w, nowMs, t(lang, "evcc.now_word")))
+      .join(` ${t(lang, "charger.and")} `);
+    const sub = plan ? t(lang, "evcc.charges_short", { plan }) : t(lang, "evcc.steers_itself");
+    const power = e.charging ? kw(e.power_w ?? 0, loc) : null;
+    return html`<section class="card">
+      <div class="head">
+        ${kindBadge("charger")}
+        <div class="title">
+          <h3>${e.name}</h3>
+          <span class="muted small">${sub}</span>
+        </div>
+        <span class="chip ${chip.tone}">${t(lang, chip.key)}</span>
+      </div>
+      ${power ? html`<div class="ev"><div class="ev-text"><span class="big">${power}</span></div></div>` : nothing}
+      <button class="link" @click=${() => (this.tab = "charger")}>${t(lang, "overview.to_charger")} →</button>
+    </section>`;
   }
 
   private chargerCard(lang: Lang, c: ChargerView): TemplateResult {
