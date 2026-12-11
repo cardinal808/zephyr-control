@@ -206,7 +206,7 @@ class Avoider:
         state = self.hass.states.get(r.climate.climate_entity)
         setpoint = state.attributes.get(ATTR_TEMPERATURE) if state is not None else None
         self.done.add(key)
-        if r.mode == "shadow":
+        if r.in_shadow:
             r._persist()
             r._set_reason_state(EXPENSIVE, CL_AVOIDING)
             return True

@@ -61,6 +61,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
         ws_climate_mode,
         ws_climate_avoid,
         ws_climate_turn_on,
+        ws_shadow,
     ):
         async_register_command(hass, command)
 
@@ -121,6 +122,7 @@ def snapshot(entry: ZephyrControlConfigEntry) -> dict[str, Any]:
     runners = sorted(runtime.runners.values(), key=lambda r: r.appliance.name.lower())
     return {
         "link": {"state": runtime.link.state, "zephyr_version": runtime.link.zephyr_version},
+        "shadow": runtime.shadow.on,
         "now": now.isoformat(),
         "horizon_end": (now + HORIZON).isoformat(),
         "timeline": runtime.overview.as_list(dt_util.utcnow(), dt_util.utcnow() + HORIZON),
@@ -411,3 +413,18 @@ async def ws_climate_avoid(hass: HomeAssistant, connection: ActiveConnection, ms
 async def ws_climate_turn_on(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
     """The user switches the airco on again after Control left it off: the mode and setpoint from before."""
     await _run_climate(hass, connection, msg, lambda r: r.async_turn_on())
+
+
+# --- shadow mode for all devices ----------------------------------------------------------------
+
+
+@websocket_command({vol.Required("type"): f"{DOMAIN}/shadow", vol.Required("shadow"): bool})
+@async_response
+async def ws_shadow(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """Shadow mode for all devices: plan everything, switch nothing (as the switch *Shadow mode*)."""
+    entry = _entry(hass)
+    if entry is None:
+        await _send_error(hass, connection, msg["id"], "not_loaded", "ZEPHYR Control is not loaded")
+        return
+    entry.runtime_data.shadow.set(msg["shadow"])
+    connection.send_result(msg["id"])

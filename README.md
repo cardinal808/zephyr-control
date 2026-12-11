@@ -116,6 +116,9 @@ Control drives **more than one charger** at a time. Each has its own load in ZEP
 
 **Your own charging planner: turn it off.** An automation that switches the charger itself (every minute, on a schedule) is a second captain. Control sees a switch it did not set, stops (*steered by another*) and says so in a notification. Turn that automation off and remove its helpers; *ready by* and the goal in Control replace them.
 
+## Shadow mode
+The switch *Shadow mode* (on the device *ZEPHYR Control*) lets ZEPHYR Control plan everything and switch nothing. Every appliance, charger and heater still asks ZEPHYR for its plan and shows what it would do (state *shadow*, the charger's target), but no appliance is started, no charger switched, no current or phase set, no setpoint raised and no airco switched off. A boost Control already made is put back; a charger Control already switched on is left as it is. Turn it off and Control takes over again at its next step. It is kept over a restart. Beside it, an appliance's own *shadow* and the boost mode *shadow* still work per device. EVCC keeps steering its own charger.
+
 ## Testing without a charger or EVCC
 The folder [`sim/`](sim/README.md) holds a test-only *ZEPHYR simulator*: a simulated charger and a simulated EVCC that ZEPHYR Control can drive and read, without drawing any power. It is not installed with ZEPHYR Control.
 
@@ -135,6 +138,7 @@ For ZEPHYR Control's own panel; your own cards can use it too.
 | `zephyr_control/plan_view` | ZEPHYR's view *Prices and plan* (its action `get_plan_view`) unchanged, at most every 30 s; `null` when ZEPHYR does not have it |
 | `zephyr_control/climate_mode` | `climate_id`, `mode` (`plan`, `solar`, `shadow`, `off`): the boost mode of a heating or cooling device |
 | `zephyr_control/climate_avoid` | `climate_id`, `avoid` (bool): off at expensive moments |
+| `zephyr_control/shadow` | `shadow`: true/false, shadow mode for all devices (as the switch); the snapshot has `shadow` |
 | `zephyr_control/climate_turn_on` | `climate_id`: the user switches the airco on again after Control left it off (error `not_left_off`) |
 
 The chosen start, the costs, the profile and the preview come from ZEPHYR (features `appliance_plan` and `appliance_preview`); a ZEPHYR without them gives `null` and the error `preview_unsupported`. Errors carry a `translation_key`.

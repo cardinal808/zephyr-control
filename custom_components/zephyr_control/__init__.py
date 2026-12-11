@@ -26,16 +26,26 @@ from .charger_runner import ChargerRunner
 from .chargers import chargers_of
 from .climate_runner import ClimateRunner
 from .climates import climates_of
-from .const import CHARGER_STORAGE_KEY, CLIMATE_STORAGE_KEY, LOAD_EV, SIGNAL_UPDATE, STORAGE_KEY, STORAGE_VERSION
+from .const import (
+    CHARGER_STORAGE_KEY,
+    CLIMATE_STORAGE_KEY,
+    LOAD_EV,
+    SETTINGS_STORAGE_KEY,
+    SHADOW,
+    SIGNAL_UPDATE,
+    STORAGE_KEY,
+    STORAGE_VERSION,
+)
 from .evcc import evcc_sources_of
 from .evcc_runner import EvccRunner
 from .grid_share import GridShare
 from .link import ZephyrLink
 from .overview import Overview
 from .runner import ApplianceRunner
+from .shadow import Shadow
 from .websocket_api import async_register_commands
 
-PLATFORMS: list[Platform] = [Platform.BUTTON, Platform.NUMBER, Platform.SELECT, Platform.SENSOR, Platform.TIME]
+PLATFORMS: list[Platform] = [Platform.BUTTON, Platform.NUMBER, Platform.SELECT, Platform.SENSOR, Platform.SWITCH, Platform.TIME]
 
 
 @dataclass
@@ -50,6 +60,7 @@ class ControlRuntime:
     evcc: dict[str, EvccRunner]
     climates: dict[str, ClimateRunner]
     cars: dict[str, Car]
+    shadow: Shadow
 
 
 type ZephyrControlConfigEntry = ConfigEntry[ControlRuntime]
@@ -61,6 +72,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrControlConfigEntry
     appliances = appliances_of(entry)
     # What a run leaves behind over a restart: when it last finished (for the panel).
     store: Store[dict[str, dict[str, str]]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
+    # Shadow mode for all devices (plan, switch nothing), kept over a restart.
+    settings_store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, SETTINGS_STORAGE_KEY)
+    settings = await settings_store.async_load() or {}
+
+    def save_shadow(on: bool) -> None:
+        settings[SHADOW] = on
+        settings_store.async_delay_save(lambda: dict(settings), 1)
+
+    shadow = Shadow(bool(settings.get(SHADOW, False)), save_shadow)
     kept = await store.async_load() or {}
 
     @callback
@@ -124,7 +144,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrControlConfigEntry
     climates = {
         sid: ClimateRunner(hass, link, climate, climate_kept.get(sid), climate_saver(sid)) for sid, climate in climates_of(entry).items()
     }
-    entry.runtime_data = ControlRuntime(link, appliances, runners, store, chargers, overview, log, evcc, climates, cars)
+    for runner in runners.values():
+        runner.shadow = shadow
+    for charger_runner in chargers.values():
+        charger_runner.shadow = shadow
+    for climate_runner in climates.values():
+        climate_runner.shadow = shadow
+    shadow.add_listener(lambda: async_dispatcher_send(hass, SIGNAL_UPDATE))
+    entry.runtime_data = ControlRuntime(link, appliances, runners, store, chargers, overview, log, evcc, climates, cars, shadow)
     entry.async_on_unload(overview.async_start())
     entry.async_on_unload(link.async_start())
     entry.async_on_unload(link.async_add_listener(lambda: async_dispatcher_send(hass, SIGNAL_UPDATE)))

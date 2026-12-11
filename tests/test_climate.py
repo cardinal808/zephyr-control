@@ -534,3 +534,14 @@ async def test_the_panel_switches_avoid(hass: HomeAssistant, hass_ws_client: Web
     assert (await client.receive_json())["success"] and runner.avoider.on
     await client.send_json_auto_id({"type": "zephyr_control/climate_turn_on", "climate_id": KID})
     assert (await client.receive_json())["error"]["code"] == "not_left_off"
+
+
+async def test_shadow_mode_for_all_writes_nothing(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    Zephyr(hass, ALL, power_w=1500)
+    airco = Airco(hass)
+    runner = await _setup(hass)
+    airco.register()
+    assert runner.shadow is not None
+    runner.shadow.set(True)
+    await _tick(hass, freezer)
+    assert runner.mode == "plan" and runner.state == "shadow" and airco.writes == [] and runner.as_dict()["shadow"] is True

@@ -651,3 +651,36 @@ async def test_one_phase_on_little_sun(hass: HomeAssistant, freezer: FrozenDateT
     await runner.async_set_mode("now")
     await _tick(hass, freezer, 700)
     assert peblar.writes.count(("phase", False)) == 1
+
+
+async def test_shadow_mode_plans_but_switches_nothing(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, hass_storage: dict[str, Any], freezer: FrozenDateTimeFactory
+) -> None:
+    zephyr = Zephyr(hass, ALL)
+    peblar = Peblar(hass)
+    hass.states.async_set("sensor.zephyr_grid_headroom", "9000")
+    runner = await _setup(hass)
+    switch = next(e.entity_id for e in er.async_get(hass).entities.values() if e.unique_id.endswith("_shadow"))
+    await hass.services.async_call("switch", "turn_on", {"entity_id": switch}, blocking=True)
+    assert hass.states.get(switch).state == "on"  # type: ignore[union-attr]
+    peblar.register()  # the fake takes over switch.turn_on, so after the shadow switch
+
+    peblar.plug_in()
+    await _tick(hass, freezer)
+    assert len(zephyr.requests) == 1 and runner.target_w == 6900  # planned and shown
+    assert peblar.writes == [] and runner.as_dict()["shadow"] is True  # nothing switched
+    await _tick(hass, freezer, 60)
+    assert peblar.writes == [] and runner.reason != "other_captain"
+
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "zephyr_control/subscribe"})
+    await client.receive_json()
+    assert (await client.receive_json())["event"]["shadow"] is True
+    await client.send_json_auto_id({"type": "zephyr_control/shadow", "shadow": False})
+    while (msg := await client.receive_json()).get("type") != "result":
+        pass
+    assert msg["success"] and hass.states.get(switch).state == "off"  # type: ignore[union-attr]
+    await _tick(hass, freezer)
+    assert peblar.writes == [("current", 10), ("switch", True)]  # Control takes over again
+    await _tick(hass, freezer, 5)
+    assert hass_storage["zephyr_control.settings"]["data"] == {"shadow": False}

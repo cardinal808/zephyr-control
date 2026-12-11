@@ -54,6 +54,7 @@ from .const import (
 )
 from .link import ZephyrLink
 from .overview import Overview
+from .shadow import Shadow
 
 RETRY: Final = timedelta(seconds=30)
 """How often Control checks again whether the appliance is ready."""
@@ -110,6 +111,8 @@ class ApplianceRunner:
         last_finished: datetime | None = None,
         on_finished: Callable[[ApplianceRunner], None] | None = None,
     ) -> None:
+        self.shadow: Shadow | None = None
+        """Shadow mode for all devices (shadow.py): plan, but start nothing."""
         self.hass = hass
         self.link = link
         self.appliance = appliance
@@ -311,7 +314,7 @@ class ApplianceRunner:
                 self._set(STATE_WAITING, reason=reason, by=None)
             self._schedule(RETRY)
             return
-        if not self.appliance.acts:
+        if not self.appliance.acts or (self.shadow is not None and self.shadow.on):
             LOGGER.info("Shadow mode: an appliance (%s) would be started now", self.appliance.kind)
             self._set(STATE_SHADOW, reason=None, by=None)
             return

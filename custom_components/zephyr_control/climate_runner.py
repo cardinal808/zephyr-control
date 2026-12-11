@@ -51,6 +51,7 @@ from .const import (
     ZEPHYR,
 )
 from .link import ZephyrLink
+from .shadow import Shadow
 
 LOOP: Final = timedelta(seconds=30)
 FOREIGN_AFTER: Final = timedelta(minutes=2)
@@ -102,6 +103,8 @@ class ClimateRunner:
         self.planned_kwh: float | None = None
         self.cost: float | None = None
         self.booster = booster_for(hass, climate)
+        self.shadow: Shadow | None = None
+        """Shadow mode for all devices (shadow.py): plan, but write nothing."""
         self.avoider = Avoider(self, stored)
         self.boosting: bool = bool(stored.get("boosting"))
         self._base: Value | None = _value(stored.get("base"), stored.get("hvac"))
@@ -267,7 +270,7 @@ class ClimateRunner:
         room = self._headroom()
         if wanted and room is not None and room < 0:
             wanted, self.reason = False, GRID_LIMIT
-        if wanted and self.mode == BOOST_SHADOW:
+        if wanted and self.in_shadow:
             await self._end(reading)
             self._set(CL_SHADOW)
             return
@@ -375,6 +378,11 @@ class ClimateRunner:
 
     # --- output -------------------------------------------------------------------------------
 
+    @property
+    def in_shadow(self) -> bool:
+        """The boost mode *shadow*, or shadow mode for all devices."""
+        return self.mode == BOOST_SHADOW or (self.shadow is not None and self.shadow.on)
+
     @callback
     def _set_reason_state(self, reason: str, state: str) -> None:
         self.reason = reason
@@ -439,6 +447,7 @@ class ClimateRunner:
         return {
             "state": self.state,
             "mode": self.mode,
+            "shadow": self.in_shadow,
             "reason": self.reason,
             "kind": self.climate.kind,
             "control": self.climate.control,

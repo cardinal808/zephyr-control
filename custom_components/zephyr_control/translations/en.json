@@ -115,6 +115,11 @@
       "goal_soc": {
         "name": "Goal (charge to)"
       }
+    },
+    "switch": {
+      "shadow": {
+        "name": "Shadow mode"
+      }
     }
   },
   "issues": {
