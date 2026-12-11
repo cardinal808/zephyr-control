@@ -1,0 +1,13 @@
+{
+  "domain": "zephyr_sim",
+  "name": "ZEPHYR simulator (test)",
+  "codeowners": ["@cardinal808"],
+  "config_flow": true,
+  "dependencies": ["http"],
+  "documentation": "https://github.com/cardinal808/zephyr-control/tree/main/sim",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

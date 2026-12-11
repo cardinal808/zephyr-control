@@ -1,0 +1,83 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "ZEPHYR simulator",
+        "description": "A simulated charger and EVCC for testing ZEPHYR Control. They draw no power: only the numbers behave as if."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Already set up."
+    }
+  },
+  "entity": {
+    "switch": {
+      "charge": {
+        "name": "Charging"
+      },
+      "car_plugged": {
+        "name": "Car plugged in"
+      },
+      "plan": {
+        "name": "Plan"
+      },
+      "battery_control": {
+        "name": "Battery control (EVCC)"
+      }
+    },
+    "binary_sensor": {
+      "car_connected": {
+        "name": "Car connected"
+      }
+    },
+    "number": {
+      "current": {
+        "name": "Charge current"
+      },
+      "phases": {
+        "name": "Phases"
+      },
+      "car_battery": {
+        "name": "Car battery"
+      },
+      "car_soc_set": {
+        "name": "Set car state of charge"
+      },
+      "target_soc": {
+        "name": "Target state of charge"
+      },
+      "max_current": {
+        "name": "Maximum current"
+      }
+    },
+    "select": {
+      "mode": {
+        "name": "Mode",
+        "state": {
+          "off": "Off",
+          "now": "Now",
+          "smart": "Smart"
+        }
+      }
+    },
+    "time": {
+      "plan_start": {
+        "name": "Plan start"
+      },
+      "plan_end": {
+        "name": "Plan end"
+      }
+    },
+    "sensor": {
+      "power": {
+        "name": "Power"
+      },
+      "energy": {
+        "name": "Energy"
+      },
+      "car_soc": {
+        "name": "Car state of charge"
+      }
+    }
+  }
+}
