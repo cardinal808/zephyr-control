@@ -222,7 +222,7 @@ CL_BLOCKED: Final = "blocked"
 """Someone changed the setpoint or mode during a boost: no boosting until tomorrow (H4)."""
 CL_SHADOW: Final = "shadow"
 CL_OFF: Final = "off"
-CLIMATE_STATES: Final = (CL_IDLE, CL_PLANNED, CL_BOOSTING, CL_BLOCKED, CL_SHADOW, CL_OFF)
+CLIMATE_STATES: Final = (CL_IDLE, CL_PLANNED, CL_BOOSTING, CL_BLOCKED, CL_SHADOW, CL_OFF, "avoiding")
 CLIMATE_STORAGE_KEY: Final = f"{DOMAIN}.climate"
 
 # Two cars, a switch and a car steered by its app (C9, OPDRACHT-control-api-twee-autos).
@@ -264,3 +264,14 @@ DEFAULT_WATER_OFFSET: Final = 5.0
 DEFAULT_MAX_WATER: Final = 55.0
 DEFAULT_WATER_KWH: Final = 2.0
 DEFAULT_WATER_READY_BY: Final = "18:00:00"
+
+# Off at expensive moments (C6d, ONTWERP-C6 §8, H6–H9).
+CL_AVOIDING: Final = "avoiding"
+CONF_AVOID_BLOCK: Final = "avoid_block_min"
+CONF_AVOID_DAY: Final = "avoid_day_min"
+CONF_AVOID_MIN_TEMP: Final = "avoid_min_temp"
+CONF_AVOID_MAX_TEMP: Final = "avoid_max_temp"
+DEFAULT_AVOID_BLOCK: Final = 60
+DEFAULT_AVOID_DAY: Final = 120
+DEFAULT_AVOID_MIN_TEMP: Final = 19.0
+DEFAULT_AVOID_MAX_TEMP: Final = 27.0

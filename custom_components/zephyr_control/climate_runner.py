@@ -29,6 +29,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
 from homeassistant.util import dt as dt_util
 
+from .avoid import Avoider
 from .boosters import DEVICE_OFF, Reading, Value, booster_for, sg_state
 from .climates import Climate
 from .const import (
@@ -101,6 +102,7 @@ class ClimateRunner:
         self.planned_kwh: float | None = None
         self.cost: float | None = None
         self.booster = booster_for(hass, climate)
+        self.avoider = Avoider(self, stored)
         self.boosting: bool = bool(stored.get("boosting"))
         self._base: Value | None = _value(stored.get("base"), stored.get("hvac"))
         """What Control found before the boost (put back afterwards)."""
@@ -206,6 +208,7 @@ class ClimateRunner:
     def _on_plan_changed(self, event: Event[Any]) -> None:
         if event.data.get("load") == self.load:
             self._read_plan(event.data)
+            self.avoider.read_plan(dict(event.data))
             self._update()
 
     async def _loop(self) -> None:
@@ -234,6 +237,8 @@ class ClimateRunner:
                 return
             self.blocked_until = None
             self._persist()
+        if await self.avoider.async_step(now, reading):
+            return  # off at an expensive moment (C6d): the boost waits
         if self.boosting and self._foreign(reading):
             # Someone else changed it during the boost: hands off until tomorrow, nothing put back (H4).
             self.boosting, self._base, self._written = False, None, None
@@ -258,7 +263,7 @@ class ClimateRunner:
         if self.deadline != deadline:
             await self._plan(deadline)
 
-        wanted = self._in_block(now)
+        wanted = self._in_block(now) and not (self.avoider.on and self.avoider.current(now))
         room = self._headroom()
         if wanted and room is not None and room < 0:
             wanted, self.reason = False, GRID_LIMIT
@@ -371,6 +376,20 @@ class ClimateRunner:
     # --- output -------------------------------------------------------------------------------
 
     @callback
+    def _set_reason_state(self, reason: str, state: str) -> None:
+        self.reason = reason
+        self._set(state)
+
+    async def async_set_avoid(self, on: bool) -> None:
+        """The setting *off at expensive moments* (C6d)."""
+        await self.avoider.async_set(on)
+        await self._loop()
+
+    async def async_turn_on(self) -> None:
+        """The user switches the airco on again after Control left it off (C6d, H9: the user's act)."""
+        await self.avoider.async_turn_on()
+        await self._loop()
+
     def _set(self, state: str) -> None:
         self.state = state
         self._report()
@@ -405,6 +424,7 @@ class ClimateRunner:
                     "base": list(self._base) if self._base is not None else None,
                     "written": list(self._written) if self._written is not None else None,
                     "blocked_until": self.blocked_until.isoformat() if self.blocked_until else None,
+                    **self.avoider.store(),
                 }
             )
 
@@ -415,6 +435,7 @@ class ClimateRunner:
         reading = self.booster.read()
         device = self.hass.states.get(self.climate.climate_entity)
         setpoint_device = self.booster.has_setpoint and device is not None
+        avoid = self.avoider.as_dict(dt_util.utcnow())
         return {
             "state": self.state,
             "mode": self.mode,
@@ -436,6 +457,7 @@ class ClimateRunner:
             "cost_eur": self.cost,
             "blocks": self.blocks,
             "blocked_until": iso(self.blocked_until),
+            **avoid,
         }
 
 

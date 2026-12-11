@@ -23,6 +23,10 @@ from .const import (
     CLIMATE_KINDS,
     CONF_ADAPTER,
     CONF_ASSUMED,
+    CONF_AVOID_BLOCK,
+    CONF_AVOID_DAY,
+    CONF_AVOID_MAX_TEMP,
+    CONF_AVOID_MIN_TEMP,
     CONF_BATTERY_KWH,
     CONF_BOOST_KWH,
     CONF_CHARGE_POWER,
@@ -78,6 +82,10 @@ from .const import (
     CONTROL_SWITCH,
     CONTROL_WATER,
     CONTROLS,
+    DEFAULT_AVOID_BLOCK,
+    DEFAULT_AVOID_DAY,
+    DEFAULT_AVOID_MAX_TEMP,
+    DEFAULT_AVOID_MIN_TEMP,
     DEFAULT_BOOST_KWH,
     DEFAULT_CLIMATE_READY_BY,
     DEFAULT_CONFIRM_MIN,
@@ -811,6 +819,14 @@ def _climate_fields(values: dict[str, Any]) -> dict[Any, Any]:
             vol.Required(CONF_MAX_HEAT, default=values.get(CONF_MAX_HEAT, DEFAULT_MAX_HEAT)): _box(15, 28, 0.5, "°C"),
             vol.Required(CONF_MIN_COOL, default=values.get(CONF_MIN_COOL, DEFAULT_MIN_COOL)): _box(16, 28, 0.5, "°C"),
         }
+        boost.update(
+            {
+                vol.Required(CONF_AVOID_BLOCK, default=values.get(CONF_AVOID_BLOCK, DEFAULT_AVOID_BLOCK)): _box(15, 240, 15, "min"),
+                vol.Required(CONF_AVOID_DAY, default=values.get(CONF_AVOID_DAY, DEFAULT_AVOID_DAY)): _box(15, 600, 15, "min"),
+                vol.Required(CONF_AVOID_MIN_TEMP, default=values.get(CONF_AVOID_MIN_TEMP, DEFAULT_AVOID_MIN_TEMP)): _box(10, 25, 0.5, "°C"),
+                vol.Required(CONF_AVOID_MAX_TEMP, default=values.get(CONF_AVOID_MAX_TEMP, DEFAULT_AVOID_MAX_TEMP)): _box(20, 35, 0.5, "°C"),
+            }
+        )
     elif water:
         boost = {
             vol.Required(CONF_OFFSET, default=values.get(CONF_OFFSET, DEFAULT_WATER_OFFSET)): _box(1, 20, 1, "°C"),
@@ -834,11 +850,12 @@ def _clean_climate(base: dict[str, Any], user_input: dict[str, Any]) -> dict[str
     for key in (CONF_POWER, CONF_ENERGY, CONF_EARLIEST):
         if user_input.get(key) in (None, ""):
             data.pop(key, None)
-    for key in (CONF_OFFSET, CONF_MAX_HEAT, CONF_MIN_COOL, CONF_BOOST_KWH):
+    for key in (CONF_OFFSET, CONF_MAX_HEAT, CONF_MIN_COOL, CONF_BOOST_KWH, CONF_AVOID_MIN_TEMP, CONF_AVOID_MAX_TEMP):
         if key in data:
             data[key] = float(data[key])
-    if CONF_POWER_W in data:
-        data[CONF_POWER_W] = int(data[CONF_POWER_W])
+    for key in (CONF_POWER_W, CONF_AVOID_BLOCK, CONF_AVOID_DAY):
+        if key in data:
+            data[key] = int(data[key])
     return data
 
 

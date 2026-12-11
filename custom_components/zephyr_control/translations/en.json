@@ -53,7 +53,8 @@
           "boosting": "Boosting",
           "blocked": "Paused until tomorrow",
           "shadow": "Shadow (would boost)",
-          "off": "Off"
+          "off": "Off",
+          "avoiding": "Off: electricity is expensive"
         }
       },
       "evcc_state": {
@@ -510,7 +511,11 @@
             "boost_kwh": "Boost energy per day",
             "power_w": "Power while boosting",
             "earliest": "Not before",
-            "ready_by": "Done by"
+            "ready_by": "Done by",
+            "avoid_block_min": "Off at most in one go",
+            "avoid_day_min": "Off at most per day",
+            "avoid_min_temp": "Not off below (heating)",
+            "avoid_max_temp": "Not off above (cooling)"
           },
           "data_description": {
             "climate_entity": "The airco or heat pump room unit. Control only boosts while it already heats or cools; it never switches it on or off or changes its mode.",
@@ -519,7 +524,9 @@
             "offset": "Degrees added to the setpoint (heating) or taken off (cooling) in cheap or sunny hours.",
             "boost_kwh": "Energy ZEPHYR may place in the cheapest or sunniest hours each day.",
             "power_w": "Roughly what the device draws while boosting.",
-            "ready_by": "The boost of a day is done by then, before the expensive evening."
+            "ready_by": "The boost of a day is done by then, before the expensive evening.",
+            "avoid_block_min": "Off at expensive moments: ZEPHYR plans no longer off-block than this. Control switches the airco off, never on again.",
+            "avoid_min_temp": "Below this room temperature Control does not switch off while heating."
           }
         },
         "climate": {
@@ -535,7 +542,11 @@
             "boost_kwh": "Boost energy per day",
             "power_w": "Power while boosting",
             "earliest": "Not before",
-            "ready_by": "Done by"
+            "ready_by": "Done by",
+            "avoid_block_min": "Off at most in one go",
+            "avoid_day_min": "Off at most per day",
+            "avoid_min_temp": "Not off below (heating)",
+            "avoid_max_temp": "Not off above (cooling)"
           },
           "data_description": {
             "climate_entity": "The airco or heat pump room unit. Control only boosts while it already heats or cools; it never switches it on or off or changes its mode.",
@@ -544,7 +555,9 @@
             "offset": "Degrees added to the setpoint (heating) or taken off (cooling) in cheap or sunny hours.",
             "boost_kwh": "Energy ZEPHYR may place in the cheapest or sunniest hours each day.",
             "power_w": "Roughly what the device draws while boosting.",
-            "ready_by": "The boost of a day is done by then, before the expensive evening."
+            "ready_by": "The boost of a day is done by then, before the expensive evening.",
+            "avoid_block_min": "Off at expensive moments: ZEPHYR plans no longer off-block than this. Control switches the airco off, never on again.",
+            "avoid_min_temp": "Below this room temperature Control does not switch off while heating."
           }
         },
         "water_heater": {
@@ -871,6 +884,12 @@
     },
     "unknown_climate": {
       "message": "Unknown heating or cooling device."
+    },
+    "not_left_off": {
+      "message": "Control did not leave this airco off, or it is on already."
+    },
+    "climate_left_off": {
+      "message": "{name} has been off since {since}: Control switched it off at an expensive moment and does not switch it on again. It was: {hvac}, {setpoint} °C. Switch it on when you want, in the panel with *Turn on again*."
     }
   }
 }

@@ -12,6 +12,10 @@ from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from .appliances import ApplianceConfigError
 from .const import (
     CLIMATE_KINDS,
+    CONF_AVOID_BLOCK,
+    CONF_AVOID_DAY,
+    CONF_AVOID_MAX_TEMP,
+    CONF_AVOID_MIN_TEMP,
     CONF_BOOST_KWH,
     CONF_CLIMATE,
     CONF_CONTROL,
@@ -30,6 +34,10 @@ from .const import (
     CONTROL_SWITCH,
     CONTROL_WATER,
     CONTROLS,
+    DEFAULT_AVOID_BLOCK,
+    DEFAULT_AVOID_DAY,
+    DEFAULT_AVOID_MAX_TEMP,
+    DEFAULT_AVOID_MIN_TEMP,
     DEFAULT_BOOST_KWH,
     DEFAULT_CLIMATE_READY_BY,
     DEFAULT_MAX_HEAT,
@@ -64,6 +72,10 @@ class Climate:
     """What the device draws while boosting (``max_w`` for ZEPHYR)."""
     earliest: time | None = None
     ready_by: time = time(17, 0)
+    avoid_block_min: int = DEFAULT_AVOID_BLOCK
+    avoid_day_min: int = DEFAULT_AVOID_DAY
+    avoid_min_temp: float = DEFAULT_AVOID_MIN_TEMP
+    avoid_max_temp: float = DEFAULT_AVOID_MAX_TEMP
     """The boost of a day must be done by then (the evening, before the expensive hours)."""
 
     @classmethod
@@ -87,6 +99,10 @@ class Climate:
             power_w=int(data.get(CONF_POWER_W, DEFAULT_POWER_W)),
             earliest=time.fromisoformat(earliest) if earliest else None,
             ready_by=time.fromisoformat(data.get(CONF_READY_BY) or DEFAULT_CLIMATE_READY_BY),
+            avoid_block_min=int(data.get(CONF_AVOID_BLOCK, DEFAULT_AVOID_BLOCK)),
+            avoid_day_min=int(data.get(CONF_AVOID_DAY, DEFAULT_AVOID_DAY)),
+            avoid_min_temp=float(data.get(CONF_AVOID_MIN_TEMP, DEFAULT_AVOID_MIN_TEMP)),
+            avoid_max_temp=float(data.get(CONF_AVOID_MAX_TEMP, DEFAULT_AVOID_MAX_TEMP)),
         )
 
     def as_diagnostics(self) -> dict[str, Any]:
