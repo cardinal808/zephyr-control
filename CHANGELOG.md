@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.1.50 — Panel: shadow mode
+OPDRACHT-control-ui-schaduwmodus, mock approved 11-12.
+- A banner on every tab while shadow mode is on, with "Shadow mode off"; the switch in Settings.
+- On the cards the chip "Shadow" and a dashed line with what Control would do now: start at …, charge at … kW, boost to … °C, switch off until …. A charge point the car's app steers stays as it is.
+
 ### 0.1.49 — Shadow mode for all devices
 - New switch *Shadow mode* on the device *ZEPHYR Control*: everything is planned with ZEPHYR and shown, nothing is switched (appliances, chargers including current and phases, heating and cooling including *off at expensive moments*). Kept over a restart.
 - Websocket command `zephyr_control/shadow`; the snapshot and each charger and climate have `shadow`.
