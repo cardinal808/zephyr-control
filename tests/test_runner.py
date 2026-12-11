@@ -116,8 +116,8 @@ async def test_plug_starts_confirms_and_finishes(hass: HomeAssistant, freezer: F
     Zephyr(hass)
     hass.states.async_set("switch.test_plug", "off")
     hass.states.async_set("sensor.test_plug_power", "0", {"unit_of_measurement": "W"})
-    turn_on = async_mock_service(hass, "switch", "turn_on")
     runner = await _setup(hass, PLUG)
+    turn_on = async_mock_service(hass, "switch", "turn_on")
     events: list[str] = []
 
     @callback
@@ -186,8 +186,8 @@ async def test_already_running_is_left_alone(hass: HomeAssistant) -> None:
     Zephyr(hass)
     hass.states.async_set("switch.test_plug", "on")
     hass.states.async_set("sensor.test_plug_power", "2000", {"unit_of_measurement": "W"})
-    turn_on = async_mock_service(hass, "switch", "turn_on")
     runner = await _setup(hass, PLUG)
+    turn_on = async_mock_service(hass, "switch", "turn_on")
     _fire(hass, "Wasmachine")
     await hass.async_block_till_done()
     assert runner.state == "running" and runner.by == "other" and not turn_on
@@ -197,8 +197,8 @@ async def test_shadow_writes_nothing(hass: HomeAssistant) -> None:
     Zephyr(hass)
     hass.states.async_set("switch.test_plug", "off")
     hass.states.async_set("sensor.test_plug_power", "0")
-    turn_on = async_mock_service(hass, "switch", "turn_on")
     runner = await _setup(hass, {**PLUG, "mode": "shadow"})
+    turn_on = async_mock_service(hass, "switch", "turn_on")
     _fire(hass, "Wasmachine")
     await hass.async_block_till_done()
     assert runner.state == "shadow" and not turn_on
@@ -207,8 +207,8 @@ async def test_shadow_writes_nothing(hass: HomeAssistant) -> None:
 async def test_other_appliance_and_late_events(hass: HomeAssistant) -> None:
     Zephyr(hass)
     hass.states.async_set("switch.test_plug", "off")
-    turn_on = async_mock_service(hass, "switch", "turn_on")
     runner = await _setup(hass, PLUG)
+    turn_on = async_mock_service(hass, "switch", "turn_on")
     _fire(hass, "Droger")
     await hass.async_block_till_done()
     assert runner.state == "idle"
@@ -221,8 +221,8 @@ async def test_no_confirmation_fails(hass: HomeAssistant, freezer: FrozenDateTim
     Zephyr(hass)
     hass.states.async_set("switch.test_plug", "off")
     hass.states.async_set("sensor.test_plug_power", "0")
-    async_mock_service(hass, "switch", "turn_on")
     runner = await _setup(hass, PLUG)
+    async_mock_service(hass, "switch", "turn_on")
     _fire(hass, "Wasmachine")
     await hass.async_block_till_done()
     for _ in range(41):  # 10 minutes of confirmation polls
@@ -253,8 +253,8 @@ async def test_buttons_plan_start_now_and_cancel(hass: HomeAssistant) -> None:
     zephyr = Zephyr(hass)
     hass.states.async_set("switch.test_plug", "off")
     hass.states.async_set("sensor.test_plug_power", "0")
-    turn_on = async_mock_service(hass, "switch", "turn_on")
     runner = await _setup(hass, {**PLUG, "done_by": "17:00:00"})
+    turn_on = async_mock_service(hass, "switch", "turn_on")
 
     await hass.services.async_call("button", "press", {"entity_id": _entity(hass, runner, "plan")}, blocking=True)
     assert zephyr.planned[0]["appliance"] == "Wasmachine" and "T17:00:00" in zephyr.planned[0]["done_before"]
@@ -390,3 +390,16 @@ async def test_lg_presses_only_while_it_stands_still(hass: HomeAssistant, freeze
     for _ in range(41):
         await _later(hass, freezer, timedelta(seconds=15))
     assert len(press) == 1 and runner.state == "failed" and runner.reason == "not_running"
+
+
+async def test_shadow_mode_for_all_starts_nothing(hass: HomeAssistant, hass_storage: dict[str, Any]) -> None:
+    hass_storage["zephyr_control.settings"] = {"version": 1, "minor_version": 1, "key": "zephyr_control.settings", "data": {"shadow": True}}
+    Zephyr(hass)
+    hass.states.async_set("switch.test_plug", "off")
+    hass.states.async_set("sensor.test_plug_power", "0")
+    runner = await _setup(hass, PLUG)  # the appliance itself is in mode control
+    turn_on = async_mock_service(hass, "switch", "turn_on")
+    assert runner.shadow is not None and runner.shadow.on  # kept over a restart
+    _fire(hass, "Wasmachine")
+    await hass.async_block_till_done()
+    assert runner.state == "shadow" and not turn_on

@@ -275,3 +275,7 @@ DEFAULT_AVOID_BLOCK: Final = 60
 DEFAULT_AVOID_DAY: Final = 120
 DEFAULT_AVOID_MIN_TEMP: Final = 19.0
 DEFAULT_AVOID_MAX_TEMP: Final = 27.0
+
+# Shadow mode for all devices: plan, but switch nothing.
+SETTINGS_STORAGE_KEY: Final = f"{DOMAIN}.settings"
+SHADOW: Final = "shadow"

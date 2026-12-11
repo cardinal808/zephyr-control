@@ -95,6 +95,7 @@ from .external import ExternalCharger
 from .grid_share import GridShare
 from .link import ZephyrLink
 from .overview import Overview
+from .shadow import Shadow
 
 LOOP: Final = timedelta(seconds=10)
 REPLAN: Final = timedelta(minutes=15)
@@ -216,6 +217,8 @@ class ChargerRunner:
         self.charger = charger
         self.cars: dict[str, Car] = cars or {}
         self.share = share or GridShare()
+        self.shadow: Shadow | None = None
+        """Shadow mode for all devices (shadow.py): plan and show, but switch nothing."""
         self.share.join(charger.id)
         self.adapter: ChargerAdapter = charger_adapter_for(hass, charger)
         stored = stored or {}
@@ -742,9 +745,15 @@ class ChargerRunner:
         elif now - self._phase_since >= PHASE_AFTER:
             self._want_single, self._phase_since = want, None
 
+    @property
+    def in_shadow(self) -> bool:
+        return self.shadow is not None and self.shadow.on
+
     async def _phases(self, now: datetime) -> None:
         """Switch phases when wanted: paused, at most once per ten minutes; outside solar back to three."""
         c = self.charger
+        if self.in_shadow:
+            return
         current = self.adapter.single_phase()
         if not c.can_switch_phases or current is None:
             return
@@ -819,6 +828,11 @@ class ChargerRunner:
             on = False  # just switched off: wait a minute before starting again
         amps = min(c.max_a, max(c.min_a, math.floor(watts / wpa))) if on else None
         self.target_w = (self.fixed_w() or amps * wpa) if amps is not None else 0
+        if self.in_shadow:
+            # Shadow: what it would do is in target_w; nothing is written, and nothing is ours to watch.
+            self._written_on = self._written_amps = self._written_at = None
+            self._on_since = None
+            return
         if amps is not None and c.current_entity is not None and amps != self._written_amps:
             if self.adapter.current_a() != amps:
                 await self.adapter.async_set_current(amps)
@@ -957,6 +971,7 @@ class ChargerRunner:
             or (EXTERNAL_CAPTAIN if self.external is not None else None)
             or (FULL_OR_ABSENT if session is not None and session.full else None)
             or self.reason,
+            "shadow": self.in_shadow,
             "control": "external" if self.charger.external else ("current" if self.charger.current_entity else "switch"),
             "car": {"id": self.car.id, "name": self.car.name, "soc": self.soc()} if self.car is not None else None,
             "assumed_connected": self.charger.assumed_connected,

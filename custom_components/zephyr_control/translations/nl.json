@@ -115,6 +115,11 @@
       "goal_soc": {
         "name": "Doel (laden tot)"
       }
+    },
+    "switch": {
+      "shadow": {
+        "name": "Schaduwmodus"
+      }
     }
   },
   "issues": {
