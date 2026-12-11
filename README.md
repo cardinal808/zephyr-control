@@ -116,6 +116,9 @@ Control drives **more than one charger** at a time. Each has its own load in ZEP
 
 **Your own charging planner: turn it off.** An automation that switches the charger itself (every minute, on a schedule) is a second captain. Control sees a switch it did not set, stops (*steered by another*) and says so in a notification. Turn that automation off and remove its helpers; *ready by* and the goal in Control replace them.
 
+## Testing without a charger or EVCC
+The folder [`sim/`](sim/README.md) holds a test-only *ZEPHYR simulator*: a simulated charger and a simulated EVCC that ZEPHYR Control can drive and read, without drawing any power. It is not installed with ZEPHYR Control.
+
 ## Panel API (websocket)
 For ZEPHYR Control's own panel; your own cards can use it too.
 

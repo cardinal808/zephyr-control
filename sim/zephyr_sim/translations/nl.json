@@ -1,0 +1,83 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "ZEPHYR-simulator",
+        "description": "Een gesimuleerde laadpaal en EVCC om ZEPHYR Control te testen. Ze verbruiken niets: alleen de getallen doen alsof."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Al ingesteld."
+    }
+  },
+  "entity": {
+    "switch": {
+      "charge": {
+        "name": "Laden"
+      },
+      "car_plugged": {
+        "name": "Auto aangesloten"
+      },
+      "plan": {
+        "name": "Plan"
+      },
+      "battery_control": {
+        "name": "Accusturing (EVCC)"
+      }
+    },
+    "binary_sensor": {
+      "car_connected": {
+        "name": "Auto verbonden"
+      }
+    },
+    "number": {
+      "current": {
+        "name": "Laadstroom"
+      },
+      "phases": {
+        "name": "Fasen"
+      },
+      "car_battery": {
+        "name": "Accu auto"
+      },
+      "car_soc_set": {
+        "name": "Accustand auto zetten"
+      },
+      "target_soc": {
+        "name": "Doel accustand"
+      },
+      "max_current": {
+        "name": "Maximale stroom"
+      }
+    },
+    "select": {
+      "mode": {
+        "name": "Stand",
+        "state": {
+          "off": "Uit",
+          "now": "Nu",
+          "smart": "Slim"
+        }
+      }
+    },
+    "time": {
+      "plan_start": {
+        "name": "Plan start"
+      },
+      "plan_end": {
+        "name": "Plan einde"
+      }
+    },
+    "sensor": {
+      "power": {
+        "name": "Vermogen"
+      },
+      "energy": {
+        "name": "Energie"
+      },
+      "car_soc": {
+        "name": "Accustand auto"
+      }
+    }
+  }
+}
