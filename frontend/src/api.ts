@@ -29,6 +29,8 @@ export interface Snapshot {
   now: string;
   horizon_end: string;
   appliances: ApplianceView[];
+  /** Shadow mode for all devices: plan and show, switch nothing. Absent with an older Control. */
+  shadow?: boolean;
   /** The EV charger (C4); at most one in version 1. Absent with an older Control. */
   chargers?: ChargerView[];
   /** OPDRACHT-control-api-overview §1: price and solar per quarter, now → horizon_end. */
@@ -64,6 +66,8 @@ export interface ClimateView {
   blocks: { start: string; end: string; power_w?: number | null }[];
   blocked_until: string | null;
   /** C6d (ONTWERP-C6 §8): off at expensive moments. Absent while Control has not built it. */
+  /** Shadow mode for all devices, or the boost mode *shadow*. */
+  shadow?: boolean;
   avoid?: boolean;
   avoid_blocks?: { start: string; end: string }[];
   avoid_until?: string | null;
@@ -165,6 +169,8 @@ export interface ChargerView {
   external_window?: { start: string; end: string } | null;
   advice?: { start: string; end: string; kwh: number; cost_eur: number; saving_eur: number | null } | null;
   power_estimate_w?: number | null;
+  /** Shadow mode for all devices: the charger keeps its state and target_w (what it would do). */
+  shadow?: boolean;
 }
 
 export interface CarView {

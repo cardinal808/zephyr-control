@@ -9,6 +9,7 @@ import { errorText, type Snapshot } from "./api";
 import { element } from "./define";
 import { entries, listSubentries, removeAppliance, SUBENTRY_TYPES, type SubentryInfo } from "./flow";
 import { kindBadge } from "./kinds";
+import { setShadow } from "./shadow";
 import "./flow-dialog";
 import { t, type Lang } from "./i18n";
 import { theme } from "./theme";
@@ -48,6 +49,7 @@ export class Settings extends LitElement {
   /** The chooser *Wat voeg je toe?* is open, with this kind selected. */
   @state() private choosing: string | null = null;
   @state() private subentries: SubentryInfo[] | null = null;
+  @state() private shadowBusy = false;
   @state() private asking: string | null = null;
   @state() private error = "";
 
@@ -70,6 +72,19 @@ export class Settings extends LitElement {
       if (this.adding) this.openAdd();
     } catch (err) {
       this.error = t(this.language, "failed", { error: errorText(err) });
+    }
+  }
+
+  private async shadow(on: boolean): Promise<void> {
+    if (!this.hass) return;
+    this.shadowBusy = true;
+    this.error = "";
+    try {
+      await setShadow(this.hass, on);
+    } catch (err) {
+      this.error = errorText(err);
+    } finally {
+      this.shadowBusy = false;
     }
   }
 
@@ -138,6 +153,24 @@ export class Settings extends LitElement {
         })}
         ${this.error ? html`<div class="note bad">${this.error}</div>` : nothing}
       </section>
+      ${this.data && typeof this.data.shadow === "boolean"
+        ? html`<section class="card">
+            <h2>${t(lang, "shadow_mode.title")}</h2>
+            <label class="switch-row">
+              <input
+                type="checkbox"
+                role="switch"
+                .checked=${Boolean(this.data.shadow)}
+                ?disabled=${this.shadowBusy}
+                @change=${(e: Event) => this.shadow((e.target as HTMLInputElement).checked)}
+              />
+              <span class="switch-text">
+                <b>${t(lang, "shadow_mode.switch")}</b>
+                <span class="muted small">${t(lang, "shadow_mode.switch_hint")}</span>
+              </span>
+            </label>
+          </section>`
+        : nothing}
       <section class="card">
         <h2>${t(lang, "settings.link")}</h2>
         <div class="facts">
@@ -336,6 +369,52 @@ export class Settings extends LitElement {
         flex: 1;
         font-size: 17px;
         font-weight: 600;
+      }
+      .switch-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: var(--z-bg);
+        cursor: pointer;
+      }
+      .switch-row input {
+        appearance: none;
+        flex: none;
+        width: 40px;
+        height: 24px;
+        margin: 0;
+        border-radius: 999px;
+        background: var(--z-track);
+        position: relative;
+        cursor: pointer;
+      }
+      .switch-row input::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #fff;
+        transition: left 0.15s;
+      }
+      .switch-row input:checked {
+        background: var(--z-accent);
+      }
+      .switch-row input:checked::after {
+        left: 19px;
+      }
+      .switch-row input:focus-visible {
+        outline: 2px solid var(--z-accent);
+        outline-offset: 2px;
+      }
+      .switch-text {
+        display: grid;
+        gap: 2px;
+        font-size: 14px;
       }
       .group h3 {
         margin: 12px 0 4px;

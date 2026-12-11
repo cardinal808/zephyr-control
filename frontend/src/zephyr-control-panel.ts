@@ -10,6 +10,7 @@ import { actionsOf, minutesLeft, reasonKey, toneOf, type ButtonKey } from "./app
 import { errorCode, errorText, type ApplianceView, type ChargerView, type Snapshot } from "./api";
 import { chargerTone, chipKey, hhmmOf, kw, kwh, titleOf } from "./charger-rules";
 import { kindBadge } from "./kinds";
+import { setShadow, wouldLine, wouldStyles } from "./shadow";
 import "./log";
 import {
   isQuiet,
@@ -85,6 +86,7 @@ export class ZephyrControlPanel extends LitElement {
   @state() private planning: string | null = null;
   @state() private tab: "appliances" | "charger" | "settings" = "appliances";
   @state() private adding = false;
+  @state() private shadowBusy = false;
   @state() private planView: PlanViewState = { kind: "unknown" };
   private planViewAsked = 0;
   private planViewTimer?: number;
@@ -255,6 +257,7 @@ export class ZephyrControlPanel extends LitElement {
           : nothing}
       </header>
       <main>
+        ${this.data?.shadow ? this.shadowBanner(lang) : nothing}
         ${this.tab === "settings"
           ? html`<zephyr-control-settings
               .hass=${this.hass}
@@ -389,7 +392,7 @@ export class ZephyrControlPanel extends LitElement {
       const left = minutesTo(now.planned_finish, nowMs);
       tiles.push(tile(t(lang, "overview.now"), now.name, left !== null ? t(lang, "overview.running_left", { time: duration(left, lang) }) : t(lang, "state.running")));
     } else if (charger?.state === "charging") {
-      tiles.push(tile(t(lang, "overview.now"), charger.name, `${t(lang, "charger.state.charging")}${charger.power_w ? ", " + kw(charger.power_w, loc) : ""}`));
+      tiles.push(tile(t(lang, "overview.now"), charger.name, `${t(lang, charger.shadow ? "shadow_mode.would_charge_window" : "charger.state.charging")}${charger.power_w ? ", " + kw(charger.power_w, loc) : ""}`));
     } else tiles.push(tile(t(lang, "overview.now"), t(lang, "overview.nothing"), t(lang, "overview.nothing_runs")));
     if (next) {
       const at = clock(next.planned_start ?? null, loc);
@@ -405,7 +408,12 @@ export class ZephyrControlPanel extends LitElement {
       );
     }
     if (charger) {
-      const value = charger.soc != null ? `${Math.round(charger.soc)}%` : t(lang, `charger.state.${charger.state}`);
+      const value =
+        charger.soc != null
+          ? `${Math.round(charger.soc)}%`
+          : charger.shadow && charger.state === "charging"
+            ? t(lang, "shadow_mode.would_charge_window")
+            : t(lang, `charger.state.${charger.state}`);
       const ready = hhmmOf(charger.ready_by) ?? charger.default_ready_by ?? null;
       tiles.push(tile(t(lang, "tabs.charger"), value, ready ? t(lang, "charger.ready_by", { time: ready }) : null));
     }
@@ -451,6 +459,41 @@ export class ZephyrControlPanel extends LitElement {
     return a.done_by ? t(lang, "sub.done_by", { time: a.done_by }) : null;
   }
 
+  /** The banner on every tab while shadow mode is on, with the way out. */
+  private shadowBanner(lang: Lang): TemplateResult {
+    return html`<div class="shadow-bar" role="status">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" />
+      </svg>
+      <span class="shadow-text"><b>${t(lang, "shadow_mode.on")}</b><span>${t(lang, "shadow_mode.explain")}</span></span>
+      <button ?disabled=${this.shadowBusy} @click=${() => this.shadowOff()}>${t(lang, "shadow_mode.turn_off")}</button>
+    </div>`;
+  }
+
+  private async shadowOff(): Promise<void> {
+    if (!this.hass) return;
+    this.shadowBusy = true;
+    try {
+      await setShadow(this.hass, false);
+    } catch (err) {
+      this.error = { id: "", text: errorText(err) };
+    } finally {
+      this.shadowBusy = false;
+    }
+  }
+
+  /** In shadow: what the appliance would do. */
+  private wouldAppliance(lang: Lang, a: ApplianceView): TemplateResult | typeof nothing {
+    const shadow = a.mode === "shadow" || a.state === "shadow" || (this.data?.shadow && a.mode !== "off");
+    if (!shadow) return nothing;
+    const at = clock(a.planned_start, this.locale);
+    if (!at) return a.mode === "shadow" ? html`<div class="muted">${t(lang, "shadow")}</div>` : nothing;
+    const parts = [t(lang, "shadow_mode.would_start", { time: at })];
+    if (a.profile?.energy_kwh != null) parts.push(kwh(a.profile.energy_kwh, this.locale) ?? "");
+    if (a.cost_eur != null) parts.push(euro(a.cost_eur, this.locale));
+    return wouldLine(t(lang, "shadow_mode.would"), parts.filter(Boolean).join(" · "));
+  }
+
   private card(lang: Lang, a: ApplianceView): TemplateResult {
     const loc = this.locale;
     const nowMs = Date.now();
@@ -478,9 +521,7 @@ export class ZephyrControlPanel extends LitElement {
                 : nothing}
             </div>`
           : nothing}
-        ${a.mode === "shadow"
-          ? html`<div class="muted">${t(lang, "shadow")}</div>`
-          : nothing}
+        ${this.wouldAppliance(lang, a)}
         ${power
           ? html`<div class="power"><span class="big">${power}</span><span class="muted">${t(lang, "charger.now")}</span></div>`
           : nothing}
@@ -612,6 +653,7 @@ export class ZephyrControlPanel extends LitElement {
   }
 
   static override styles = [
+    wouldStyles,
     theme,
     css`
       :host {
@@ -767,6 +809,38 @@ export class ZephyrControlPanel extends LitElement {
       }
       .small {
         font-size: 13px;
+      }
+      .shadow-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 16px;
+        padding: 12px 16px;
+        border-radius: 12px;
+        background: var(--z-warn-bg);
+        color: var(--z-warn-text);
+        border: 1px solid color-mix(in srgb, var(--z-warn-text) 25%, transparent);
+      }
+      .shadow-text {
+        flex: 1;
+        min-width: 200px;
+        display: grid;
+        gap: 2px;
+        font-size: 13px;
+      }
+      .shadow-text b {
+        font-size: 15px;
+      }
+      .shadow-bar button {
+        min-height: 40px;
+        padding: 0 14px;
+        border-radius: 10px;
+        border: 1px solid var(--z-warn-text);
+        background: transparent;
+        color: var(--z-warn-text);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
       }
       .note {
         padding: 10px 12px;

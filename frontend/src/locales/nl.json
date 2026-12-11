@@ -208,7 +208,8 @@
       "solar": "Alleen zon",
       "external": "Via de app",
       "full_or_absent": "Vol of geen auto",
-      "wait_sun": "Wacht op zon"
+      "wait_sun": "Wacht op zon",
+      "shadow": "Schaduw"
     },
     "mode": {
       "plan": "Volgens plan",
@@ -430,5 +431,24 @@
     "avoid_max": "niet boven {temp}",
     "off_blocks": "Uit-blokken",
     "saves": "Scheelt"
+  },
+  "shadow_mode": {
+    "title": "Schaduwmodus",
+    "on": "Schaduwmodus staat aan",
+    "explain": "Control plant alles bij ZEPHYR en laat het hier zien, maar schakelt niets: geen apparaat, laadpaal of airco.",
+    "turn_off": "Schaduwmodus uit",
+    "switch": "Plannen en tonen, niets schakelen",
+    "switch_hint": "Om te zien wat Control zou doen, voordat het echt mag schakelen. Blijft aan na een herstart.",
+    "would": "Zou nu:",
+    "would_later": "Zou:",
+    "would_start": "starten om {time}",
+    "would_charge": "laden met {power}",
+    "would_charge_window": "Zou laden",
+    "would_boost": "boosten tot {time}",
+    "would_boost_to": "boosten naar {temp} tot {time}",
+    "would_boost_at": "boosten om {time}",
+    "would_off": "uitzetten tot {time} (stroom duur)",
+    "would_off_at": "uitzetten {from} – {to}",
+    "external": "Schaduwmodus verandert hier niets: Control stuurt dit laadpunt toch niet."
   }
 }

@@ -45,3 +45,11 @@ describe("two chargers (C9)", () => {
     expect(notesOf(c({ reason: "grid_limit" }), [c({ id: "b", state: "idle" })])[0].key).toBe("charger.reason.grid_limit");
   });
 });
+
+describe("shadow mode", () => {
+  it("shows the charger as shadow, but not one the app steers", () => {
+    expect(chipKey(c({ shadow: true }))).toBe("charger.state.shadow");
+    expect(chargerTone(c({ shadow: true }))).toBe("warn");
+    expect(chipKey(c({ shadow: true, control: "external" }))).toBe("charger.state.external");
+  });
+});

@@ -5,6 +5,7 @@ import { property, state } from "lit/decorators.js";
 
 import { errorText, type ChargerView, type Snapshot } from "./api";
 import { acceptPower, setCar, setMode } from "./charger-control";
+import { wouldLine, wouldStyles } from "./shadow";
 import "./charger-dialog";
 import {
   MODES,
@@ -130,10 +131,13 @@ export class ChargerCard extends LitElement {
           <span class="chip ${chargerTone(c)}">${t(lang, chipKey(c))}</span>
         </div>
         ${this.cars(c)}
+        ${c.shadow && !external && c.target_w && c.state !== "done" && c.state !== "idle"
+          ? wouldLine(t(lang, "shadow_mode.would"), t(lang, "shadow_mode.would_charge", { power: kw(c.target_w, loc) ?? "" }))
+          : nothing}
         ${external ? this.external(c) : nothing}
         ${!external && windowLine && session && c.state !== "done"
           ? html`<div class="window">
-              <span class="muted small">${t(lang, "charger.charges")}</span>
+              <span class="muted small">${t(lang, c.shadow ? "shadow_mode.would_charge_window" : "charger.charges")}</span>
               <span class="big">${windowLine}${c.planned_kwh != null ? ` · ${kwh(c.planned_kwh, loc)}` : ""}</span>
             </div>`
           : nothing}
@@ -345,6 +349,7 @@ export class ChargerCard extends LitElement {
           </div>`
         : nothing}
       <span class="muted small">${t(lang, "charger.external_note")}</span>
+      ${this.data?.shadow ? html`<span class="muted small">${t(lang, "shadow_mode.external")}</span>` : nothing}
     `;
   }
 
@@ -390,6 +395,7 @@ export class ChargerCard extends LitElement {
   }
 
   static override styles = [
+    wouldStyles,
     theme,
     css`
       :host {

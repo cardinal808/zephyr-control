@@ -20,7 +20,7 @@ export function climateChip(c: ClimateView): { key: string; tone: Tone } {
   if (c.reason === "other_captain") return { key: "climate.chip.other_captain", tone: "warn" };
   if (c.state === "off" || c.mode === "off") return { key: "climate.chip.off", tone: "neutral" };
   if (c.reason === "device_off") return { key: "climate.chip.device_off", tone: "neutral" };
-  if (c.state === "shadow") return { key: "climate.chip.shadow", tone: "neutral" };
+  if (c.state === "shadow" || c.shadow) return { key: "climate.chip.shadow", tone: "warn" };
   if (c.state === "planned") return { key: "climate.chip.planned", tone: "info" };
   if (c.mode === "solar") return { key: "climate.chip.wait_sun", tone: "neutral" };
   return { key: "climate.chip.idle", tone: "neutral" };

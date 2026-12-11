@@ -5,6 +5,7 @@ import type { Tone } from "./appliances";
 export const MODES = ["plan", "now", "solar", "off"] as const;
 
 export function chargerTone(c: ChargerView): Tone {
+  if (c.shadow && c.control !== "external") return "warn";
   if (c.control === "external" || c.reason === "full_or_absent" || c.reason === "no_surplus") return "neutral";
   switch (c.state) {
     case "charging":
@@ -22,6 +23,7 @@ export function chargerTone(c: ChargerView): Tone {
 /** The chip's text key: the state, but *Alleen zon* while charging on solar (mock). */
 export function chipKey(c: ChargerView): string {
   if (c.control === "external") return "charger.state.external";
+  if (c.shadow) return "charger.state.shadow";
   if (c.reason === "full_or_absent") return "charger.state.full_or_absent";
   if (c.reason === "no_surplus") return "charger.state.wait_sun";
   if (c.mode === "solar" && (c.state === "charging" || c.state === "connected"))
