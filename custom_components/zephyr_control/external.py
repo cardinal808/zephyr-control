@@ -22,7 +22,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, LOGGER, ZEPHYR
-from .overview import read_conflicts
+from .feedback import PlanFeedback
 
 if TYPE_CHECKING:
     from .charger_runner import ChargerRunner
@@ -81,7 +81,7 @@ class ExternalCharger:
         self._soc_from: tuple[datetime, float] | None = None
         self._short_since: datetime | None = None
         self._warned_grid = False
-        self.feedback: list[dict[str, Any]] | None = None
+        self.plan_feedback = PlanFeedback()
 
     def _state(self, entity_id: str | None) -> str | None:
         state = self.hass.states.get(entity_id) if entity_id else None
@@ -217,16 +217,21 @@ class ExternalCharger:
             "external_window": {"start": dt_util.as_local(w[0]).isoformat(), "end": dt_util.as_local(w[1]).isoformat()} if w else None,
             "advice": self.advice,
             "conflicts": self.conflicts(),
+            "feedback": feedback.as_dict() if (feedback := self._feedback()) is not None else None,
         }
 
     def on_feedback(self, data: dict[str, Any]) -> None:
-        self.feedback = read_conflicts(data.get("conflicts"))
+        self.plan_feedback.update(data)
 
-    def conflicts(self) -> list[dict[str, Any]] | None:
-        """Z9: where the app's window and the house go over the grid limit; None without feature plan_feedback."""
+    def _feedback(self) -> PlanFeedback | None:
+        """Z9: where the app's window goes over the grid limit, and what it costs; None without feature plan_feedback."""
         r = self.runner
         if not r.link.has("plan_feedback"):
             return None
-        if self.feedback is not None:
-            return self.feedback
-        return r.overview.conflicts.get(r.load, []) if r.overview is not None else []
+        if self.plan_feedback.data is None and r.overview is not None and r.load in r.overview.feedback:
+            self.plan_feedback.update(r.overview.feedback[r.load])
+        return self.plan_feedback
+
+    def conflicts(self) -> list[dict[str, Any]] | None:
+        feedback = self._feedback()
+        return feedback.conflicts() if feedback is not None else None

@@ -33,6 +33,8 @@ class Overview:
         self.slots: list[dict[str, Any]] = []
         """{start (datetime, UTC), end, price, solar_kw, indicative}, in time order."""
         self.conflicts: dict[str, list[dict[str, Any]]] = {}
+        self.feedback: dict[str, dict[str, Any]] = {}
+        """Z9 as get_plan gives it per load (conflicts, cost, saving, best), for after a restart."""
         """Z9 (feature plan_feedback): per load with fixed blocks, where it and the house go over the grid limit."""
 
     @callback
@@ -75,6 +77,9 @@ class Overview:
         self.slots = _slots(plan.get("timeline"))
         flexible = plan.get("flexible")
         loads = flexible.get("loads") if isinstance(flexible, dict) else None
+        self.feedback = {
+            str(load): dict(data) for load, data in (loads.items() if isinstance(loads, dict) else []) if isinstance(data, dict)
+        }
         self.conflicts = {
             str(load): read_conflicts(data.get("conflicts"))
             for load, data in (loads.items() if isinstance(loads, dict) else [])
