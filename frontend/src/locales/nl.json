@@ -301,7 +301,8 @@
       "solar": "laden op zon",
       "ready_by": "klaar om",
       "normal": "normaal",
-      "avoid": "uit: stroom duur"
+      "avoid": "uit: stroom duur",
+      "own_plan": "plan van EVCC of de app"
     },
     "appliances": "Apparaten",
     "plan_tonight": "Alles voor vannacht plannen",
@@ -450,5 +451,45 @@
     "would_off": "uitzetten tot {time} (stroom duur)",
     "would_off_at": "uitzetten {from} – {to}",
     "external": "Schaduwmodus verandert hier niets: Control stuurt dit laadpunt toch niet."
+  },
+  "evcc": {
+    "state": {
+      "unreachable": "Niet bereikbaar",
+      "two_controllers": "Twee regelaars",
+      "charging": "Laadt",
+      "charging_solar": "Laadt op zon",
+      "no_car": "Geen auto",
+      "off": "Uit",
+      "planned": "Gepland",
+      "solar": "Wacht op zon",
+      "now": "Laadt nu",
+      "idle": "Niets gepland"
+    },
+    "mode": {
+      "off": "Uit",
+      "now": "Nu",
+      "minpv": "Min+PV",
+      "pv": "PV"
+    },
+    "mode_is": "stand: {mode}",
+    "steers_itself": "stuurt zelf",
+    "car_connected": "auto aangesloten",
+    "no_answer": "EVCC antwoordt niet",
+    "charges": "EVCC laadt",
+    "charges_short": "EVCC laadt {plan}",
+    "now_word": "nu",
+    "power_now": "Vermogen nu",
+    "ready": "Klaar om",
+    "saved": "Bespaard",
+    "no_car": "Geen auto aangesloten.",
+    "not_steered": "Control stuurt EVCC niet: het plan van EVCC telt mee bij ZEPHYR (accu en netruimte).",
+    "note": {
+      "unreachable": "EVCC is niet bereikbaar. ZEPHYR rekent zonder het plan van EVCC tot hij terug is.",
+      "loadpoint_not_found": "EVCC antwoordt, maar dit laadpunt bestaat daar niet (meer). Kijk bij Wijzigen welk laadpunt is gekozen.",
+      "battery_control": "EVCC regelt ook de thuisaccu. Dan sturen ZEPHYR en EVCC allebei de accu: zet in EVCC 'accu beïnvloeden' uit.",
+      "solar": "EVCC laadt op zon. ZEPHYR ziet het laden live, maar niet vooraf.",
+      "no_fixed_blocks": "Deze ZEPHYR kan het plan van EVCC nog niet meenemen (nieuwere versie nodig).",
+      "grid_limit": "Boven de netgrens van {from} tot {to}."
+    }
   }
 }
