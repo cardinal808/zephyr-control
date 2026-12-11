@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.1.46 — Fixed
+- Settings: number fields accept the steps Control allows, such as 1.5 °C for the boost (the browser took only whole numbers).
+
 ### 0.1.45 — Airco off at expensive moments
 ONTWERP-C6 §8 (C6d), OPDRACHT-control-api-klimaat-uit (UI-chat).
 - New setting *off at expensive moments* for an airco or heat pump room: ZEPHYR picks the moments (`plan_avoid`), Control switches the airco off and never on again; after the block a notification and *Turn on again* in the panel (`climate_turn_on`). Limits: off at most 60 min in one go, 2 hours a day, not in a room below 19 °C (heating) or above 27 °C (cooling).
