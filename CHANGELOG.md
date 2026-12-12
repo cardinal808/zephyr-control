@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.1.52 — No double consumers in ZEPHYR, and taken out again
+- Control keeps which large consumers it made in ZEPHYR (`register_load`) and takes them out (`unregister_load`) when the device is removed in Control, when its counter no longer fits, or when ZEPHYR Control is removed. The user's own consumer in ZEPHYR is never removed; when a device turns out to be one, the consumer Control made for it earlier goes.
+- A kWh counter that starts again per run, session or day (`…_cycle`, `…_session…`, `…_today`) or is not a total is refused when adding a charger, EVCC charger or heating device; one set up earlier gets a notice in *Repairs* and is not registered.
+
 ### 0.1.51 — Panel: EVCC chargers
 OPDRACHT-control-ui-evcc, mock approved 12-12.
 - Overview and the charger tab show EVCC loadpoints (the tab also with only EVCC): EVCC's mode and plan as a window ("EVCC charges 01:00 – 04:00 · 11 kWh"), the power now, ready by, the saving when there is one, grid-limit conflicts, solar, and warnings for two controllers and unreachable. No controls: EVCC steers.
