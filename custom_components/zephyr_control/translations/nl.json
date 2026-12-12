@@ -487,7 +487,8 @@
         "planned_window_required": "Kies de geplande start en stop uit de integratie van de auto.",
         "phase_line_unknown": "Kies L1, L2 of L3.",
         "energy_per_run": "Deze teller begint per beurt, sessie of dag weer bij 0. ZEPHYR heeft een teller nodig die blijft oplopen (een totaal, bijvoorbeeld `…_total` of *lifetime*).",
-        "energy_not_total": "Deze sensor is geen kWh-totaal (de state class is niet *total* of *total increasing*). Kies een teller die blijft oplopen."
+        "energy_not_total": "Deze sensor is geen kWh-totaal (de state class is niet *total* of *total increasing*). Kies een teller die blijft oplopen.",
+        "consumer_in_zephyr": "Dit apparaat staat al als grote verbruiker in ZEPHYR: {consumer}, met de teller {counter}. Die teller staat nu ingevuld: sla op om de verbruiker van ZEPHYR te gebruiken, dan komt hij er niet dubbel in. Sla nog een keer op met je eigen keuze om die te houden."
       },
       "abort": {
         "single_charger": "Deze versie stuurt één laadpaal; die is al ingesteld.",
@@ -720,7 +721,8 @@
         "relays_required": "Kies twee verschillende schakelaars voor de SG-ready-contacten.",
         "unknown_control": "Onbekende manier van sturen.",
         "energy_per_run": "Deze teller begint per beurt, sessie of dag weer bij 0. ZEPHYR heeft een teller nodig die blijft oplopen (een totaal, bijvoorbeeld `…_total` of *lifetime*).",
-        "energy_not_total": "Deze sensor is geen kWh-totaal (de state class is niet *total* of *total increasing*). Kies een teller die blijft oplopen."
+        "energy_not_total": "Deze sensor is geen kWh-totaal (de state class is niet *total* of *total increasing*). Kies een teller die blijft oplopen.",
+        "consumer_in_zephyr": "Dit apparaat staat al als grote verbruiker in ZEPHYR: {consumer}, met de teller {counter}. Die teller staat nu ingevuld: sla op om de verbruiker van ZEPHYR te gebruiken, dan komt hij er niet dubbel in. Sla nog een keer op met je eigen keuze om die te houden."
       },
       "abort": {
         "reconfigure_successful": "Opgeslagen."

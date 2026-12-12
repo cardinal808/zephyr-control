@@ -487,7 +487,8 @@
         "planned_window_required": "Pick the planned start and stop from the car's integration.",
         "phase_line_unknown": "Pick L1, L2 or L3.",
         "energy_per_run": "This counter starts again at 0 for each run, session or day. ZEPHYR needs a counter that keeps rising (a total, for example `…_total` or *lifetime*).",
-        "energy_not_total": "This sensor is not a kWh total (its state class is not *total* or *total increasing*). Choose a counter that keeps rising."
+        "energy_not_total": "This sensor is not a kWh total (its state class is not *total* or *total increasing*). Choose a counter that keeps rising.",
+        "consumer_in_zephyr": "This device is already a large consumer in ZEPHYR: {consumer}, with the counter {counter}. That counter is filled in now: save to use ZEPHYR's consumer, so it is not added twice. Save again with your own choice to keep that."
       },
       "abort": {
         "single_charger": "This version drives one EV charger; it is already set up.",
@@ -720,7 +721,8 @@
         "relays_required": "Pick two different switches for the SG-ready contacts.",
         "unknown_control": "Unknown way of control.",
         "energy_per_run": "This counter starts again at 0 for each run, session or day. ZEPHYR needs a counter that keeps rising (a total, for example `…_total` or *lifetime*).",
-        "energy_not_total": "This sensor is not a kWh total (its state class is not *total* or *total increasing*). Choose a counter that keeps rising."
+        "energy_not_total": "This sensor is not a kWh total (its state class is not *total* or *total increasing*). Choose a counter that keeps rising.",
+        "consumer_in_zephyr": "This device is already a large consumer in ZEPHYR: {consumer}, with the counter {counter}. That counter is filled in now: save to use ZEPHYR's consumer, so it is not added twice. Save again with your own choice to keep that."
       },
       "abort": {
         "reconfigure_successful": "Saved."

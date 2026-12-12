@@ -37,6 +37,7 @@ from .const import (
     STORAGE_KEY,
     STORAGE_VERSION,
 )
+from .consumers import async_get_consumers, is_ours
 from .counters import counter_problem
 from .evcc import evcc_sources_of
 from .evcc_runner import EvccRunner
@@ -223,17 +224,25 @@ def _clean_up_once(
         if done or not link.has("register_load"):
             return
         done = True
-        hass.async_create_task(_clean_up(hass, registrations, meters), f"{DOMAIN}: clean up loads in ZEPHYR")
+        hass.async_create_task(_clean_up(hass, link, registrations, meters), f"{DOMAIN}: clean up loads in ZEPHYR")
 
     return check
 
 
-async def _clean_up(hass: HomeAssistant, registrations: Registrations, meters: dict[str, tuple[str | None, str]]) -> None:
+async def _clean_up(hass: HomeAssistant, link: ZephyrLink, registrations: Registrations, meters: dict[str, tuple[str | None, str]]) -> None:
     keep = {owner for owner, (counter, _) in meters.items() if counter and counter_problem(hass, counter) is None}
     await registrations.async_clean_up(keep)
     for owner, (counter, load) in meters.items():
         if counter and owner not in keep:
             await registrations.async_unregister(load)  # made by an earlier version, before the list was kept
+    # With ZEPHYR's list: any load of Control's that no device here uses any more (also from older versions).
+    consumers = await async_get_consumers(hass, link.has("list_consumers"))
+    if consumers is None:
+        return
+    in_use = {meters[owner][1] for owner in keep} | set(registrations.loads.values())
+    for consumer in consumers:
+        if is_ours(consumer) and consumer["id"] not in in_use:
+            await registrations.async_unregister(consumer["id"])
 
 
 async def _async_reload(hass: HomeAssistant, entry: ZephyrControlConfigEntry) -> None:

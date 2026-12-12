@@ -128,6 +128,7 @@ from .const import (
     WASHER,
     ZEPHYR,
 )
+from .consumers import async_get_consumers, existing_consumer
 from .counters import counter_problem
 from .evcc import EvccError, async_read_state, normalize_url, read_loadpoint, validate_evcc
 
@@ -202,6 +203,36 @@ def _counter_errors(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, str]
     """A kWh counter that starts again per run or day is no meter for ZEPHYR (counters.py)."""
     problem = counter_problem(hass, data.get(CONF_ENERGY))
     return {CONF_ENERGY: problem} if problem else {}
+
+
+class _ZephyrKnows:
+    """Is this device already a large consumer in ZEPHYR, with another counter (feature list_consumers)?
+
+    Then the form says so and proposes ZEPHYR's counter: with the same counter ``register_load``
+    uses that consumer (``known``) and adds no second one. A second submit with the user's own
+    choice is accepted, and so is any choice when ZEPHYR's counter would not fit (counters.py).
+    """
+
+    def __init__(self) -> None:
+        self.warned: tuple[str, Any] | None = None
+        self.placeholders: dict[str, str] = {"consumer": "", "counter": ""}
+
+    async def check(self, hass: HomeAssistant, entry: ConfigEntry[Any], data: dict[str, Any], climate: str | None = None) -> dict[str, str]:
+        link = getattr(getattr(entry, "runtime_data", None), "link", None)
+        consumers = await async_get_consumers(hass, link is not None and link.has("list_consumers"))
+        if not consumers:
+            return {}
+        found = existing_consumer(hass, consumers, {"energy": data.get(CONF_ENERGY), "power": data.get(CONF_POWER), "climate": climate})
+        theirs = found.get("energy_entity") if found is not None else None
+        if found is None or not isinstance(theirs, str) or counter_problem(hass, theirs) is not None:
+            return {}
+        key = (str(found["id"]), data.get(CONF_ENERGY))
+        if self.warned == key:
+            return {}  # told once: the user keeps their own choice
+        self.warned = key
+        self.placeholders = {"consumer": str(found.get("name") or found["id"]), "counter": theirs}
+        data[CONF_ENERGY] = theirs  # proposed in the form
+        return {CONF_ENERGY: "consumer_in_zephyr"}
 
 
 def _entity(domains: list[str], device_class: str | None = None, include: list[str] | None = None) -> selector.EntitySelector:
@@ -629,6 +660,7 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
     """The EV charger (one in version 1, D4): how Control reaches it, then the installation, car and goal."""
 
     def __init__(self) -> None:
+        self._known = _ZephyrKnows()
         self._base: dict[str, Any] = {}
         self._name = ""
 
@@ -659,14 +691,14 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
         if user_input is not None:
             data = _clean_evcc(user_input)
             values = data
-            errors = await self._check_evcc(data, None)
+            errors = await self._check_evcc(data, None) or await self._known.check(self.hass, self._get_entry(), data)
             if not errors:
                 return self.async_create_entry(title=self._name, data=data)
         return self.async_show_form(
             step_id="evcc",
             data_schema=vol.Schema(_evcc_fields(values)),
             errors=errors,
-            description_placeholders={"example": DEFAULT_EVCC_URL},
+            description_placeholders={"example": DEFAULT_EVCC_URL, **self._known.placeholders},
         )
 
     async def _check_evcc(self, data: dict[str, Any], except_id: str | None) -> dict[str, str]:
@@ -700,14 +732,14 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
         if user_input is not None:
             data = _clean_evcc(user_input)
             values = data
-            errors = await self._check_evcc(data, subentry.subentry_id)
+            errors = await self._check_evcc(data, subentry.subentry_id) or await self._known.check(self.hass, entry, data)
             if not errors:
                 return self.async_update_and_abort(entry, subentry, data=data)
         return self.async_show_form(
             step_id="reconfigure_evcc",
             data_schema=vol.Schema(_evcc_fields(values)),
             errors=errors,
-            description_placeholders={"example": DEFAULT_EVCC_URL},
+            description_placeholders={"example": DEFAULT_EVCC_URL, **self._known.placeholders},
         )
 
     async def async_step_device(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
@@ -722,7 +754,8 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
         values = {**_suggest_peblar(self.hass, self._base.get(CONF_DEVICE)), **self._base}
         errors: dict[str, str] = {}
         if user_input is not None:
-            errors = _counter_errors(self.hass, user_input)
+            user_input = dict(user_input)
+            errors = _counter_errors(self.hass, user_input) or await self._known.check(self.hass, self._get_entry(), user_input)
         if user_input is not None and not errors:
             self._base = _clean_charger(self._base, user_input)
             if _uses_states(adapter, self._base):
@@ -733,7 +766,7 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
             step_id="entities",
             data_schema=vol.Schema(_charger_entity_fields(self.hass, adapter, {**values, **(user_input or {})})),
             errors=errors,
-            description_placeholders={"adapter": adapter},
+            description_placeholders={"adapter": adapter, **self._known.placeholders},
         )
 
     async def async_step_connected_states(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
@@ -786,7 +819,7 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
             except ApplianceConfigError as err:
                 errors = {"base": str(err.args[0])}
             else:
-                errors = _counter_errors(self.hass, data)
+                errors = _counter_errors(self.hass, data) or await self._known.check(self.hass, entry, data)
             if not errors:
                 return self.async_update_and_abort(entry, subentry, data=data)
         fields = _charger_entity_fields(self.hass, base[CONF_ADAPTER], values)
@@ -798,7 +831,9 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
                 )[next(iter(_connected_states_field(self.hass, values)))],
             }
         fields = {**fields, **_charger_settings_fields(values, _car_choices(entry))}
-        return self.async_show_form(step_id="reconfigure", data_schema=vol.Schema(fields), errors=errors)
+        return self.async_show_form(
+            step_id="reconfigure", data_schema=vol.Schema(fields), errors=errors, description_placeholders=self._known.placeholders
+        )
 
 
 def _box(minimum: float, maximum: float, step: float, unit: str) -> selector.NumberSelector:
@@ -880,10 +915,16 @@ _CONTROL_STEPS = {
 }
 
 
+def _climate_of(data: dict[str, Any]) -> str | None:
+    """The climate or water heater entity (not the relays of SG-ready or a switch)."""
+    return data.get(CONF_CLIMATE) if data.get(CONF_CONTROL) in (CONTROL_CLIMATE, CONTROL_WATER) else None
+
+
 class ClimateSubentryFlow(ConfigSubentryFlow):
     """A heating or cooling device Control may boost (C6a–C6c): never on or off, never another mode."""
 
     def __init__(self) -> None:
+        self._known = _ZephyrKnows()
         self._base: dict[str, Any] = {}
         self._name = ""
 
@@ -919,11 +960,13 @@ class ClimateSubentryFlow(ConfigSubentryFlow):
         if user_input is not None:
             data = _clean_climate(self._base, user_input)
             values = data
-            errors = self._check(data, None)
+            errors = self._check(data, None) or await self._known.check(self.hass, self._get_entry(), data, _climate_of(data))
             if not errors:
                 return self.async_create_entry(title=self._name or self._title(data), data=data)
         step = _CONTROL_STEPS.get(self._base[CONF_CONTROL], "climate")
-        return self.async_show_form(step_id=step, data_schema=vol.Schema(_climate_fields(values)), errors=errors)
+        return self.async_show_form(
+            step_id=step, data_schema=vol.Schema(_climate_fields(values)), errors=errors, description_placeholders=self._known.placeholders
+        )
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         entry = self._get_entry()
@@ -934,11 +977,13 @@ class ClimateSubentryFlow(ConfigSubentryFlow):
         if user_input is not None:
             data = _clean_climate({CONF_KIND: subentry.data[CONF_KIND], CONF_CONTROL: control}, user_input)
             values = data
-            errors = self._check(data, subentry.subentry_id)
+            errors = self._check(data, subentry.subentry_id) or await self._known.check(self.hass, entry, data, _climate_of(data))
             if not errors:
                 return self.async_update_and_abort(entry, subentry, data=data)
         step = "reconfigure" if control == CONTROL_CLIMATE else f"reconfigure_{_CONTROL_STEPS[control]}"
-        return self.async_show_form(step_id=step, data_schema=vol.Schema(_climate_fields(values)), errors=errors)
+        return self.async_show_form(
+            step_id=step, data_schema=vol.Schema(_climate_fields(values)), errors=errors, description_placeholders=self._known.placeholders
+        )
 
     async def async_step_reconfigure_water_heater(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         return await self.async_step_reconfigure(user_input)
