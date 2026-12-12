@@ -301,7 +301,8 @@
       "solar": "charging on solar",
       "ready_by": "ready by",
       "normal": "normal",
-      "avoid": "off: power expensive"
+      "avoid": "off: power expensive",
+      "own_plan": "plan of EVCC or the app"
     },
     "appliances": "Appliances",
     "plan_tonight": "Plan everything for tonight",
@@ -450,5 +451,45 @@
     "would_off": "switch off until {time} (power expensive)",
     "would_off_at": "switch off {from} – {to}",
     "external": "Shadow mode changes nothing here: Control does not steer this charge point anyway."
+  },
+  "evcc": {
+    "state": {
+      "unreachable": "Unreachable",
+      "two_controllers": "Two controllers",
+      "charging": "Charging",
+      "charging_solar": "Charging on solar",
+      "no_car": "No car",
+      "off": "Off",
+      "planned": "Planned",
+      "solar": "Waiting for sun",
+      "now": "Charging now",
+      "idle": "Nothing planned"
+    },
+    "mode": {
+      "off": "Off",
+      "now": "Now",
+      "minpv": "Min+PV",
+      "pv": "PV"
+    },
+    "mode_is": "mode: {mode}",
+    "steers_itself": "steers itself",
+    "car_connected": "car connected",
+    "no_answer": "EVCC does not answer",
+    "charges": "EVCC charges",
+    "charges_short": "EVCC charges {plan}",
+    "now_word": "now",
+    "power_now": "Power now",
+    "ready": "Ready by",
+    "saved": "Saved",
+    "no_car": "No car connected.",
+    "not_steered": "Control does not steer EVCC: EVCC's plan counts with ZEPHYR (battery and grid room).",
+    "note": {
+      "unreachable": "EVCC is unreachable. ZEPHYR plans without EVCC's plan until it is back.",
+      "loadpoint_not_found": "EVCC answers, but this loadpoint does not exist there (any more). Check the loadpoint under Change.",
+      "battery_control": "EVCC also controls the home battery, so ZEPHYR and EVCC both steer it: turn battery control off in EVCC.",
+      "solar": "EVCC charges on solar. ZEPHYR sees the charging live, but not in advance.",
+      "no_fixed_blocks": "This ZEPHYR cannot take EVCC's plan into account yet (newer version needed).",
+      "grid_limit": "Above the grid limit from {from} to {to}."
+    }
   }
 }

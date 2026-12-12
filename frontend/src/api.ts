@@ -38,6 +38,8 @@ export interface Snapshot {
   /** §4: the last 24 hours, newest first, and today's totals. */
   log?: LogEntry[];
   today?: { cost_eur: number | null; saved_eur: number | null } | null;
+  /** EVCC loadpoints that Control reads and reports to ZEPHYR (it does not steer them). */
+  evcc?: EvccView[];
   /** C9: the cars to choose from at a charger. */
   cars?: CarView[];
   /** OPDRACHT-control-ui-klimaat (C6a–c): aircos, heat pumps and boilers that Control boosts. */
@@ -178,4 +180,23 @@ export interface CarView {
   name: string;
   battery_kwh: number | null;
   charge_power_w: number | null;
+}
+
+export interface EvccView {
+  id: string;
+  name: string;
+  state: "unreachable" | "no_car" | "off" | "now" | "solar" | "planned" | string;
+  reason: string | null;
+  evcc_mode: string | null;
+  connected: boolean | null;
+  charging: boolean | null;
+  power_w: number | null;
+  plan_time: string | null;
+  blocks: { start: string; end: string; power_w?: number | null }[];
+  planned_kwh: number | null;
+  reported: boolean;
+  battery_control: boolean;
+  known_consumer: boolean;
+  conflicts: { start: string; end: string; kind: string; over_w?: number | null }[] | null;
+  feedback: { cost_eur: number | null; solar_kwh: number | null; saving_eur: number | null } | null;
 }

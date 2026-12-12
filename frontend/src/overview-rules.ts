@@ -275,6 +275,17 @@ export function lanesOf(d: Snapshot): Lane[] {
     const l = lane(c.id, c.car?.name ?? c.name, "charger", chargerSpans(d, c));
     if (l) out.push(l);
   }
+  // EVCC's plan, not ZEPHYR's: drawn like the app's window (dashed).
+  for (const e of d.evcc ?? []) {
+    const at = scale(d.now, d.horizon_end);
+    const spans: Span[] = [];
+    for (const b of at ? e.blocks ?? [] : []) {
+      const s = span(at!, b.start, b.end, "window");
+      if (s) spans.push(s);
+    }
+    const l = lane(e.id, e.name, "charger", spans);
+    if (l) out.push(l);
+  }
   for (const c of d.climates ?? []) {
     const l = lane(c.id, c.name, c.kind, climateSpans(d, c));
     if (l) out.push(l);

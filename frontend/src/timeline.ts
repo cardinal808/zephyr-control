@@ -140,6 +140,9 @@ export class Timeline extends LitElement {
         <span><i class="sw" style="background:${MID_COLOUR}"></i>${t(lang, "overview.legend.normal")}</span>
         <span><i class="sw" style="background:${DEAR_STEPS[1]}"></i>${t(lang, "overview.legend.dear")}</span>
         ${goals.length ? html`<span><i class="goal-sw"></i>${t(lang, "overview.legend.ready_by")}</span>` : nothing}
+        ${lanes.some((l) => l.kind === "charger" && l.spans.some((s) => s.kind === "window"))
+          ? html`<span><i class="sw own"></i>${t(lang, "overview.legend.own_plan")}</span>`
+          : nothing}
         ${lanes.some((l) => l.spans.some((s) => s.kind === "avoid"))
           ? html`<span><i class="sw avoid"></i>${t(lang, "overview.legend.avoid")}</span>`
           : nothing}
@@ -281,6 +284,11 @@ export class Timeline extends LitElement {
       }
       .span.running {
         background: var(--z-ok);
+      }
+      .sw.own {
+        background: none;
+        border: 2px dashed var(--z-muted);
+        box-sizing: border-box;
       }
       .span.avoid,
       .sw.avoid {
