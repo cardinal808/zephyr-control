@@ -545,3 +545,18 @@ async def test_shadow_mode_for_all_writes_nothing(hass: HomeAssistant, freezer: 
     runner.shadow.set(True)
     await _tick(hass, freezer)
     assert runner.mode == "plan" and runner.state == "shadow" and airco.writes == [] and runner.as_dict()["shadow"] is True
+
+
+async def test_the_flow_refuses_a_counter_per_run(hass: HomeAssistant) -> None:
+    Zephyr(hass, ALL)
+    Airco(hass)
+    hass.states.async_set("sensor.test_airco_energy_usage_cycle", "0.4", {"state_class": "total_increasing", "device_class": "energy"})
+    entry = MockConfigEntry(domain=DOMAIN, title="ZEPHYR Control")
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    device = {k: v for k, v in AIRCO.items() if k != "kind"}
+    flows = hass.config_entries.subentries
+    result = await flows.async_init((entry.entry_id, SUBENTRY_CLIMATE), context={"source": "user"})
+    result = await flows.async_configure(result["flow_id"], {"kind": "airco", "control": "climate"})
+    result = await flows.async_configure(result["flow_id"], {**device, "energy_entity": "sensor.test_airco_energy_usage_cycle"})
+    assert result["errors"] == {"energy_entity": "energy_per_run"}

@@ -158,6 +158,14 @@
     "consumer_settings_both": {
       "title": "{name}: de verbruiker in ZEPHYR staat er niet goed voor",
       "description": "In ZEPHYR staat de verbruiker {consumer} niet op *niet uit de accu* en heeft hij geen vermogensmeter. Control meldt het plan van deze laadpaal bij ZEPHYR, dus de thuisaccu zou de auto live voeden. Zet *niet uit de accu* aan en voeg de vermogenssensor van de laadpaal toe in ZEPHYR."
+    },
+    "energy_per_run": {
+      "title": "De kWh-teller van {name} begint per beurt opnieuw",
+      "description": "De teller die voor {name} is gekozen begint per beurt, sessie of dag weer bij 0. ZEPHYR kan hem daarom niet als meter van een grote verbruiker gebruiken. Control meldt {name} pas bij ZEPHYR aan als je onder *Wijzigen* een teller kiest die blijft oplopen (een totaal)."
+    },
+    "energy_not_total": {
+      "title": "De kWh-teller van {name} is geen totaal",
+      "description": "De sensor die als kWh-teller van {name} is gekozen is geen totaal (de state class is niet *total* of *total increasing*). Control meldt {name} pas bij ZEPHYR aan als je onder *Wijzigen* een teller kiest die blijft oplopen."
     }
   },
   "config_subentries": {
@@ -477,7 +485,9 @@
         "loadpoint_not_found": "EVCC heeft geen laadpunt met dit nummer.",
         "evcc_taken": "Dit EVCC-laadpunt zit al in Control.",
         "planned_window_required": "Kies de geplande start en stop uit de integratie van de auto.",
-        "phase_line_unknown": "Kies L1, L2 of L3."
+        "phase_line_unknown": "Kies L1, L2 of L3.",
+        "energy_per_run": "Deze teller begint per beurt, sessie of dag weer bij 0. ZEPHYR heeft een teller nodig die blijft oplopen (een totaal, bijvoorbeeld `…_total` of *lifetime*).",
+        "energy_not_total": "Deze sensor is geen kWh-totaal (de state class is niet *total* of *total increasing*). Kies een teller die blijft oplopen."
       },
       "abort": {
         "single_charger": "Deze versie stuurt één laadpaal; die is al ingesteld.",
@@ -708,7 +718,9 @@
         "water_heater_required": "Kies een boiler.",
         "switch_required": "Kies een schakelaar.",
         "relays_required": "Kies twee verschillende schakelaars voor de SG-ready-contacten.",
-        "unknown_control": "Onbekende manier van sturen."
+        "unknown_control": "Onbekende manier van sturen.",
+        "energy_per_run": "Deze teller begint per beurt, sessie of dag weer bij 0. ZEPHYR heeft een teller nodig die blijft oplopen (een totaal, bijvoorbeeld `…_total` of *lifetime*).",
+        "energy_not_total": "Deze sensor is geen kWh-totaal (de state class is niet *total* of *total increasing*). Kies een teller die blijft oplopen."
       },
       "abort": {
         "reconfigure_successful": "Opgeslagen."

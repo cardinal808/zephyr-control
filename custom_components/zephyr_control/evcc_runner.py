@@ -42,10 +42,12 @@ from .const import (
     SIGNAL_UPDATE,
 )
 from .consumers import check_consumer
+from .counters import check_counter
 from .evcc import EvccError, EvccSource, Loadpoint, async_read_state, read_loadpoint, site_battery_control
 from .feedback import PlanFeedback
 from .link import ZephyrLink
 from .overview import Overview
+from .registered import Registrations
 
 ZEPHYR: Final = "zephyr"
 LOOP: Final = timedelta(seconds=30)
@@ -97,6 +99,8 @@ class EvccRunner:
         self.known = False
         """The charger already was the user's consumer in ZEPHYR: Control cannot check its settings."""
         self.registered = False
+        self.registrations: Registrations | None = None
+        """The loads Control made in ZEPHYR (registered.py)."""
         self.state = EVCC_UNREACHABLE
         self.reason: str | None = None
         self.loadpoint: Loadpoint | None = None
@@ -141,7 +145,8 @@ class EvccRunner:
     def _on_link(self) -> None:
         if not self.registered and self.source.energy_entity and self.link.has("register_load"):
             self.registered = True
-            self.hass.async_create_task(self._register(), f"{DOMAIN}: register the EVCC charger")
+            if check_counter(self.hass, self.source.id, self.source.name, self.source.energy_entity):
+                self.hass.async_create_task(self._register(), f"{DOMAIN}: register the EVCC charger")
         self._update()
 
     async def _register(self) -> None:
@@ -160,6 +165,8 @@ class EvccRunner:
         except HomeAssistantError as err:
             LOGGER.warning("Registering the EVCC charger in ZEPHYR failed: %s", err)
             return
+        if self.registrations is not None:
+            await self.registrations.async_registered(self.source.id, data["load"], response)
         if isinstance(response, dict):
             load = response.get("load")
             if isinstance(load, str) and load:

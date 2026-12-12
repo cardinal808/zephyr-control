@@ -116,6 +116,12 @@ Control drives **more than one charger** at a time. Each has its own load in ZEP
 
 **Your own charging planner: turn it off.** An automation that switches the charger itself (every minute, on a schedule) is a second captain. Control sees a switch it did not set, stops (*steered by another*) and says so in a notification. Turn that automation off and remove its helpers; *ready by* and the goal in Control replace them.
 
+## Large consumers in ZEPHYR
+With a kWh counter, a charger, an EVCC charger or a heating device becomes a large consumer of ZEPHYR (`zephyr.register_load`).
+- **The counter must keep rising** (a total, for example *lifetime* or `…_total`). A counter that starts again per run, session or day (`…_cycle`, `…_session…`, `…_today`) is refused when you add the device; one set up earlier gets a notice in *Repairs* and is not registered.
+- **Already in ZEPHYR:** when you set the device up in ZEPHYR yourself with the same counter, Control uses that consumer and never removes it. Pick the same counter in Control as in ZEPHYR.
+- **Removed in Control:** the consumer Control made in ZEPHYR goes too (`zephyr.unregister_load`), also when you remove ZEPHYR Control. One made by a version before this list was kept, for a device already gone, you remove by hand: *Developer tools → Actions → `zephyr.unregister_load`* with its id from ZEPHYR's diagnostics.
+
 ## Shadow mode
 The switch *Shadow mode* (on the device *ZEPHYR Control*) lets ZEPHYR Control plan everything and switch nothing. Every appliance, charger and heater still asks ZEPHYR for its plan and shows what it would do (state *shadow*, the charger's target), but no appliance is started, no charger switched, no current or phase set, no setpoint raised and no airco switched off. A boost Control already made is put back; a charger Control already switched on is left as it is. Turn it off and Control takes over again at its next step. It is kept over a restart. Beside it, an appliance's own *shadow* and the boost mode *shadow* still work per device. EVCC keeps steering its own charger.
 

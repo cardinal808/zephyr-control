@@ -1,0 +1,3 @@
+### No double consumers in ZEPHYR, and taken out again
+- Control keeps which large consumers it made in ZEPHYR (`register_load`) and takes them out (`unregister_load`) when the device is removed in Control, when its counter no longer fits, or when ZEPHYR Control is removed. The user's own consumer in ZEPHYR is never removed; when a device turns out to be one, the consumer Control made for it earlier goes.
+- A kWh counter that starts again per run, session or day (`…_cycle`, `…_session…`, `…_today`) or is not a total is refused when adding a charger, EVCC charger or heating device; one set up earlier gets a notice in *Repairs* and is not registered.

@@ -158,6 +158,14 @@
     "consumer_settings_both": {
       "title": "{name}: ZEPHYR's consumer is not set up for it",
       "description": "In ZEPHYR, the consumer {consumer} is not set to *not from the battery* and has no power meter. Control reports this charger's plan to ZEPHYR, so the home battery would feed the car live. Turn *not from the battery* on and add the charger's power sensor in ZEPHYR."
+    },
+    "energy_per_run": {
+      "title": "The kWh counter of {name} starts again per run",
+      "description": "The counter chosen for {name} starts again at 0 for each run, session or day, so ZEPHYR cannot use it as the meter of a large consumer. Control does not register {name} in ZEPHYR until you choose a counter that keeps rising (a total) under *Change*."
+    },
+    "energy_not_total": {
+      "title": "The kWh counter of {name} is not a total",
+      "description": "The sensor chosen as kWh counter of {name} is not a total (its state class is not *total* or *total increasing*). Control does not register {name} in ZEPHYR until you choose a counter that keeps rising under *Change*."
     }
   },
   "config_subentries": {
@@ -477,7 +485,9 @@
         "loadpoint_not_found": "EVCC has no loadpoint with this number.",
         "evcc_taken": "This EVCC loadpoint is already in Control.",
         "planned_window_required": "Pick the planned start and stop from the car's integration.",
-        "phase_line_unknown": "Pick L1, L2 or L3."
+        "phase_line_unknown": "Pick L1, L2 or L3.",
+        "energy_per_run": "This counter starts again at 0 for each run, session or day. ZEPHYR needs a counter that keeps rising (a total, for example `…_total` or *lifetime*).",
+        "energy_not_total": "This sensor is not a kWh total (its state class is not *total* or *total increasing*). Choose a counter that keeps rising."
       },
       "abort": {
         "single_charger": "This version drives one EV charger; it is already set up.",
@@ -708,7 +718,9 @@
         "water_heater_required": "Pick a water heater.",
         "switch_required": "Pick a switch.",
         "relays_required": "Pick two different switches for the SG-ready contacts.",
-        "unknown_control": "Unknown way of control."
+        "unknown_control": "Unknown way of control.",
+        "energy_per_run": "This counter starts again at 0 for each run, session or day. ZEPHYR needs a counter that keeps rising (a total, for example `…_total` or *lifetime*).",
+        "energy_not_total": "This sensor is not a kWh total (its state class is not *total* or *total increasing*). Choose a counter that keeps rising."
       },
       "abort": {
         "reconfigure_successful": "Saved."

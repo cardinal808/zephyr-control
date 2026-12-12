@@ -279,3 +279,6 @@ DEFAULT_AVOID_MAX_TEMP: Final = 27.0
 # Shadow mode for all devices: plan, but switch nothing.
 SETTINGS_STORAGE_KEY: Final = f"{DOMAIN}.settings"
 SHADOW: Final = "shadow"
+
+# The loads Control made in ZEPHYR (register_load), to take them out again (registered.py).
+REGISTERED_STORAGE_KEY: Final = f"{DOMAIN}.registered"
