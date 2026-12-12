@@ -29,6 +29,7 @@ from .climates import climates_of
 from .const import (
     CHARGER_STORAGE_KEY,
     CLIMATE_STORAGE_KEY,
+    DOMAIN,
     LOAD_EV,
     SETTINGS_STORAGE_KEY,
     SHADOW,
@@ -36,11 +37,13 @@ from .const import (
     STORAGE_KEY,
     STORAGE_VERSION,
 )
+from .counters import counter_problem
 from .evcc import evcc_sources_of
 from .evcc_runner import EvccRunner
 from .grid_share import GridShare
 from .link import ZephyrLink
 from .overview import Overview
+from .registered import Registrations, async_remove_all
 from .runner import ApplianceRunner
 from .shadow import Shadow
 from .websocket_api import async_register_commands
@@ -151,10 +154,26 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrControlConfigEntry
     for climate_runner in climates.values():
         climate_runner.shadow = shadow
     shadow.add_listener(lambda: async_dispatcher_send(hass, SIGNAL_UPDATE))
+    # The loads Control made in ZEPHYR: kept, and taken out when their device is gone.
+    registrations = await Registrations.async_load(hass)
+    meters: dict[str, tuple[str | None, str]] = {}
+    """Device → (its kWh counter, the load id Control asks for), for the clean-up at start."""
+    for charger_runner in chargers.values():
+        charger_runner.registrations = registrations
+        meters[charger_runner.charger.id] = (charger_runner.charger.energy_entity, charger_runner.load)
+    for evcc_runner in evcc.values():
+        evcc_runner.registrations = registrations
+        meters[evcc_runner.source.id] = (evcc_runner.source.energy_entity, evcc_runner.load)
+    for climate_runner in climates.values():
+        climate_runner.registrations = registrations
+        meters[climate_runner.climate.id] = (climate_runner.climate.energy_entity, climate_runner.load)
     entry.runtime_data = ControlRuntime(link, appliances, runners, store, chargers, overview, log, evcc, climates, cars, shadow)
     entry.async_on_unload(overview.async_start())
     entry.async_on_unload(link.async_start())
     entry.async_on_unload(link.async_add_listener(lambda: async_dispatcher_send(hass, SIGNAL_UPDATE)))
+    clean_up = _clean_up_once(hass, link, registrations, meters)
+    entry.async_on_unload(link.async_add_listener(clean_up))
+    clean_up()
     for runner in runners.values():
         entry.async_on_unload(runner.async_start())
     for charger_runner in chargers.values():
@@ -185,10 +204,36 @@ async def async_unload_entry(hass: HomeAssistant, entry: ZephyrControlConfigEntr
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ZephyrControlConfigEntry) -> None:
-    """Control removed: the panel goes too (C8)."""
+    """Control removed: the panel goes too (C8), and the loads it made in ZEPHYR."""
     from .panel import async_remove_panel
 
     async_remove_panel(hass)
+    await async_remove_all(hass)
+
+
+def _clean_up_once(
+    hass: HomeAssistant, link: ZephyrLink, registrations: Registrations, meters: dict[str, tuple[str | None, str]]
+) -> Callable[[], None]:
+    """Once ZEPHYR can take loads: out with the loads of devices that are gone or whose counter does not fit."""
+    done = False
+
+    @callback
+    def check() -> None:
+        nonlocal done
+        if done or not link.has("register_load"):
+            return
+        done = True
+        hass.async_create_task(_clean_up(hass, registrations, meters), f"{DOMAIN}: clean up loads in ZEPHYR")
+
+    return check
+
+
+async def _clean_up(hass: HomeAssistant, registrations: Registrations, meters: dict[str, tuple[str | None, str]]) -> None:
+    keep = {owner for owner, (counter, _) in meters.items() if counter and counter_problem(hass, counter) is None}
+    await registrations.async_clean_up(keep)
+    for owner, (counter, load) in meters.items():
+        if counter and owner not in keep:
+            await registrations.async_unregister(load)  # made by an earlier version, before the list was kept
 
 
 async def _async_reload(hass: HomeAssistant, entry: ZephyrControlConfigEntry) -> None:

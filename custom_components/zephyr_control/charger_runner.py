@@ -91,10 +91,12 @@ from .const import (
     ZEPHYR,
 )
 from .consumers import check_consumer
+from .counters import check_counter
 from .external import ExternalCharger
 from .grid_share import GridShare
 from .link import ZephyrLink
 from .overview import Overview
+from .registered import Registrations
 from .shadow import Shadow
 
 LOOP: Final = timedelta(seconds=10)
@@ -218,6 +220,8 @@ class ChargerRunner:
         self.cars: dict[str, Car] = cars or {}
         self.share = share or GridShare()
         self.shadow: Shadow | None = None
+        self.registrations: Registrations | None = None
+        """The loads Control made in ZEPHYR (registered.py)."""
         """Shadow mode for all devices (shadow.py): plan and show, but switch nothing."""
         self.share.join(charger.id)
         self.adapter: ChargerAdapter = charger_adapter_for(hass, charger)
@@ -295,7 +299,8 @@ class ChargerRunner:
     def _on_link(self) -> None:
         if not self.registered and self.charger.energy_entity and self.link.has("register_load"):
             self.registered = True
-            self.hass.async_create_task(self._register(), f"{DOMAIN}: register the charger")
+            if check_counter(self.hass, self.charger.id, self.charger.name, self.charger.energy_entity):
+                self.hass.async_create_task(self._register(), f"{DOMAIN}: register the charger")
 
     async def _check_cloud(self) -> None:
         """Warn in Repairs when the charger's integration polls or pushes through a cloud service."""
@@ -340,6 +345,8 @@ class ChargerRunner:
         except HomeAssistantError as err:
             LOGGER.warning("Registering the charger in ZEPHYR failed: %s", err)
             return
+        if self.registrations is not None:
+            await self.registrations.async_registered(self.charger.id, data["load"], response)
         load = response.get("load") if isinstance(response, dict) else None
         if isinstance(load, str) and load:
             self.load = load  # the user already had it as a consumer: use that id

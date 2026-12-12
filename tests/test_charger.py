@@ -51,6 +51,7 @@ class Zephyr:
         self.requests: list[dict[str, Any]] = []
         self.cleared: list[str] = []
         self.registered: list[dict[str, Any]] = []
+        self.unregistered: list[str] = []
         self.power_w = power_w
 
         async def get_api(call: ServiceCall) -> ServiceResponse:
@@ -85,7 +86,12 @@ class Zephyr:
             self.registered.append(dict(call.data))
             return {"load": known_load or call.data["load"], "known": known_load is not None, "changed": True, "reload": True}
 
+        async def unregister_load(call: ServiceCall) -> ServiceResponse:
+            self.unregistered.append(call.data["load"])
+            return {"load": call.data["load"], "changed": True, "reload": True}
+
         for name, handler, response in (
+            ("unregister_load", unregister_load, SupportsResponse.OPTIONAL),
             ("get_api", get_api, SupportsResponse.ONLY),
             ("get_plan", get_plan, SupportsResponse.ONLY),
             ("plan_flexible", plan_flexible, SupportsResponse.ONLY),

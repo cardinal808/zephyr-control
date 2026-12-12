@@ -128,6 +128,7 @@ from .const import (
     WASHER,
     ZEPHYR,
 )
+from .counters import counter_problem
 from .evcc import EvccError, async_read_state, normalize_url, read_loadpoint, validate_evcc
 
 
@@ -195,6 +196,12 @@ def _opt(key: str, values: dict[str, Any]) -> vol.Optional:
 def _req(key: str, values: dict[str, Any]) -> vol.Required:
     value = values.get(key)
     return vol.Required(key, description={"suggested_value": value}) if value not in (None, "") else vol.Required(key)
+
+
+def _counter_errors(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, str]:
+    """A kWh counter that starts again per run or day is no meter for ZEPHYR (counters.py)."""
+    problem = counter_problem(hass, data.get(CONF_ENERGY))
+    return {CONF_ENERGY: problem} if problem else {}
 
 
 def _entity(domains: list[str], device_class: str | None = None, include: list[str] | None = None) -> selector.EntitySelector:
@@ -683,7 +690,7 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
             return {CONF_EVCC_URL: "evcc_cannot_connect"}
         if read_loadpoint(state, data[CONF_LOADPOINT]) is None:
             return {CONF_LOADPOINT: "loadpoint_not_found"}
-        return {}
+        return _counter_errors(self.hass, data)
 
     async def _reconfigure_evcc(self, user_input: dict[str, Any] | None) -> SubentryFlowResult:
         entry = self._get_entry()
@@ -713,7 +720,10 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
     async def async_step_entities(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         adapter = self._base[CONF_ADAPTER]
         values = {**_suggest_peblar(self.hass, self._base.get(CONF_DEVICE)), **self._base}
+        errors: dict[str, str] = {}
         if user_input is not None:
+            errors = _counter_errors(self.hass, user_input)
+        if user_input is not None and not errors:
             self._base = _clean_charger(self._base, user_input)
             if _uses_states(adapter, self._base):
                 return await self.async_step_connected_states()
@@ -721,7 +731,8 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
             return await self.async_step_settings()
         return self.async_show_form(
             step_id="entities",
-            data_schema=vol.Schema(_charger_entity_fields(self.hass, adapter, values)),
+            data_schema=vol.Schema(_charger_entity_fields(self.hass, adapter, {**values, **(user_input or {})})),
+            errors=errors,
             description_placeholders={"adapter": adapter},
         )
 
@@ -775,6 +786,8 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
             except ApplianceConfigError as err:
                 errors = {"base": str(err.args[0])}
             else:
+                errors = _counter_errors(self.hass, data)
+            if not errors:
                 return self.async_update_and_abort(entry, subentry, data=data)
         fields = _charger_entity_fields(self.hass, base[CONF_ADAPTER], values)
         if base[CONF_ADAPTER] != PEBLAR:
@@ -949,7 +962,7 @@ class ClimateSubentryFlow(ConfigSubentryFlow):
             s.subentry_type == SUBENTRY_CLIMATE and s.subentry_id != except_id and s.data.get(CONF_CLIMATE) == data.get(CONF_CLIMATE)
             for s in self._get_entry().subentries.values()
         )
-        return {CONF_CLIMATE: "climate_taken"} if taken else {}
+        return {CONF_CLIMATE: "climate_taken"} if taken else _counter_errors(self.hass, data)
 
 
 def _car_choices(entry: ConfigEntry[Any]) -> list[selector.SelectOptionDict]:

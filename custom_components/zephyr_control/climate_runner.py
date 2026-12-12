@@ -50,7 +50,9 @@ from .const import (
     SIGNAL_UPDATE,
     ZEPHYR,
 )
+from .counters import check_counter
 from .link import ZephyrLink
+from .registered import Registrations
 from .shadow import Shadow
 
 LOOP: Final = timedelta(seconds=30)
@@ -104,6 +106,8 @@ class ClimateRunner:
         self.cost: float | None = None
         self.booster = booster_for(hass, climate)
         self.shadow: Shadow | None = None
+        self.registrations: Registrations | None = None
+        """The loads Control made in ZEPHYR (registered.py)."""
         """Shadow mode for all devices (shadow.py): plan, but write nothing."""
         self.avoider = Avoider(self, stored)
         self.boosting: bool = bool(stored.get("boosting"))
@@ -157,7 +161,8 @@ class ClimateRunner:
     def _on_link(self) -> None:
         if not self.registered and self.climate.energy_entity and self.link.has("register_load"):
             self.registered = True
-            self.hass.async_create_task(self._register(), f"{DOMAIN}: register a heating device")
+            if check_counter(self.hass, self.climate.id, self.climate.name, self.climate.energy_entity):
+                self.hass.async_create_task(self._register(), f"{DOMAIN}: register a heating device")
 
     async def _register(self) -> None:
         """The device as a large consumer of ZEPHYR (its house profile counts it; airco not from the battery)."""
@@ -175,6 +180,8 @@ class ClimateRunner:
         except HomeAssistantError as err:
             LOGGER.warning("Registering a heating device in ZEPHYR failed: %s", err)
             return
+        if self.registrations is not None:
+            await self.registrations.async_registered(c.id, data["load"], response)
         load = response.get("load") if isinstance(response, dict) else None
         if isinstance(load, str) and load and load != self.load:
             await self._clear_plan()
