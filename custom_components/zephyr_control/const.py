@@ -282,3 +282,8 @@ SHADOW: Final = "shadow"
 
 # The loads Control made in ZEPHYR (register_load), to take them out again (registered.py).
 REGISTERED_STORAGE_KEY: Final = f"{DOMAIN}.registered"
+
+# Devices taken over from ZEPHYR's large consumers (importer.py).
+CONF_ZEPHYR_CONSUMER: Final = "zephyr_consumer"
+"""The id of the ZEPHYR consumer a device was taken over from."""
+IMPORTED_STORAGE_KEY: Final = f"{DOMAIN}.imported"

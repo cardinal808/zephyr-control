@@ -96,7 +96,8 @@ class ClimateRunner:
         self.climate = climate
         stored = stored or {}
         mode = stored.get("mode")
-        self.mode: str = mode if isinstance(mode, str) and mode in BOOST_MODES else BOOST_PLAN
+        default = BOOST_SHADOW if climate.zephyr_consumer else BOOST_PLAN  # taken over: first only show
+        self.mode: str = mode if isinstance(mode, str) and mode in BOOST_MODES else default
         self.load = f"control_climate_{climate.id[-6:].lower()}"
         self.state = CL_IDLE
         self.reason: str | None = None

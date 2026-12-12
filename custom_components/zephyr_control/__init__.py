@@ -42,6 +42,7 @@ from .counters import counter_problem
 from .evcc import evcc_sources_of
 from .evcc_runner import EvccRunner
 from .grid_share import GridShare
+from .importer import async_take_over, async_tell
 from .link import ZephyrLink
 from .overview import Overview
 from .registered import Registrations, async_remove_all
@@ -172,7 +173,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrControlConfigEntry
     entry.async_on_unload(overview.async_start())
     entry.async_on_unload(link.async_start())
     entry.async_on_unload(link.async_add_listener(lambda: async_dispatcher_send(hass, SIGNAL_UPDATE)))
-    clean_up = _clean_up_once(hass, link, registrations, meters)
+    clean_up = _clean_up_once(hass, entry, link, registrations, meters)
     entry.async_on_unload(link.async_add_listener(clean_up))
     clean_up()
     for runner in runners.values():
@@ -213,7 +214,11 @@ async def async_remove_entry(hass: HomeAssistant, entry: ZephyrControlConfigEntr
 
 
 def _clean_up_once(
-    hass: HomeAssistant, link: ZephyrLink, registrations: Registrations, meters: dict[str, tuple[str | None, str]]
+    hass: HomeAssistant,
+    entry: ZephyrControlConfigEntry,
+    link: ZephyrLink,
+    registrations: Registrations,
+    meters: dict[str, tuple[str | None, str]],
 ) -> Callable[[], None]:
     """Once ZEPHYR can take loads: out with the loads of devices that are gone or whose counter does not fit."""
     done = False
@@ -224,12 +229,18 @@ def _clean_up_once(
         if done or not link.has("register_load"):
             return
         done = True
-        hass.async_create_task(_clean_up(hass, link, registrations, meters), f"{DOMAIN}: clean up loads in ZEPHYR")
+        hass.async_create_task(_clean_up(hass, entry, link, registrations, meters), f"{DOMAIN}: clean up loads in ZEPHYR")
 
     return check
 
 
-async def _clean_up(hass: HomeAssistant, link: ZephyrLink, registrations: Registrations, meters: dict[str, tuple[str | None, str]]) -> None:
+async def _clean_up(
+    hass: HomeAssistant,
+    entry: ZephyrControlConfigEntry,
+    link: ZephyrLink,
+    registrations: Registrations,
+    meters: dict[str, tuple[str | None, str]],
+) -> None:
     keep = {owner for owner, (counter, _) in meters.items() if counter and counter_problem(hass, counter) is None}
     await registrations.async_clean_up(keep)
     for owner, (counter, load) in meters.items():
@@ -243,6 +254,10 @@ async def _clean_up(hass: HomeAssistant, link: ZephyrLink, registrations: Regist
     for consumer in consumers:
         if is_ours(consumer) and consumer["id"] not in in_use:
             await registrations.async_unregister(consumer["id"])
+    # ZEPHYR's own aircos, heat pumps and boilers that Control can steer: taken over (a reload follows).
+    names = await async_take_over(hass, entry, consumers)
+    if names:
+        await async_tell(hass, names)
 
 
 async def _async_reload(hass: HomeAssistant, entry: ZephyrControlConfigEntry) -> None:
