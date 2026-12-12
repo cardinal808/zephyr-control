@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.1.53 — Offer ZEPHYR's own consumer, and take out old loads (feature list_consumers)
+- Adding or changing a charger, EVCC charger or heating device that ZEPHYR already has as a large consumer (same power meter, climate entity or device) says so and fills in ZEPHYR's counter, so no second consumer is made. Saving again with your own choice keeps that.
+- At start, any consumer Control made in ZEPHYR that no device uses any more is taken out, also one from an older version.
+
 ### 0.1.52 — No double consumers in ZEPHYR, and taken out again
 - Control keeps which large consumers it made in ZEPHYR (`register_load`) and takes them out (`unregister_load`) when the device is removed in Control, when its counter no longer fits, or when ZEPHYR Control is removed. The user's own consumer in ZEPHYR is never removed; when a device turns out to be one, the consumer Control made for it earlier goes.
 - A kWh counter that starts again per run, session or day (`…_cycle`, `…_session…`, `…_today`) or is not a total is refused when adding a charger, EVCC charger or heating device; one set up earlier gets a notice in *Repairs* and is not registered.
