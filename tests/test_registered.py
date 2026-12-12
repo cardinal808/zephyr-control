@@ -6,6 +6,7 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigSubentryData
 from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -102,3 +103,54 @@ async def test_counter_problems(hass: HomeAssistant) -> None:
     assert counter_problem(hass, "sensor.c_power") == ENERGY_NOT_TOTAL
     assert counter_problem(hass, "sensor.d_today") == ENERGY_PER_RUN
     assert counter_problem(hass, "sensor.f_counter") == ENERGY_PER_RUN
+
+
+async def test_with_zephyrs_list_old_loads_of_control_go(hass: HomeAssistant) -> None:
+    zephyr = Zephyr(hass, [*ALL, "list_consumers"])
+    zephyr.consumers = [
+        {"id": "control_climate_abc123", "registered": True},  # an older version, device long gone
+        {"id": "control_ev", "registered": True},  # still in use
+        {"id": "airco_own", "registered": False},  # the user's
+        {"id": "control_other", "registered": False},  # the user's, whatever its name
+    ]
+    Peblar(hass)
+    _total(hass)
+    await _start(hass, _entry(hass, {**PEBLAR, "energy_entity": "sensor.test_lifetime"}))
+    await hass.async_block_till_done()
+    assert zephyr.unregistered == ["control_climate_abc123"]
+
+
+async def test_the_flow_offers_zephyrs_consumer(hass: HomeAssistant) -> None:
+    from test_climate import AIRCO, ENTITY, Airco
+
+    from custom_components.zephyr_control.const import SUBENTRY_CLIMATE
+
+    zephyr = Zephyr(hass, [*ALL, "list_consumers"])
+    Airco(hass)
+    _total(hass, "sensor.test_airco_total")
+    _total(hass, "sensor.test_airco_other_total")
+    zephyr.consumers = [
+        {"id": "airco_2", "name": "Woonkamer", "registered": False, "climate_entity": ENTITY, "energy_entity": "sensor.test_airco_total"}
+    ]
+    entry = _entry(hass, None)
+    await _start(hass, entry)
+    device = {k: v for k, v in AIRCO.items() if k != "kind"}
+    flows = hass.config_entries.subentries
+    result = await flows.async_init((entry.entry_id, SUBENTRY_CLIMATE), context={"source": "user"})
+    result = await flows.async_configure(result["flow_id"], {"kind": "airco", "control": "climate"})
+    result = await flows.async_configure(result["flow_id"], {**device, "energy_entity": "sensor.test_airco_other_total"})
+    assert result["errors"] == {"energy_entity": "consumer_in_zephyr"}
+    assert result["description_placeholders"] == {"consumer": "Woonkamer", "counter": "sensor.test_airco_total"}
+    result = await flows.async_configure(result["flow_id"], {**device, "energy_entity": "sensor.test_airco_total"})
+    assert result["type"] is FlowResultType.CREATE_ENTRY and result["data"]["energy_entity"] == "sensor.test_airco_total"
+
+    # Told once: the user may keep their own counter.
+    result = await flows.async_init((entry.entry_id, SUBENTRY_CLIMATE), context={"source": "user"})
+    result = await flows.async_configure(result["flow_id"], {"kind": "airco", "control": "climate"})
+    other = {**device, "climate_entity": "climate.test_other", "energy_entity": "sensor.test_airco_other_total"}
+    zephyr.consumers[0]["climate_entity"] = "climate.test_other"
+    hass.states.async_set("climate.test_other", "off")
+    result = await flows.async_configure(result["flow_id"], other)
+    assert result["errors"] == {"energy_entity": "consumer_in_zephyr"}
+    result = await flows.async_configure(result["flow_id"], other)
+    assert result["type"] is FlowResultType.CREATE_ENTRY and result["data"]["energy_entity"] == "sensor.test_airco_other_total"
