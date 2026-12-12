@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.1.51 — Panel: EVCC chargers
+OPDRACHT-control-ui-evcc, mock approved 12-12.
+- Overview and the charger tab show EVCC loadpoints (the tab also with only EVCC): EVCC's mode and plan as a window ("EVCC charges 01:00 – 04:00 · 11 kWh"), the power now, ready by, the saving when there is one, grid-limit conflicts, solar, and warnings for two controllers and unreachable. No controls: EVCC steers.
+- Timeline and prices chart: EVCC's plan dashed, like the app's window.
+
 ### 0.1.50 — Panel: shadow mode
 OPDRACHT-control-ui-schaduwmodus, mock approved 11-12.
 - A banner on every tab while shadow mode is on, with "Shadow mode off"; the switch in Settings.
