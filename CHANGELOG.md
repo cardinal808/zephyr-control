@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.1.54 — Take over ZEPHYR's aircos, heat pumps and boilers
+- With ZEPHYR's list of large consumers (feature `list_consumers`), Control adds at start the user's own aircos and heat pumps (with a `climate` entity) and boilers (with a `water_heater` entity) as heating and cooling devices, with ZEPHYR's counter and power meter. They start in boost mode *Shadow*; a notification lists them. One removed in Control is not taken over again.
+
 ### 0.1.53 — Offer ZEPHYR's own consumer, and take out old loads (feature list_consumers)
 - Adding or changing a charger, EVCC charger or heating device that ZEPHYR already has as a large consumer (same power meter, climate entity or device) says so and fills in ZEPHYR's counter, so no second consumer is made. Saving again with your own choice keeps that.
 - At start, any consumer Control made in ZEPHYR that no device uses any more is taken out, also one from an older version.
