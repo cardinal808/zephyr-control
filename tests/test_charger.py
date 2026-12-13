@@ -89,6 +89,7 @@ class Zephyr:
 
         async def unregister_load(call: ServiceCall) -> ServiceResponse:
             self.unregistered.append(call.data["load"])
+            self.consumers = [c for c in self.consumers if c.get("id") != call.data["load"] or not c.get("registered")]
             return {"load": call.data["load"], "changed": True, "reload": True}
 
         async def get_consumers(call: ServiceCall) -> ServiceResponse:

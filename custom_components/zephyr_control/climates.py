@@ -29,6 +29,7 @@ from .const import (
     CONF_POWER_W,
     CONF_READY_BY,
     CONF_RELAY_2,
+    CONF_ZEPHYR_CONSUMER,
     CONTROL_CLIMATE,
     CONTROL_SG_READY,
     CONTROL_SWITCH,
@@ -77,6 +78,8 @@ class Climate:
     avoid_min_temp: float = DEFAULT_AVOID_MIN_TEMP
     avoid_max_temp: float = DEFAULT_AVOID_MAX_TEMP
     """The boost of a day must be done by then (the evening, before the expensive hours)."""
+    zephyr_consumer: str | None = None
+    """Taken over from this ZEPHYR consumer (importer.py): starts in boost mode *shadow*."""
 
     @classmethod
     def from_subentry(cls, subentry: ConfigSubentry) -> Climate:
@@ -98,6 +101,7 @@ class Climate:
             boost_kwh=float(data.get(CONF_BOOST_KWH, DEFAULT_BOOST_KWH)),
             power_w=int(data.get(CONF_POWER_W, DEFAULT_POWER_W)),
             earliest=time.fromisoformat(earliest) if earliest else None,
+            zephyr_consumer=data.get(CONF_ZEPHYR_CONSUMER) or None,
             ready_by=time.fromisoformat(data.get(CONF_READY_BY) or DEFAULT_CLIMATE_READY_BY),
             avoid_block_min=int(data.get(CONF_AVOID_BLOCK, DEFAULT_AVOID_BLOCK)),
             avoid_day_min=int(data.get(CONF_AVOID_DAY, DEFAULT_AVOID_DAY)),
