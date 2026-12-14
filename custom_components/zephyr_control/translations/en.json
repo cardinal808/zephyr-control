@@ -558,6 +558,8 @@
             "avoid_day_min": "Off at most per day",
             "avoid_min_temp": "Not off below (heating)",
             "avoid_max_temp": "Not off above (cooling)",
+            "avoid_action": "At expensive moments",
+            "avoid_lower": "Turn down by",
             "sets_breaker": "On the breaker of the home batteries"
           },
           "data_description": {
@@ -570,6 +572,8 @@
             "ready_by": "The boost of a day is done by then, before the expensive evening.",
             "avoid_block_min": "Off at expensive moments: ZEPHYR plans no longer off-block than this. Control switches the airco off, never on again.",
             "avoid_min_temp": "Below this room temperature Control does not switch off while heating.",
+            "avoid_action": "Switch off (Control does not switch it on again; you get a notification), or turn the setpoint down and put it back after the moment (the airco stays on). Only works with ZEPHYR's expensive moments.",
+            "avoid_lower": "Only with Turn down: °C down when heating, up when cooling.",
             "sets_breaker": "Is this device on the same breaker as the home batteries? Then ZEPHYR gives it priority on that breaker. Needs the power sensor, and ZEPHYR 0.8.498 or later. None clears it."
           }
         },
@@ -591,6 +595,8 @@
             "avoid_day_min": "Off at most per day",
             "avoid_min_temp": "Not off below (heating)",
             "avoid_max_temp": "Not off above (cooling)",
+            "avoid_action": "At expensive moments",
+            "avoid_lower": "Turn down by",
             "sets_breaker": "On the breaker of the home batteries"
           },
           "data_description": {
@@ -603,6 +609,8 @@
             "ready_by": "The boost of a day is done by then, before the expensive evening.",
             "avoid_block_min": "Off at expensive moments: ZEPHYR plans no longer off-block than this. Control switches the airco off, never on again.",
             "avoid_min_temp": "Below this room temperature Control does not switch off while heating.",
+            "avoid_action": "Switch off (Control does not switch it on again; you get a notification), or turn the setpoint down and put it back after the moment (the airco stays on). Only works with ZEPHYR's expensive moments.",
+            "avoid_lower": "Only with Turn down: °C down when heating, up when cooling.",
             "sets_breaker": "Is this device on the same breaker as the home batteries? Then ZEPHYR gives it priority on that breaker. Needs the power sensor, and ZEPHYR 0.8.498 or later. None clears it."
           }
         },
@@ -869,6 +877,12 @@
         "water_heater": "Water temperature (water heater)",
         "sg_ready": "SG-ready (two relays)",
         "switch": "Switch"
+      }
+    },
+    "avoid_action": {
+      "options": {
+        "off": "Switch off",
+        "lower": "Turn the setpoint down, and back after"
       }
     },
     "block_battery": {

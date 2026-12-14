@@ -288,6 +288,13 @@ CONF_ZEPHYR_CONSUMER: Final = "zephyr_consumer"
 """The id of the ZEPHYR consumer a device was taken over from."""
 IMPORTED_STORAGE_KEY: Final = f"{DOMAIN}.imported"
 
+# Off at expensive moments: switch off, or turn the setpoint down and back (H6, ONTWERP-C6 §8.3).
+CONF_AVOID_ACTION: Final = "avoid_action"
+CONF_AVOID_LOWER: Final = "avoid_lower"
+AVOID_OFF: Final = "off"
+AVOID_LOWER: Final = "lower"
+AVOID_ACTIONS: Final = (AVOID_OFF, AVOID_LOWER)
+DEFAULT_AVOID_LOWER: Final = 2.0
 # The home batteries in the blocks of EVCC or the car's app (feature fixed_block_battery).
 CONF_BLOCK_BATTERY: Final = "block_battery"
 CONF_BLOCK_BATTERY_W: Final = "block_battery_max_w"

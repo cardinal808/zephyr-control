@@ -558,6 +558,8 @@
             "avoid_day_min": "Hoogstens per dag uit",
             "avoid_min_temp": "Niet uit onder (verwarmen)",
             "avoid_max_temp": "Niet uit boven (koelen)",
+            "avoid_action": "Op dure momenten",
+            "avoid_lower": "Omlaag met",
             "sets_breaker": "Op de groep van de thuisaccu"
           },
           "data_description": {
@@ -570,6 +572,8 @@
             "ready_by": "De boost van een dag is dan klaar, voor de dure avond.",
             "avoid_block_min": "Uit op dure momenten: ZEPHYR plant geen langer uit-blok dan dit. Control zet de airco uit, nooit weer aan.",
             "avoid_min_temp": "Onder deze kamertemperatuur zet Control hem bij verwarmen niet uit.",
+            "avoid_action": "Uitzetten (Control zet hem niet weer aan; je krijgt een melding), of het setpoint omlaag en na het moment terug (de airco blijft aan). Werkt alleen met de dure momenten van ZEPHYR.",
+            "avoid_lower": "Alleen bij Omlaag: °C omlaag bij verwarmen, omhoog bij koelen.",
             "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het."
           }
         },
@@ -591,6 +595,8 @@
             "avoid_day_min": "Hoogstens per dag uit",
             "avoid_min_temp": "Niet uit onder (verwarmen)",
             "avoid_max_temp": "Niet uit boven (koelen)",
+            "avoid_action": "Op dure momenten",
+            "avoid_lower": "Omlaag met",
             "sets_breaker": "Op de groep van de thuisaccu"
           },
           "data_description": {
@@ -603,6 +609,8 @@
             "ready_by": "De boost van een dag is dan klaar, voor de dure avond.",
             "avoid_block_min": "Uit op dure momenten: ZEPHYR plant geen langer uit-blok dan dit. Control zet de airco uit, nooit weer aan.",
             "avoid_min_temp": "Onder deze kamertemperatuur zet Control hem bij verwarmen niet uit.",
+            "avoid_action": "Uitzetten (Control zet hem niet weer aan; je krijgt een melding), of het setpoint omlaag en na het moment terug (de airco blijft aan). Werkt alleen met de dure momenten van ZEPHYR.",
+            "avoid_lower": "Alleen bij Omlaag: °C omlaag bij verwarmen, omhoog bij koelen.",
             "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het."
           }
         },
@@ -869,6 +877,12 @@
         "water_heater": "Watertemperatuur (boiler)",
         "sg_ready": "SG-ready (twee relais)",
         "switch": "Schakelaar"
+      }
+    },
+    "avoid_action": {
+      "options": {
+        "off": "Uitzetten",
+        "lower": "Setpoint omlaag, daarna terug"
       }
     },
     "block_battery": {

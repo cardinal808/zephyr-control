@@ -61,6 +61,7 @@ FOREIGN_AFTER: Final = timedelta(minutes=2)
 """Cloud devices (an airco via its vendor cloud) can take a while to show what Control wrote."""
 HEADROOM: Final = "sensor.zephyr_grid_headroom"
 PLAN_CHANGED: Final = "zephyr_plan_changed"
+AVOID_CHANGED: Final = "zephyr_avoid_changed"
 KINDS_IN_ZEPHYR: Final = {"airco": "airco", "heat_pump": "heat_pump"}
 """register_load kind per kind; others are ``other``."""
 
@@ -133,6 +134,7 @@ class ClimateRunner:
             async_track_time_interval(self.hass, self._tick, LOOP),
             async_track_state_change_event(self.hass, [HEADROOM], self._on_headroom),
             self.hass.bus.async_listen(PLAN_CHANGED, self._on_plan_changed),
+            self.hass.bus.async_listen(AVOID_CHANGED, self._on_avoid_changed),
             self.link.async_add_listener(self._on_link),
         ]
         self._on_link()
@@ -223,6 +225,14 @@ class ClimateRunner:
             self._read_plan(event.data)
             self.avoider.read_plan(dict(event.data))
             self._update()
+
+    @callback
+    def _on_avoid_changed(self, event: Event[Any]) -> None:
+        """ZEPHYR moved the expensive moments (``zephyr_avoid_changed``, the answer of ``plan_avoid``)."""
+        if event.data.get("load") == self.load:
+            self.avoider.read_answer(dict(event.data))
+            self._persist()
+            self.hass.async_create_task(self._loop(), f"{DOMAIN}: climate")
 
     async def _loop(self) -> None:
         if self._busy:
