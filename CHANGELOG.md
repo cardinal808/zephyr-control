@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.1.71 — Shadow is now called Plan only
+- The mode *Shadow* is now called *Plan only*: ZEPHYR plans and you see what it brings, but Control switches nothing. It works as before.
+- The switch *Shadow mode* is now *Plan only for everything*. Existing entity ids, automations and stored settings keep working.
+- Texts in the settings, the entity states, the take-over notification and the README follow the new name.
+
 ### 0.1.70 — Panel: "Plan only" instead of "Shadow"
 - The mode that plans and shows but switches nothing is now called "Plan only" in the panel, for every device and for all devices at once.
 - Found in ZEPHYR: only appliances Control can start are listed up front; others (a fridge, a PC) are folded under "Other appliances in ZEPHYR".
