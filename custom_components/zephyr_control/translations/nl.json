@@ -583,7 +583,11 @@
             "avoid_max_temp": "Niet uit boven (koelen)",
             "avoid_action": "Op dure momenten",
             "avoid_lower": "Omlaag met",
-            "sets_breaker": "Op de groep van de thuisaccu"
+            "sets_breaker": "Op de groep van de thuisaccu",
+            "curve_offset_entity": "Stooklijn-offset",
+            "curve_offset_boost": "Offset-boost",
+            "curve_offset_max": "Hoogste offset",
+            "curve_with_setpoint": "Setpoint ook verhogen"
           },
           "data_description": {
             "climate_entity": "De airco of de kamerunit van de warmtepomp. Control boost alleen als hij al verwarmt of koelt; hij zet hem nooit aan of uit en verandert de modus niet.",
@@ -597,7 +601,11 @@
             "avoid_min_temp": "Onder deze kamertemperatuur zet Control hem bij verwarmen niet uit.",
             "avoid_action": "Uitzetten (Control zet hem niet weer aan; je krijgt een melding), of het setpoint omlaag en na het moment terug (de airco blijft aan). Werkt alleen met de dure momenten van ZEPHYR.",
             "avoid_lower": "Alleen bij Omlaag: °C omlaag bij verwarmen, omhoog bij koelen.",
-            "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het."
+            "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het.",
+            "curve_offset_entity": "Optioneel: het getal van de integratie van je warmtepomp dat de stooklijn verschuift (vaak heating curve offset). Werkt je warmtepomp met een stooklijn, dan bepaalt het setpoint vooral aan of uit; met een hogere offset wordt het water warmer en warmt het huis sneller op.",
+            "curve_offset_boost": "Hoeveel K Control de offset verhoogt in een boostblok.",
+            "curve_offset_max": "Nooit hoger dan dit; leeg: het maximum van de entiteit zelf.",
+            "curve_with_setpoint": "Uit: alleen boosten via de offset (als het setpoint de kamercompensatie stuurt)."
           }
         },
         "climate": {
@@ -620,7 +628,11 @@
             "avoid_max_temp": "Niet uit boven (koelen)",
             "avoid_action": "Op dure momenten",
             "avoid_lower": "Omlaag met",
-            "sets_breaker": "Op de groep van de thuisaccu"
+            "sets_breaker": "Op de groep van de thuisaccu",
+            "curve_offset_entity": "Stooklijn-offset",
+            "curve_offset_boost": "Offset-boost",
+            "curve_offset_max": "Hoogste offset",
+            "curve_with_setpoint": "Setpoint ook verhogen"
           },
           "data_description": {
             "climate_entity": "De airco of de kamerunit van de warmtepomp. Control boost alleen als hij al verwarmt of koelt; hij zet hem nooit aan of uit en verandert de modus niet.",
@@ -634,7 +646,11 @@
             "avoid_min_temp": "Onder deze kamertemperatuur zet Control hem bij verwarmen niet uit.",
             "avoid_action": "Uitzetten (Control zet hem niet weer aan; je krijgt een melding), of het setpoint omlaag en na het moment terug (de airco blijft aan). Werkt alleen met de dure momenten van ZEPHYR.",
             "avoid_lower": "Alleen bij Omlaag: °C omlaag bij verwarmen, omhoog bij koelen.",
-            "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het."
+            "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het.",
+            "curve_offset_entity": "Optioneel: het getal van de integratie van je warmtepomp dat de stooklijn verschuift (vaak heating curve offset). Werkt je warmtepomp met een stooklijn, dan bepaalt het setpoint vooral aan of uit; met een hogere offset wordt het water warmer en warmt het huis sneller op.",
+            "curve_offset_boost": "Hoeveel K Control de offset verhoogt in een boostblok.",
+            "curve_offset_max": "Nooit hoger dan dit; leeg: het maximum van de entiteit zelf.",
+            "curve_with_setpoint": "Uit: alleen boosten via de offset (als het setpoint de kamercompensatie stuurt)."
           }
         },
         "water_heater": {
@@ -650,7 +666,11 @@
             "power_w": "Vermogen tijdens boost",
             "earliest": "Niet voor",
             "ready_by": "Klaar om",
-            "sets_breaker": "Op de groep van de thuisaccu"
+            "sets_breaker": "Op de groep van de thuisaccu",
+            "curve_offset_entity": "Stooklijn-offset",
+            "curve_offset_boost": "Offset-boost",
+            "curve_offset_max": "Hoogste offset",
+            "curve_with_setpoint": "Setpoint ook verhogen"
           },
           "data_description": {
             "climate_entity": "Een water_heater-entiteit. Control boost alleen als hij aan staat, en verandert nooit de stand.",
@@ -660,7 +680,11 @@
             "boost_kwh": "Energie die ZEPHYR per dag in de goedkoopste of zonnigste uren mag zetten.",
             "power_w": "Ongeveer wat het apparaat trekt tijdens een boost.",
             "ready_by": "De boost van een dag is dan klaar, voor de dure avond.",
-            "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het."
+            "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het.",
+            "curve_offset_entity": "Optioneel: het getal van de integratie van je warmtepomp dat de stooklijn verschuift (vaak heating curve offset). Werkt je warmtepomp met een stooklijn, dan bepaalt het setpoint vooral aan of uit; met een hogere offset wordt het water warmer en warmt het huis sneller op.",
+            "curve_offset_boost": "Hoeveel K Control de offset verhoogt in een boostblok.",
+            "curve_offset_max": "Nooit hoger dan dit; leeg: het maximum van de entiteit zelf.",
+            "curve_with_setpoint": "Uit: alleen boosten via de offset (als het setpoint de kamercompensatie stuurt)."
           }
         },
         "sg_ready": {
@@ -723,7 +747,11 @@
             "power_w": "Vermogen tijdens boost",
             "earliest": "Niet voor",
             "ready_by": "Klaar om",
-            "sets_breaker": "Op de groep van de thuisaccu"
+            "sets_breaker": "Op de groep van de thuisaccu",
+            "curve_offset_entity": "Stooklijn-offset",
+            "curve_offset_boost": "Offset-boost",
+            "curve_offset_max": "Hoogste offset",
+            "curve_with_setpoint": "Setpoint ook verhogen"
           },
           "data_description": {
             "climate_entity": "Een water_heater-entiteit. Control boost alleen als hij aan staat, en verandert nooit de stand.",
@@ -733,7 +761,11 @@
             "boost_kwh": "Energie die ZEPHYR per dag in de goedkoopste of zonnigste uren mag zetten.",
             "power_w": "Ongeveer wat het apparaat trekt tijdens een boost.",
             "ready_by": "De boost van een dag is dan klaar, voor de dure avond.",
-            "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het."
+            "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het.",
+            "curve_offset_entity": "Optioneel: het getal van de integratie van je warmtepomp dat de stooklijn verschuift (vaak heating curve offset). Werkt je warmtepomp met een stooklijn, dan bepaalt het setpoint vooral aan of uit; met een hogere offset wordt het water warmer en warmt het huis sneller op.",
+            "curve_offset_boost": "Hoeveel K Control de offset verhoogt in een boostblok.",
+            "curve_offset_max": "Nooit hoger dan dit; leeg: het maximum van de entiteit zelf.",
+            "curve_with_setpoint": "Uit: alleen boosten via de offset (als het setpoint de kamercompensatie stuurt)."
           }
         },
         "reconfigure_sg_ready": {

@@ -30,7 +30,7 @@ from homeassistant.helpers.event import async_track_state_change_event, async_tr
 from homeassistant.util import dt as dt_util
 
 from .avoid import Avoider
-from .boosters import DEVICE_OFF, Reading, Value, booster_for, sg_state
+from .boosters import DEVICE_OFF, CurveBooster, Reading, Value, booster_for, sg_state
 from .climates import Climate
 from .const import (
     BOOST_MODES,
@@ -456,6 +456,17 @@ class ClimateRunner:
                 }
             )
 
+    def _curve(self, reading: Reading) -> dict[str, float | None] | None:
+        """The heating curve offset for the panel: now, before the boost, the boost, the limit."""
+        if not isinstance(self.booster, CurveBooster):
+            return None
+        return {
+            "now": self.booster.offset(reading.value),
+            "base": self.booster.offset(self._base),
+            "boost": self.climate.curve_boost,
+            "max": self.booster._offset_state()[2],
+        }
+
     def as_dict(self) -> dict[str, Any]:
         def iso(value: datetime | None) -> str | None:
             return dt_util.as_local(value).isoformat() if value else None
@@ -486,6 +497,7 @@ class ClimateRunner:
             "cost_eur": self.cost,
             "blocks": self.blocks,
             "blocked_until": iso(self.blocked_until),
+            "curve_offset": self._curve(reading),
             **avoid,
         }
 

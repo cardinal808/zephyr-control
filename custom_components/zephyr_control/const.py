@@ -316,3 +316,9 @@ REQUEST_CHARGE: Final = "charge"
 REQUEST_SOLAR: Final = "solar"
 REQUESTS: Final = (REQUEST_OFF, REQUEST_CHARGE, REQUEST_SOLAR)
 AUTOMATION_NOT_FOLLOWING: Final = "automation_not_following"
+# Heat pump: boost the heating curve offset too (issue #59).
+CONF_CURVE: Final = "curve_offset_entity"
+CONF_CURVE_BOOST: Final = "curve_offset_boost"
+CONF_CURVE_MAX: Final = "curve_offset_max"
+CONF_CURVE_SETPOINT: Final = "curve_with_setpoint"
+DEFAULT_CURVE_BOOST: Final = 3.0

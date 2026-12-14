@@ -48,6 +48,10 @@ from .const import (
     CONF_CONTINUOUS,
     CONF_CONTROL,
     CONF_CURRENT,
+    CONF_CURVE,
+    CONF_CURVE_BOOST,
+    CONF_CURVE_MAX,
+    CONF_CURVE_SETPOINT,
     CONF_DEFAULT_CAR,
     CONF_DEVICE,
     CONF_DONE_BY,
@@ -102,6 +106,7 @@ from .const import (
     DEFAULT_BOOST_KWH,
     DEFAULT_CLIMATE_READY_BY,
     DEFAULT_CONFIRM_MIN,
+    DEFAULT_CURVE_BOOST,
     DEFAULT_EFFICIENCY,
     DEFAULT_EVCC_URL,
     DEFAULT_GRACE_MIN,
@@ -125,6 +130,7 @@ from .const import (
     EVCC,
     EXTERNAL,
     GENERIC,
+    HEAT_PUMP,
     HOME_CONNECT,
     KINDS,
     LG_THINQ,
@@ -921,6 +927,15 @@ def _climate_fields(values: dict[str, Any]) -> dict[Any, Any]:
             vol.Required(CONF_MAX_HEAT, default=values.get(CONF_MAX_HEAT, DEFAULT_MAX_HEAT)): _box(15, 28, 0.5, "°C"),
             vol.Required(CONF_MIN_COOL, default=values.get(CONF_MIN_COOL, DEFAULT_MIN_COOL)): _box(16, 28, 0.5, "°C"),
         }
+        if values.get(CONF_KIND) == HEAT_PUMP:  # a heating curve offset, boosted too (#59)
+            boost.update(
+                {
+                    _opt(CONF_CURVE, values): _entity(["number", "input_number"]),
+                    vol.Required(CONF_CURVE_BOOST, default=values.get(CONF_CURVE_BOOST, DEFAULT_CURVE_BOOST)): _box(0.5, 10, 0.5, "K"),
+                    _opt(CONF_CURVE_MAX, values): _box(-10, 20, 0.5, "K"),
+                    vol.Required(CONF_CURVE_SETPOINT, default=values.get(CONF_CURVE_SETPOINT, True)): selector.BooleanSelector(),
+                }
+            )
         if values.get(CONF_KIND) == AIRCO:  # off at expensive moments: only the airco for now (H10)
             boost.update(
                 {
@@ -962,10 +977,23 @@ def _climate_fields(values: dict[str, Any]) -> dict[Any, Any]:
 
 def _clean_climate(base: dict[str, Any], user_input: dict[str, Any]) -> dict[str, Any]:
     data = {**base, **{k: v for k, v in user_input.items() if v not in (None, "")}}
-    for key in (CONF_POWER, CONF_ENERGY, CONF_EARLIEST):
+    for key in (CONF_POWER, CONF_ENERGY, CONF_EARLIEST, CONF_CURVE, CONF_CURVE_MAX):
         if user_input.get(key) in (None, ""):
             data.pop(key, None)
-    for key in (CONF_OFFSET, CONF_MAX_HEAT, CONF_MIN_COOL, CONF_BOOST_KWH, CONF_AVOID_MIN_TEMP, CONF_AVOID_MAX_TEMP, CONF_AVOID_LOWER):
+    if not data.get(CONF_CURVE):
+        for key in (CONF_CURVE_BOOST, CONF_CURVE_MAX, CONF_CURVE_SETPOINT):
+            data.pop(key, None)
+    for key in (
+        CONF_OFFSET,
+        CONF_MAX_HEAT,
+        CONF_MIN_COOL,
+        CONF_BOOST_KWH,
+        CONF_AVOID_MIN_TEMP,
+        CONF_AVOID_MAX_TEMP,
+        CONF_AVOID_LOWER,
+        CONF_CURVE_BOOST,
+        CONF_CURVE_MAX,
+    ):
         if key in data:
             data[key] = float(data[key])
     for key in (CONF_POWER_W, CONF_AVOID_BLOCK, CONF_AVOID_DAY):
