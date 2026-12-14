@@ -5,7 +5,7 @@ import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
 
 import { errorCode, errorText, type ClimateView } from "./api";
-import { BOOST_MODES, climateChip, climateNote, hasAvoid, isOffByControl, nextBlock, sgKey } from "./climate-rules";
+import { BOOST_MODES, climateChip, climateNote, hasAvoid, isAssumed, isOffByControl, nextBlock, sgKey } from "./climate-rules";
 import { kwh } from "./charger-rules";
 import { element } from "./define";
 import { clock, euro, number } from "./format";
@@ -138,10 +138,14 @@ export class ZephyrControlClimate extends LitElement {
             })}
           </div>`
         : nothing}
-      ${isOffByControl(c) ? this.offBody(c) : this.body(c, next)}
+      ${isAssumed(c)
+        ? html`<span class="muted small">${t(lang, "climate.assumed_hint")}</span>`
+        : isOffByControl(c)
+          ? this.offBody(c)
+          : this.body(c, next)}
       ${c.shadow ? this.would(c, next) : nothing}
-      ${hasAvoid(c) ? this.avoidRow(c) : nothing}
-      <div class="modes" role="group" aria-label=${t(lang, "climate.modes")}>
+      ${hasAvoid(c) && !isAssumed(c) ? this.avoidRow(c) : nothing}
+      <div class="modes" ?hidden=${isAssumed(c)} role="group" aria-label=${t(lang, "climate.modes")}>
         ${BOOST_MODES.map(
           (m) => html`<button
             class="mode ${m === c.mode ? "on" : ""}"
@@ -154,7 +158,7 @@ export class ZephyrControlClimate extends LitElement {
         )}
       </div>
       ${this.error ? html`<div class="note bad">${t(lang, "failed", { error: this.error })}</div>` : nothing}
-      ${this.stats(c, next)}
+      ${isAssumed(c) ? nothing : this.stats(c, next)}
     </section>`;
   }
 
@@ -300,6 +304,8 @@ export class ZephyrControlClimate extends LitElement {
     if (next && !next.now)
       items.push([t(lang, "climate.next"), `${clock(next.start, loc)} – ${clock(next.end, loc)}`]);
     if (c.cost_eur !== null && c.cost_eur !== undefined) items.push([t(lang, "label.cost"), euro(c.cost_eur, loc)]);
+    if (c.max_boosts != null)
+      items.push([t(lang, "climate.boosts"), t(lang, "climate.boosts_of", { n: c.boosts_today ?? 0, max: c.max_boosts })]);
     const offs = c.avoid ? (c.avoid_blocks ?? []) : [];
     if (offs.length)
       items.push([
@@ -503,6 +509,9 @@ export class ZephyrControlClimate extends LitElement {
       .sg-row.on .sg-n {
         background: var(--z-good-bg);
         color: var(--z-good-text);
+      }
+      [hidden] {
+        display: none !important;
       }
       .modes {
         display: grid;

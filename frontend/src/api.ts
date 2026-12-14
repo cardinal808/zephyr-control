@@ -68,6 +68,9 @@ export interface ClimateView {
   blocks: { start: string; end: string; power_w?: number | null }[];
   blocked_until: string | null;
   /** C6d (ONTWERP-C6 §8): off at expensive moments. Absent while Control has not built it. */
+  /** OPDRACHT-control-ui-merken: boosts today and the daily limit (null = no limit). */
+  boosts_today?: number | null;
+  max_boosts?: number | null;
   /** Shadow mode for all devices, or the boost mode *shadow*. */
   shadow?: boolean;
   avoid?: boolean;
@@ -171,6 +174,8 @@ export interface ChargerView {
   external_window?: { start: string; end: string } | null;
   advice?: { start: string; end: string; kwh: number; cost_eur: number; saving_eur: number | null } | null;
   power_estimate_w?: number | null;
+  /** The charger follows the sun itself in *Solar only* (its own solar mode of a mode select). */
+  follows_solar?: boolean;
   /** Shadow mode for all devices: the charger keeps its state and target_w (what it would do). */
   shadow?: boolean;
 }
