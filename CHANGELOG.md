@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.1.66 — Settings: take over appliances from ZEPHYR
+- Settings shows the appliances that are in ZEPHYR but not in Control yet, with what Control found (a brand or a smart plug) and a button to take one or all over (they start in shadow). Without a brand or plug: "Add yourself…". Shown once Control can list them.
+
 ### 0.1.65 — Panel: boost limit, infrared and chargers that follow the sun themselves
 - Climate card: "Boosts 2 of 4 today" with a daily limit; "Boosted enough" when the cloud's quota is used; an infrared air conditioner is explained and has no controls.
 - Charger card: "The charger follows the sun itself" instead of the surplus, when Control says so.
