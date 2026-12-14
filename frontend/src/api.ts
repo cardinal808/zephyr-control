@@ -73,7 +73,14 @@ export interface ClimateView {
   max_boosts?: number | null;
   /** Shadow mode for all devices, or the boost mode *shadow*. */
   shadow?: boolean;
-  avoid?: boolean;
+  avoid?: boolean | null;
+  /** Off (default) or the set point down, and back after the block. */
+  avoid_action?: "off" | "lower" | string;
+  avoid_lower?: number | null;
+  /** While lowered: the set point before, and Control's. */
+  lowered?: { setpoint: number | null; written: number | null } | null;
+  /** A heat pump steered by its heating curve offset (K). */
+  curve_offset?: { now: number | null; base: number | null; boost: number | null; max: number | null } | null;
   avoid_blocks?: { start: string; end: string }[];
   avoid_until?: string | null;
   avoid_saving_eur?: number | null;
@@ -174,6 +181,10 @@ export interface ChargerView {
   external_window?: { start: string; end: string } | null;
   advice?: { start: string; end: string; kwh: number; cost_eur: number; saving_eur: number | null } | null;
   power_estimate_w?: number | null;
+  /** The user's own automation switches the charger; Control only asks (off, charge or solar). */
+  request?: "off" | "charge" | "solar" | string | null;
+  target_current?: number | null;
+  target_phases?: number | null;
   /** The charger follows the sun itself in *Solar only* (its own solar mode of a mode select). */
   follows_solar?: boolean;
   /** Shadow mode for all devices: the charger keeps its state and target_w (what it would do). */

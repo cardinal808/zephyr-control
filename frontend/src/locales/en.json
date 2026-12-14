@@ -211,7 +211,8 @@
       "external": "Via the app",
       "full_or_absent": "Full or no car",
       "wait_sun": "Waiting for sun",
-      "shadow": "Shadow"
+      "shadow": "Shadow",
+      "not_following": "Not following"
     },
     "mode": {
       "plan": "By plan",
@@ -251,7 +252,8 @@
       "plan_failed": "ZEPHYR could not make a plan. Control tries again.",
       "no_surplus": "Waiting for sun: there is too little solar to spare now. Control starts after 1 minute of enough sun.",
       "full_or_absent": "The car took no power for 5 minutes: full or no car. This session is done.",
-      "grid_limit_other": "Slower for now: the grid room goes to the other charger and the house. Control continues as soon as there is room."
+      "grid_limit_other": "Slower for now: the grid room goes to the other charger and the house. Control continues as soon as there is room.",
+      "automation_not_following": "The charger does not follow your automation: Control asks to charge, but no power goes to the car. Check that your automation is on."
     },
     "continuous": "The car does not resume after a pause by itself. Control therefore plans without pauses.",
     "unreachable": "Not full in time: {goal} does not fit before {time}. Control charges as much as it can.",
@@ -291,7 +293,17 @@
     "legend_app": "The app's window",
     "legend_advice": "Advice for the app",
     "sun": "Sun",
-    "follows_solar": "The charger follows the sun itself"
+    "follows_solar": "The charger follows the sun itself",
+    "request": {
+      "label": "Control asks",
+      "charge": "charge",
+      "solar": "solar",
+      "off": "nothing",
+      "one_phase": "1 phase",
+      "phases": "{n} phases",
+      "note": "Control asks; your automation switches. Control writes nothing to the charger itself."
+    },
+    "by_automation": "through your own automation"
   },
   "overview": {
     "next24": "Next 24 hours",
@@ -391,7 +403,8 @@
       "avoiding": "Off: power expensive",
       "left_off": "Still off",
       "assumed_state": "Infrared",
-      "boost_limit": "Boosted enough"
+      "boost_limit": "Boosted enough",
+      "lowering": "Lowered: power expensive"
     },
     "note": {
       "blocked": "Changed by you. Control waits until tomorrow and sets nothing back.",
@@ -409,7 +422,9 @@
       "no_zephyr_avoid": "Off at expensive moments works once ZEPHYR can choose the expensive moments (newer version).",
       "too_cold": "Not off today: the room is below {min}.",
       "assumed_state": "This air conditioner is controlled by infrared. Home Assistant then does not know for sure whether it is on or what it does, so Control does not steer it.",
-      "boost_limit": "Boosted enough today: the air conditioner's cloud allows only a few changes a day. Tomorrow again."
+      "boost_limit": "Boosted enough today: the air conditioner's cloud allows only a few changes a day. Tomorrow again.",
+      "lowering": "Lowered until {until}: {to} (was {from}), power is expensive now. Afterwards Control sets {from} back.",
+      "too_warm": "Not off today: the room is above {max}."
     },
     "sg": {
       "1": "Blocked by the grid operator",
@@ -442,7 +457,13 @@
     "saves": "Saves",
     "assumed_hint": "No controls here. To include it anyway, use an air conditioner with its own integration (wifi or cloud).",
     "boosts": "Boosts",
-    "boosts_of": "{n} of {max} today"
+    "boosts_of": "{n} of {max} today",
+    "until": "until {time}",
+    "curve": "Heating curve",
+    "curve_boost_max": "boost, at most {max}",
+    "avoid_off": "Switch off at expensive moments",
+    "avoid_lower": "{deg} °C down at expensive moments",
+    "avoid_raise": "{deg} °C up at expensive moments"
   },
   "shadow_mode": {
     "title": "Shadow mode",

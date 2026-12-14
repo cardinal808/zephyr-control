@@ -18,6 +18,7 @@ import {
   notesOf,
   progressOf,
   spansOf,
+  requestParts,
   titleOf,
   windowsOf,
   windowsText,
@@ -113,6 +114,7 @@ export class ChargerCard extends LitElement {
     const external = c.control === "external";
     const about = [c.car ? c.name : null];
     if (c.control === "switch") about.push(t(lang, "charger.by_switch"));
+    if (c.control === "automation") about.push(t(lang, "charger.by_automation"));
     if (c.phase_line) about.push(t(lang, "charger.one_phase", { line: c.phase_line }));
     if (external) about.push(t(lang, "charger.app_steers", { car: c.car?.name ?? t(lang, "charger.the_car") }));
     const head = about.filter(Boolean).join(" · ");
@@ -131,6 +133,7 @@ export class ChargerCard extends LitElement {
           <span class="chip ${chargerTone(c)}">${t(lang, chipKey(c))}</span>
         </div>
         ${this.cars(c)}
+        ${this.request(c)}
         ${c.shadow && !external && c.target_w && c.state !== "done" && c.state !== "idle"
           ? wouldLine(t(lang, "shadow_mode.would"), t(lang, "shadow_mode.would_charge", { power: kw(c.target_w, loc) ?? "" }))
           : nothing}
@@ -267,6 +270,21 @@ export class ChargerCard extends LitElement {
           ></zephyr-control-charger-dialog>`
         : nothing}
     `;
+  }
+
+  /** A charger the user's own automation switches: what Control asks, and that it writes nothing. */
+  private request(c: ChargerView): TemplateResult | typeof nothing {
+    const r = requestParts(c);
+    if (!r) return nothing;
+    const lang = this.language;
+    const parts = [t(lang, r.key)];
+    if (r.current != null) parts.push(`${r.current} A`);
+    if (r.phases != null) parts.push(t(lang, r.phases === 1 ? "charger.request.one_phase" : "charger.request.phases", { n: r.phases }));
+    return html`<div class="window">
+        <span class="muted small">${t(lang, "charger.request.label")}</span>
+        <span class="big">${parts.join(" · ")}</span>
+      </div>
+      <span class="muted small">${t(lang, "charger.request.note")}</span>`;
   }
 
   /** The car of this session (C9): only when Control knows cars and there is (or always is) a session. */

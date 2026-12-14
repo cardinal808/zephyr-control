@@ -135,6 +135,9 @@ export class ZephyrControlClimate extends LitElement {
               until: clock(c.blocked_until ?? c.avoid_until ?? null, this.locale) ?? "",
               since: clock(c.left_off_since ?? null, this.locale) ?? "",
               min: c.avoid_limits?.min_temp != null ? this.deg(c.avoid_limits.min_temp) ?? "" : "",
+              max: c.avoid_limits?.max_temp != null ? this.deg(c.avoid_limits.max_temp) ?? "" : "",
+              to: this.deg(c.lowered?.written ?? null) ?? "",
+              from: this.deg(c.lowered?.setpoint ?? null) ?? "",
             })}
           </div>`
         : nothing}
@@ -216,6 +219,25 @@ export class ZephyrControlClimate extends LitElement {
         : nothing}`;
   }
 
+  /** The heating curve offset: base → now during a boost, with the limit; else the offset now. */
+  private curve(o: NonNullable<ClimateView["curve_offset"]>): TemplateResult {
+    const lang = this.language;
+    const k = (v: number | null) => (v == null ? "" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${number(Math.abs(v), this.locale, v % 1 ? 1 : 0)} K`);
+    const boosting = o.base != null && o.now != null && o.now !== o.base;
+    return html`<div class="temp">
+      <span class="muted small">${t(lang, "climate.curve")}</span>
+      <span class="row"
+        >${boosting
+          ? html`<span class="big">${k(o.base)}</span><span class="muted" aria-hidden="true">→</span
+              ><span class="big good">${k(o.now)}</span
+              ><span class="muted small"
+                >${o.max != null ? t(lang, "climate.curve_boost_max", { max: k(o.max) }) : t(lang, "climate.boost")}</span
+              >`
+          : html`<span class="big">${k(o.now)}</span>`}</span
+      >
+    </div>`;
+  }
+
   /** The setting *Op dure momenten uit*, with its limits. */
   private avoidRow(c: ClimateView): TemplateResult {
     const lang = this.language;
@@ -239,7 +261,13 @@ export class ZephyrControlClimate extends LitElement {
         }}
       />
       <span class="avoid-text">
-        <b>${t(lang, "climate.avoid")}</b>
+        <b
+          >${c.avoid_action === "lower" && c.avoid_lower != null
+            ? t(lang, c.hvac === "cool" ? "climate.avoid_raise" : "climate.avoid_lower", {
+                deg: number(c.avoid_lower, this.locale, c.avoid_lower % 1 ? 1 : 0),
+              })
+            : t(lang, "climate.avoid_off")}</b
+        >
         ${parts.length ? html`<span class="muted small">${parts.join(" · ")}</span>` : nothing}
       </span>
     </label>`;
@@ -271,9 +299,13 @@ export class ZephyrControlClimate extends LitElement {
     }
     const water = c.control === "water_heater";
     const now = this.deg(c.current_temperature);
-    const base = this.deg(c.state === "boosting" && c.base_setpoint !== null ? c.base_setpoint : c.setpoint);
-    const boost = c.state === "boosting" ? this.deg(c.boost_setpoint) : null;
-    if (!now && !base) return nothing;
+    const lowered = c.lowered && c.lowered.written != null;
+    const base = lowered
+      ? this.deg(c.lowered!.setpoint)
+      : this.deg(c.state === "boosting" && c.base_setpoint !== null ? c.base_setpoint : c.setpoint);
+    const boost = lowered ? this.deg(c.lowered!.written) : c.state === "boosting" ? this.deg(c.boost_setpoint) : null;
+    const curve = c.curve_offset;
+    if (!now && !base && !curve) return nothing;
     return html`<div class="temps">
       ${now
         ? html`<div class="temp">
@@ -286,12 +318,17 @@ export class ZephyrControlClimate extends LitElement {
             <span class="muted small">${t(lang, water ? "climate.target" : "climate.setpoint")}</span>
             <span class="row"
               ><span class="big">${base}</span>${boost
-                ? html`<span class="muted" aria-hidden="true">→</span><span class="big good">${boost}</span
-                    ><span class="muted small">${t(lang, "climate.boost")}</span>`
+                ? html`<span class="muted" aria-hidden="true">→</span><span class="big ${lowered ? "warn" : "good"}">${boost}</span
+                    ><span class="muted small"
+                      >${lowered
+                        ? t(lang, "climate.until", { time: clock(c.avoid_until ?? null, this.locale) ?? "" })
+                        : t(lang, "climate.boost")}</span
+                    >`
                 : nothing}</span
             >
           </div>`
         : nothing}
+      ${curve && curve.now != null ? this.curve(curve) : nothing}
     </div>`;
   }
 
@@ -418,6 +455,9 @@ export class ZephyrControlClimate extends LitElement {
       }
       .good {
         color: var(--z-good-text);
+      }
+      .warn {
+        color: var(--z-warn-text);
       }
       .again {
         display: grid;
