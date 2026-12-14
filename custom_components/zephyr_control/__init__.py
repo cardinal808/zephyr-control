@@ -37,7 +37,7 @@ from .const import (
     STORAGE_KEY,
     STORAGE_VERSION,
 )
-from .consumers import async_get_consumers, is_ours
+from .consumers import async_get_appliances, async_get_consumers, is_ours
 from .counters import counter_problem
 from .evcc import evcc_sources_of
 from .evcc_runner import EvccRunner
@@ -248,14 +248,15 @@ async def _clean_up(
             await registrations.async_unregister(load)  # made by an earlier version, before the list was kept
     # With ZEPHYR's list: any load of Control's that no device here uses any more (also from older versions).
     consumers = await async_get_consumers(hass, link.has("list_consumers"))
-    if consumers is None:
-        return
     in_use = {meters[owner][1] for owner in keep} | set(registrations.loads.values())
-    for consumer in consumers:
+    for consumer in consumers or []:
         if is_ours(consumer) and consumer["id"] not in in_use:
             await registrations.async_unregister(consumer["id"])
     # ZEPHYR's own aircos, heat pumps and boilers that Control can steer: taken over (a reload follows).
-    names = await async_take_over(hass, entry, consumers)
+    appliances = await async_get_appliances(hass, link.has("list_appliances"))
+    if consumers is None and appliances is None:
+        return
+    names = await async_take_over(hass, entry, consumers or [], appliances)
     if names:
         await async_tell(hass, names)
 

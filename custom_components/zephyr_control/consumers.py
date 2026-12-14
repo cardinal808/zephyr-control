@@ -88,3 +88,16 @@ def existing_consumer(hass: HomeAssistant, consumers: list[dict[str, Any]], enti
         if c.get("device_id") and c["device_id"] in devices:
             return c
     return None
+
+
+async def async_get_appliances(hass: HomeAssistant, has_feature: bool) -> list[dict[str, Any]] | None:
+    """ZEPHYR's planned appliances (``zephyr.get_appliances``), or None without the feature or on an error."""
+    if not has_feature or not hass.services.has_service(ZEPHYR, "get_appliances"):
+        return None
+    try:
+        response = await hass.services.async_call(ZEPHYR, "get_appliances", {}, blocking=True, return_response=True)
+    except HomeAssistantError as err:
+        LOGGER.warning("Asking ZEPHYR for its planned appliances failed: %s", err)
+        return None
+    listed = response.get("appliances") if isinstance(response, dict) else None
+    return [a for a in listed if isinstance(a, dict)] if isinstance(listed, list) else None
