@@ -6,6 +6,7 @@ export const MODES = ["plan", "now", "solar", "off"] as const;
 
 export function chargerTone(c: ChargerView): Tone {
   if (c.shadow && c.control !== "external") return "warn";
+  if (c.reason === "automation_not_following") return "warn";
   if (c.control === "external" || c.reason === "full_or_absent" || c.reason === "no_surplus") return "neutral";
   switch (c.state) {
     case "charging":
@@ -24,6 +25,7 @@ export function chargerTone(c: ChargerView): Tone {
 export function chipKey(c: ChargerView): string {
   if (c.control === "external") return "charger.state.external";
   if (c.shadow) return "charger.state.shadow";
+  if (c.reason === "automation_not_following") return "charger.state.not_following";
   if (c.reason === "full_or_absent") return "charger.state.full_or_absent";
   if (c.reason === "no_surplus") return "charger.state.wait_sun";
   if (c.mode === "solar" && (c.state === "charging" || c.state === "connected"))
@@ -46,6 +48,7 @@ const REASON_TONE: Record<string, NoteTone> = {
   evcc_found: "info",
   plan_failed: "bad",
   no_surplus: "info",
+  automation_not_following: "warn",
   full_or_absent: "info",
 };
 
@@ -146,4 +149,12 @@ export function windowsText(windows: { start: string; end: string }[], and: stri
 /** The car's name as the card title, else the charger's. */
 export function titleOf(c: ChargerView): string {
   return c.car?.name ?? c.name;
+}
+
+/** What Control asks of the user's own automation: "laden · 10 A · 3 fasen", "zon" or "niets". */
+export function requestParts(c: ChargerView): { key: string; current: number | null; phases: number | null } | null {
+  if (c.control !== "automation" || !c.request) return null;
+  if (c.request === "charge")
+    return { key: "charger.request.charge", current: c.target_current ?? null, phases: c.target_phases ?? null };
+  return { key: `charger.request.${c.request}`, current: null, phases: null };
 }

@@ -3,7 +3,7 @@
 // zephyr_control/plan_view; an older Control without it keeps the 24-hour chart.
 import { errorCode, type Snapshot } from "../api";
 import type { Hass } from "../types";
-import type { PlanView } from "./plan";
+import { dayKey, days, type PlanView } from "./plan";
 import type { PlannedDevice } from "./device-pills";
 import { lanesOf } from "../overview-rules";
 
@@ -37,4 +37,24 @@ export function plannedDevices(d: Snapshot): PlannedDevice[] {
   return lanesOf(d)
     .map((l) => ({ id: l.id, name: l.name, kind: l.kind, blocks: l.times.filter((_, i) => l.spans[i]?.kind !== "avoid") }))
     .filter((p) => p.blocks.length);
+}
+
+const trimmed = new WeakMap<PlanView, PlanView>();
+
+/** ZEPHYR may send more than two days; the card is "today and tomorrow": keep the first two dates. */
+export function twoDays(view: PlanView, timeZone: string): PlanView {
+  const cached = trimmed.get(view);
+  if (cached) return cached;
+  const keep = new Set(days(view.quarters, timeZone).slice(0, 2));
+  const quarters = view.quarters.filter((q) => keep.has(dayKey(q.start, timeZone)));
+  const out =
+    quarters.length === view.quarters.length
+      ? view
+      : {
+          ...view,
+          quarters,
+          blocks: (view.blocks ?? []).filter((b) => keep.has(dayKey(b.start, timeZone))),
+        };
+  trimmed.set(view, out);
+  return out;
 }

@@ -211,7 +211,8 @@
       "external": "Via de app",
       "full_or_absent": "Vol of geen auto",
       "wait_sun": "Wacht op zon",
-      "shadow": "Schaduw"
+      "shadow": "Schaduw",
+      "not_following": "Volgt niet"
     },
     "mode": {
       "plan": "Volgens plan",
@@ -251,7 +252,8 @@
       "plan_failed": "ZEPHYR kon geen plan maken. Control probeert het opnieuw.",
       "no_surplus": "Wacht op zon: er is nu te weinig zon over. Control start na 1 minuut genoeg zon.",
       "full_or_absent": "De auto nam 5 minuten geen stroom: vol of geen auto. Deze sessie is klaar.",
-      "grid_limit_other": "Even minder: de netruimte gaat nu naar het andere laadpunt en het huis. Control gaat verder zodra er ruimte is."
+      "grid_limit_other": "Even minder: de netruimte gaat nu naar het andere laadpunt en het huis. Control gaat verder zodra er ruimte is.",
+      "automation_not_following": "De laadpaal volgt je automation niet: Control vraagt om te laden, maar er gaat geen stroom naar de auto. Kijk of je automation aan staat."
     },
     "continuous": "De auto laadt na een pauze niet vanzelf verder. Control plant daarom zonder pauzes.",
     "unreachable": "Niet op tijd vol: {goal} past niet vóór {time}. Control laadt zoveel mogelijk.",
@@ -291,7 +293,17 @@
     "legend_app": "Venster van de app",
     "legend_advice": "Advies voor de app",
     "sun": "Zon",
-    "follows_solar": "De laadpaal volgt zelf de zon"
+    "follows_solar": "De laadpaal volgt zelf de zon",
+    "request": {
+      "label": "Control vraagt",
+      "charge": "laden",
+      "solar": "zon",
+      "off": "niets",
+      "one_phase": "1 fase",
+      "phases": "{n} fasen",
+      "note": "Control vraagt; jouw automation schakelt. Control schrijft zelf niets naar de laadpaal."
+    },
+    "by_automation": "via je eigen automation"
   },
   "overview": {
     "next24": "Komende 24 uur",
@@ -391,7 +403,8 @@
       "avoiding": "Uit: stroom duur",
       "left_off": "Staat nog uit",
       "assumed_state": "Infrarood",
-      "boost_limit": "Genoeg geboost"
+      "boost_limit": "Genoeg geboost",
+      "lowering": "Omlaag: stroom duur"
     },
     "note": {
       "blocked": "Door jou aangepast. Control wacht tot morgen en zet niets terug.",
@@ -409,7 +422,9 @@
       "no_zephyr_avoid": "Op dure momenten uit werkt pas als ZEPHYR de dure momenten kan kiezen (nieuwere versie).",
       "too_cold": "Niet uit vandaag: de kamer is onder {min}.",
       "assumed_state": "Deze airco wordt met infrarood bediend. Home Assistant weet dan niet zeker of hij aan staat of wat hij doet, dus Control stuurt hem niet.",
-      "boost_limit": "Vandaag al genoeg geboost: de cloud van de airco staat maar een paar wijzigingen per dag toe. Morgen weer."
+      "boost_limit": "Vandaag al genoeg geboost: de cloud van de airco staat maar een paar wijzigingen per dag toe. Morgen weer.",
+      "lowering": "Omlaag tot {until}: {to} (was {from}), de stroom is nu duur. Daarna zet Control {from} terug.",
+      "too_warm": "Niet uit vandaag: de kamer is boven {max}."
     },
     "sg": {
       "1": "Geblokkeerd door de netbeheerder",
@@ -442,7 +457,13 @@
     "saves": "Scheelt",
     "assumed_hint": "Geen bediening hier. Wil je hem toch laten meedoen: gebruik een airco met een eigen integratie (wifi of cloud).",
     "boosts": "Boosts",
-    "boosts_of": "{n} van {max} vandaag"
+    "boosts_of": "{n} van {max} vandaag",
+    "until": "tot {time}",
+    "curve": "Stooklijn",
+    "curve_boost_max": "boost, hooguit {max}",
+    "avoid_off": "Op dure momenten uitzetten",
+    "avoid_lower": "Op dure momenten {deg} °C omlaag",
+    "avoid_raise": "Op dure momenten {deg} °C omhoog"
   },
   "shadow_mode": {
     "title": "Schaduwmodus",

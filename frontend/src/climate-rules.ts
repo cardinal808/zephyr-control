@@ -9,7 +9,7 @@ export const BOOST_MODES = ["plan", "solar", "shadow", "off"] as const;
 /** The chip: a text key and a tone. */
 export function climateChip(c: ClimateView): { key: string; tone: Tone } {
   if (c.reason === "assumed_state") return { key: "climate.chip.assumed_state", tone: "warn" };
-  if (c.state === "avoiding") return { key: "climate.chip.avoiding", tone: "warn" };
+  if (c.state === "avoiding") return { key: c.lowered ? "climate.chip.lowering" : "climate.chip.avoiding", tone: "warn" };
   if (c.reason === "left_off") return { key: "climate.chip.left_off", tone: "warn" };
   if (c.state === "boosting") {
     if (c.control === "sg_ready") return { key: "climate.chip.sg_3", tone: "good" };
@@ -30,7 +30,7 @@ export function climateChip(c: ClimateView): { key: string; tone: Tone } {
 
 /** The note on the card, or null. Params are filled in by the card. */
 export function climateNote(c: ClimateView): { key: string; tone: "info" | "warn" | "bad" } | null {
-  if (c.state === "avoiding") return { key: "climate.note.avoiding", tone: "info" };
+  if (c.state === "avoiding") return { key: c.lowered ? "climate.note.lowering" : "climate.note.avoiding", tone: "info" };
   if (c.reason === "left_off") return { key: "climate.note.left_off", tone: "warn" };
   if (c.state === "blocked") return { key: "climate.note.blocked", tone: "warn" };
   switch (c.reason) {
@@ -57,6 +57,8 @@ export function climateNote(c: ClimateView): { key: string; tone: "info" | "warn
       return { key: "climate.note.no_zephyr_avoid", tone: "info" };
     case "too_cold":
       return { key: "climate.note.too_cold", tone: "info" };
+    case "too_warm":
+      return { key: "climate.note.too_warm", tone: "info" };
   }
   if (c.mode === "solar" && c.state !== "boosting") return { key: "climate.note.solar", tone: "info" };
   return null;
@@ -86,7 +88,7 @@ export function hasAvoid(c: ClimateView): boolean {
 
 /** The airco is off because of Control (now, or left off after the expensive moment). */
 export function isOffByControl(c: ClimateView): boolean {
-  return c.state === "avoiding" || c.reason === "left_off";
+  return (c.state === "avoiding" && !c.lowered) || c.reason === "left_off";
 }
 
 /** Infrared: Home Assistant only assumes the state, so Control does not steer it (no controls). */

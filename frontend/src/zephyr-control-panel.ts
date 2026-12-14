@@ -22,7 +22,7 @@ import {
 } from "./overview-rules";
 import "./timeline";
 import "./zephyr/prices-plan";
-import { PLAN_VIEW_MIN_MS, fetchPlanView, plannedDevices, pushedView, type PlanViewState } from "./zephyr/plan-view";
+import { PLAN_VIEW_MIN_MS, fetchPlanView, plannedDevices, pushedView, twoDays, type PlanViewState } from "./zephyr/plan-view";
 import { element } from "./define";
 import "./dialog";
 import { CHANGED_EVENT } from "./settings";
@@ -200,7 +200,7 @@ export class ZephyrControlPanel extends LitElement {
     if (view)
       return html`<zephyr-control-prices-plan
         ?dark=${Boolean(this.hass?.themes?.darkMode)}
-        .view=${view}
+        .view=${twoDays(view, this.hass?.config?.time_zone ?? "UTC")}
         .uiLang=${lang}
         .locale=${this.locale}
         .timeZone=${this.hass?.config?.time_zone ?? "UTC"}
