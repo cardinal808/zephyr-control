@@ -188,3 +188,68 @@ def appliance_data(hass: HomeAssistant, appliance: dict[str, Any]) -> dict[str, 
             continue
         return data
     return None
+
+
+# --- one by one, from the panel (the button *Take over*) ---------------------------------------
+
+_ENTITY_KEYS = ("switch_entity", "power_entity", "energy_entity", "device_id")
+"""Fields ZEPHYR gives per planned appliance since 0.8.57x; without them ZEPHYR is too old."""
+NO_ENTITIES = "no_entities"
+NO_BRAND_OR_PLUG = "no_brand_or_plug"
+REMOVED_BEFORE = "removed_before"
+
+
+async def _kept(hass: HomeAssistant) -> tuple[Store[dict[str, list[str]]], set[str], set[str]]:
+    store: Store[dict[str, list[str]]] = Store(hass, STORAGE_VERSION, IMPORTED_STORAGE_KEY)
+    kept = await store.async_load() or {}
+    return store, set(kept.get("taken", [])), set(kept.get("declined", []))
+
+
+def _in_control(entry: ConfigEntry[Any], appliance: dict[str, Any]) -> bool:
+    zid = str(appliance.get("appliance_id") or "")
+    name = str(appliance.get("name") or "")
+    return zephyr_name_taken(entry, zid) or bool(name and zephyr_name_taken(entry, name))
+
+
+async def async_candidates(hass: HomeAssistant, entry: ConfigEntry[Any], appliances: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """ZEPHYR's planned appliances not in Control yet: what Control would use for each, or why not."""
+    _, _, declined = await _kept(hass)
+    found: list[dict[str, Any]] = []
+    for appliance in appliances:
+        zid = appliance.get("appliance_id")
+        if not isinstance(zid, str) or not zid or _in_control(entry, appliance):
+            continue
+        data = appliance_data(hass, appliance)
+        if data is not None:
+            reason = REMOVED_BEFORE if zid in declined else None
+        elif not any(key in appliance for key in _ENTITY_KEYS):
+            reason = NO_ENTITIES
+        else:
+            reason = NO_BRAND_OR_PLUG
+        found.append(
+            {
+                "appliance_id": zid,
+                "name": str(appliance.get("name") or zid),
+                "kind": appliance.get("kind"),
+                "adapter": data[CONF_ADAPTER] if data is not None else None,
+                "reason": reason,
+            }
+        )
+    return found
+
+
+async def async_take_over_one(hass: HomeAssistant, entry: ConfigEntry[Any], appliance: dict[str, Any]) -> str:
+    """Take one planned appliance over now, in mode *shadow* (also one the user removed before). Returns its subentry id."""
+    data = appliance_data(hass, appliance)
+    if data is None:
+        raise ValueError("cannot_take_over")
+    if _in_control(entry, appliance):
+        raise ValueError("already_in_control")
+    zid = str(appliance["appliance_id"])
+    subentry = ConfigSubentry(
+        data=MappingProxyType(data), subentry_type=SUBENTRY_APPLIANCE, title=str(appliance.get("name") or zid), unique_id=None
+    )
+    store, taken, declined = await _kept(hass)
+    await store.async_save({"taken": sorted(taken | {zid}), "declined": sorted(declined - {zid})})
+    hass.config_entries.async_add_subentry(entry, subentry)
+    return subentry.subentry_id

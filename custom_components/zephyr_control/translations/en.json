@@ -1087,6 +1087,12 @@
     },
     "taken_over": {
       "message": "Taken over from ZEPHYR: {names}. They start in *shadow*: Control shows what it would do and switches nothing. Pick *Plan* (heating and cooling) or mode *Control* (appliances) per device to let Control steer it, or remove it in Control (it is not taken over again)."
+    },
+    "cannot_take_over": {
+      "message": "Control cannot start this appliance: ZEPHYR knows no brand device or plug for it. Add it yourself."
+    },
+    "already_in_control": {
+      "message": "This appliance is already in Control."
     }
   }
 }

@@ -1044,6 +1044,7 @@ class ChargerRunner:
             "control": "external"
             if self.charger.external
             else ("automation" if self.charger.automation else ("current" if self.charger.current_entity else "switch")),
+            "follows_solar": self.charger.follows_solar,
             "request": self.request(),
             "target_current": (self.adapter.current_a() if self.request() == REQUEST_CHARGE else 0) if self.charger.automation else None,
             "target_phases": (1 if self._single() else self.charger.phases) if self.charger.automation else None,
