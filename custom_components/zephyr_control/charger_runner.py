@@ -875,7 +875,10 @@ class ChargerRunner:
         if self._written_at is None:
             return None
         switch = self.charger.charge_switch if self.charger.charge_by != CHARGE_BY_BUTTONS else None  # buttons have no state
-        for entity_id, mine in ((switch, self._written_on), (self.charger.current_entity, self._written_amps)):
+        current = (
+            self.charger.current_entity if not (self.charger.current_entity or "").startswith("script.") else None
+        )  # a script has no value
+        for entity_id, mine in ((switch, self._written_on), (current, self._written_amps)):
             if entity_id is None or mine is None:
                 continue
             state = self.hass.states.get(entity_id)

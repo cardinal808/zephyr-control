@@ -357,7 +357,7 @@
           },
           "data_description": {
             "charge_switch": "Start en pauzeert het laden: een schakelaar; een select met de laadstanden (daarna kies je welke stand uit, laden en zon is); of een startknop of script (kies dan ook de stopknop).",
-            "current_entity": "Optioneel: zet de laadstroom. Zonder dit zet Control alleen aan en uit.",
+            "current_entity": "De laadstroom in A: een getal, of een script dat de variabele `amps` krijgt (voor laadpalen die de stroom met een actie zetten, bijv. een dynamische stroomgrens).",
             "connected_entity": "Peblar: State. Anders: een binaire sensor die aan is zolang er een auto aangesloten is, of een statussensor (de volgende stap vraagt welke standen aangesloten betekenen).",
             "power_entity": "Voor de netruimte en om te zien dat de auto laadt.",
             "session_energy_entity": "kWh van deze sessie.",
@@ -447,7 +447,7 @@
           },
           "data_description": {
             "charge_switch": "Start en pauzeert het laden: een schakelaar; een select met de laadstanden (daarna kies je welke stand uit, laden en zon is); of een startknop of script (kies dan ook de stopknop).",
-            "current_entity": "Optioneel: zet de laadstroom. Zonder dit zet Control alleen aan en uit.",
+            "current_entity": "De laadstroom in A: een getal, of een script dat de variabele `amps` krijgt (voor laadpalen die de stroom met een actie zetten, bijv. een dynamische stroomgrens).",
             "connected_entity": "Peblar: State. Anders: een binaire sensor die aan is zolang er een auto aangesloten is, of een statussensor (de volgende stap vraagt welke standen aangesloten betekenen).",
             "power_entity": "Voor de netruimte en om te zien dat de auto laadt.",
             "session_energy_entity": "kWh van deze sessie.",

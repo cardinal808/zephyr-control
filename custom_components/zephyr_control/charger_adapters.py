@@ -113,7 +113,12 @@ class ChargerAdapter:
             return self._state(self.charger.charge_switch) != self.wanted_option(on)
         return self.switch_on() != on
 
+    _amps: int | None = None
+    """A script as the current: what Control asked last (a script has no value)."""
+
     def current_a(self) -> float | None:
+        if (self.charger.current_entity or "").startswith("script."):
+            return self._amps
         return self._number(self.charger.current_entity)
 
     def foreign_steering(self) -> str | None:
@@ -176,9 +181,16 @@ class ChargerAdapter:
         )
 
     async def async_set_current(self, amps: int) -> None:
-        if self.charger.current_entity is None:
+        entity = self.charger.current_entity
+        if entity is None:
             return
-        await self.hass.services.async_call("number", "set_value", {"entity_id": self.charger.current_entity, "value": amps}, blocking=True)
+        if entity.startswith("script."):
+            # The brand's own action in the user's script (e.g. a dynamic current limit): Control passes `amps`.
+            await self.hass.services.async_call("script", "turn_on", {"entity_id": entity, "variables": {"amps": amps}}, blocking=True)
+            self._amps = amps
+            return
+        domain = entity.split(".")[0]
+        await self.hass.services.async_call(domain, "set_value", {"entity_id": entity, "value": amps}, blocking=True)
 
 
 class PeblarAdapter(ChargerAdapter):
