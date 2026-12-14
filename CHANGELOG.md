@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.1.60 — Release notes for users only
+- The CHANGELOG and the release notes no longer refer to internal documents or planning steps. New change notes are checked for this, and for English, in every pull request.
+
 ### 0.1.59 — Charger without a switch: via your own automation
 - New way to drive a charger, *Via my own automation* (e.g. a Zappi with only a charging mode): Control writes nothing to the charger and gives it the sensors *Charge request* (`off`, `charge`, `solar`), *Wanted current* (A) and *Wanted phases*; the user's automation follows them. The power sensor is required.
 - *Follows the sun itself*: with *Solar only* Control asks for `solar` and the charger follows the surplus.
