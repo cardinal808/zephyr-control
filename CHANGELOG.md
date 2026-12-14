@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.1.64 — The charging current through a script, and which devices work
+- The current of a generic charger can be a script: Control runs it with the variable `amps`, for chargers that set the current with an action (for example a dynamic current limit).
+- The README lists which chargers, heat pumps and aircos work and how to set them up, including steering the car instead of a read-only charger.
+
 ### 0.1.63 — Infrared aircos are refused for now
 - A climate entity whose state Home Assistant only assumes (infrared integrations, SmartIR) is refused when adding heating or cooling, skipped when taking over from ZEPHYR, and does nothing when set up earlier (reason `assumed_state`, a notice in *Repairs*). Control cannot see whether such an airco is on.
 
