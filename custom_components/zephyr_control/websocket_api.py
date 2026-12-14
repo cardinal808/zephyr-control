@@ -31,6 +31,8 @@ from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, LOGGER, SIGNAL_UPDATE, ZEPHYR
+from .consumers import async_get_appliances
+from .importer import async_candidates, async_take_over_one
 
 if TYPE_CHECKING:
     from . import ZephyrControlConfigEntry
@@ -62,6 +64,8 @@ def async_register_commands(hass: HomeAssistant) -> None:
         ws_climate_avoid,
         ws_climate_turn_on,
         ws_shadow,
+        ws_candidates,
+        ws_take_over,
     ):
         async_register_command(hass, command)
 
@@ -428,3 +432,40 @@ async def ws_shadow(hass: HomeAssistant, connection: ActiveConnection, msg: dict
         return
     entry.runtime_data.shadow.set(msg["shadow"])
     connection.send_result(msg["id"])
+
+
+# --- take over from ZEPHYR, one by one --------------------------------------------------------
+
+
+@websocket_command({vol.Required("type"): f"{DOMAIN}/candidates"})
+@async_response
+async def ws_candidates(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """ZEPHYR's planned appliances not in Control yet, with what Control would use (or why not)."""
+    entry = _entry(hass)
+    if entry is None:
+        await _send_error(hass, connection, msg["id"], "not_loaded", "ZEPHYR Control is not loaded")
+        return
+    appliances = await async_get_appliances(hass, entry.runtime_data.link.has("list_appliances"))
+    connection.send_result(msg["id"], {"appliances": await async_candidates(hass, entry, appliances or [])})
+
+
+@websocket_command({vol.Required("type"): f"{DOMAIN}/take_over", vol.Required("appliance_id"): str})
+@async_response
+async def ws_take_over(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """Take one planned appliance of ZEPHYR over, in mode *shadow* (the button *Take over*)."""
+    entry = _entry(hass)
+    if entry is None:
+        await _send_error(hass, connection, msg["id"], "not_loaded", "ZEPHYR Control is not loaded")
+        return
+    appliances = await async_get_appliances(hass, entry.runtime_data.link.has("list_appliances")) or []
+    appliance = next((a for a in appliances if a.get("appliance_id") == msg["appliance_id"]), None)
+    if appliance is None:
+        await _send_error(hass, connection, msg["id"], "unknown_appliance", "Unknown appliance")
+        return
+    try:
+        subentry_id = await async_take_over_one(hass, entry, appliance)
+    except ValueError as err:
+        key = str(err.args[0])
+        await _send_error(hass, connection, msg["id"], key, key)
+        return
+    connection.send_result(msg["id"], {"subentry_id": subentry_id})

@@ -169,3 +169,66 @@ async def test_take_over_planned_appliances(hass: HomeAssistant) -> None:
         "adapter": "plug",
         "switch_entity": "switch.test_plug",
     }
+
+
+async def test_candidates_and_the_button(hass: HomeAssistant, hass_ws_client: Any) -> None:
+    from homeassistant.core import SupportsResponse
+    from homeassistant.helpers import device_registry as dr
+
+    Zephyr(hass, [*ALL, "list_appliances"]).consumers = []
+    brand = MockConfigEntry(domain="home_connect", title="Home Connect")
+    brand.add_to_hass(hass)
+    washer = dr.async_get(hass).async_get_or_create(config_entry_id=brand.entry_id, identifiers={("home_connect", "test-wm")})
+    listed = [
+        {
+            "appliance_id": "01TESTWM",
+            "name": "Wasmachine",
+            "kind": "washer",
+            "power_entity": None,
+            "switch_entity": None,
+            "device_id": washer.id,
+        },
+        {
+            "appliance_id": "01TESTDR",
+            "name": "Droger",
+            "kind": "dryer",
+            "power_entity": "sensor.test_dryer_power",
+            "switch_entity": None,
+            "device_id": None,
+        },
+        {"appliance_id": "01TESTDW", "name": "Vaatwasser", "kind": "dishwasher"},  # an older ZEPHYR: no entities
+    ]
+
+    async def get_appliances(call: Any) -> dict[str, Any]:
+        return {"appliances": listed}
+
+    hass.services.async_register("zephyr", "get_appliances", get_appliances, supports_response=SupportsResponse.ONLY)
+    entry = MockConfigEntry(domain=DOMAIN, title="ZEPHYR Control")
+    entry.add_to_hass(hass)
+    await _start(hass, entry)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    for sid in [s.subentry_id for s in entry.subentries.values()]:  # taken over at start: remove, so they are candidates
+        hass.config_entries.async_remove_subentry(entry, sid)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "zephyr_control/candidates"})
+    result = (await client.receive_json())["result"]["appliances"]
+    reasons = {a["name"]: (a["adapter"], a["reason"]) for a in result}
+    assert reasons == {
+        "Wasmachine": ("home_connect", "removed_before"),  # the button may take it over again
+        "Droger": (None, "no_brand_or_plug"),
+        "Vaatwasser": (None, "no_entities"),
+    }
+
+    await client.send_json_auto_id({"type": "zephyr_control/take_over", "appliance_id": "01TESTWM"})
+    sid = (await client.receive_json())["result"]["subentry_id"]
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert entry.subentries[sid].data["mode"] == "shadow"
+    await client.send_json_auto_id({"type": "zephyr_control/take_over", "appliance_id": "01TESTWM"})
+    assert (await client.receive_json())["error"]["code"] == "already_in_control"
+
+    await client.send_json_auto_id({"type": "zephyr_control/take_over", "appliance_id": "01TESTDR"})
+    assert (await client.receive_json())["error"]["code"] == "cannot_take_over"
+    await client.send_json_auto_id({"type": "zephyr_control/take_over", "appliance_id": "01NOPE"})
+    assert (await client.receive_json())["error"]["code"] == "unknown_appliance"

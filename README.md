@@ -210,6 +210,8 @@ For ZEPHYR Control's own panel; your own cards can use it too.
 | `zephyr_control/plan_view` | ZEPHYR's view *Prices and plan* (its action `get_plan_view`) unchanged, at most every 30 s; `null` when ZEPHYR does not have it |
 | `zephyr_control/climate_mode` | `climate_id`, `mode` (`plan`, `solar`, `shadow`, `off`): the boost mode of a heating or cooling device |
 | `zephyr_control/climate_avoid` | `climate_id`, `avoid` (bool): off at expensive moments |
+| `zephyr_control/candidates` | ZEPHYR's planned appliances not in Control yet: `appliance_id`, `name`, `kind`, `adapter` Control would use (or null) and `reason` (`no_entities`, `no_brand_or_plug`, `removed_before`) |
+| `zephyr_control/take_over` | `appliance_id`: take that appliance over now, in mode *Shadow* (also one removed before); answers `subentry_id`. Errors `unknown_appliance`, `cannot_take_over`, `already_in_control` |
 | `zephyr_control/shadow` | `shadow`: true/false, shadow mode for all devices (as the switch); the snapshot has `shadow` |
 | `zephyr_control/climate_turn_on` | `climate_id`: the user switches the airco on again after Control left it off (error `not_left_off`) |
 

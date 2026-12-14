@@ -1087,6 +1087,12 @@
     },
     "taken_over": {
       "message": "Overgenomen uit ZEPHYR: {names}. Ze beginnen in *schaduw*: Control laat zien wat het zou doen en schakelt niets. Kies per apparaat *Volgens plan* (verwarmen en koelen) of de modus *Sturen* (witgoed) om Control te laten sturen, of verwijder het in Control (dan wordt het niet opnieuw overgenomen)."
+    },
+    "cannot_take_over": {
+      "message": "Control kan dit apparaat niet starten: ZEPHYR kent er geen merk-apparaat of stekker van. Voeg het zelf toe."
+    },
+    "already_in_control": {
+      "message": "Dit apparaat staat al in Control."
     }
   }
 }
