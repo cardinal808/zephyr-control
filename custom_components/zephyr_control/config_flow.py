@@ -12,6 +12,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import selector
 
 from .appliances import ApplianceConfigError, validate, zephyr_name_taken
+from .assumed import ASSUMED_STATE, is_assumed
 from .cars import validate_car
 from .chargers import validate_charger
 from .climates import validate_climate
@@ -1167,7 +1168,11 @@ class ClimateSubentryFlow(ConfigSubentryFlow):
             s.subentry_type == SUBENTRY_CLIMATE and s.subentry_id != except_id and s.data.get(CONF_CLIMATE) == data.get(CONF_CLIMATE)
             for s in self._get_entry().subentries.values()
         )
-        return {CONF_CLIMATE: "climate_taken"} if taken else _counter_errors(self.hass, data)
+        if taken:
+            return {CONF_CLIMATE: "climate_taken"}
+        if is_assumed(self.hass, data.get(CONF_CLIMATE)):
+            return {CONF_CLIMATE: ASSUMED_STATE}  # infrared: its state is only assumed (A1, refused for now)
+        return _counter_errors(self.hass, data)
 
 
 def _car_choices(entry: ConfigEntry[Any]) -> list[selector.SelectOptionDict]:

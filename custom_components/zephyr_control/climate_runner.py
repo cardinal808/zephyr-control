@@ -26,10 +26,12 @@ from typing import Any, Final
 from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
 from homeassistant.util import dt as dt_util
 
+from .assumed import ASSUMED_STATE, is_assumed
 from .avoid import Avoider
 from .boosters import DEVICE_OFF, CurveBooster, Reading, Value, booster_for, sg_state
 from .climates import Climate
@@ -123,6 +125,7 @@ class ClimateRunner:
         self._written: Value | None = _value(stored.get("written"), stored.get("hvac"))
         self.registered = False
         self.blocked_until: datetime | None = _parse(stored.get("blocked_until"))
+        self._assumed_issue = False
         boosts = stored.get("boosts")
         self._boosts: tuple[str, int] = (str(boosts[0]), int(boosts[1])) if isinstance(boosts, list) and len(boosts) == 2 else ("", 0)
         """(local day, boosts started that day), for a cloud with a daily quota (W2)."""
@@ -255,6 +258,23 @@ class ClimateRunner:
     async def _step(self) -> None:
         now = dt_util.utcnow()
         self.reason = None
+        if is_assumed(self.hass, self.climate.climate_entity):
+            # Infrared: Home Assistant only assumes its state. Refused for now (A1): nothing written.
+            if not self._assumed_issue:
+                self._assumed_issue = True
+                ir.async_create_issue(
+                    self.hass,
+                    DOMAIN,
+                    f"assumed_state_{self.climate.id}",
+                    is_fixable=False,
+                    is_persistent=False,
+                    severity=ir.IssueSeverity.WARNING,
+                    translation_key=ASSUMED_STATE,
+                    translation_placeholders={"name": self.climate.name},
+                )
+            self.reason = ASSUMED_STATE
+            self._set(CL_IDLE)
+            return
         reading = self.booster.read()
 
         if self.mode == BOOST_OFF:

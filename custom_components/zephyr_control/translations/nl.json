@@ -184,6 +184,10 @@
     "automation_not_following": {
       "title": "{name} volgt je automation niet",
       "description": "Control vraagt {name} iets anders dan hij doet (zie de sensor *Laadverzoek*). Control schrijft niets naar deze laadpaal: kijk de automation na die *Laadverzoek*, *Gewenste stroom* en *Gewenste fasen* volgt. Netbewaking werkt maar zo snel als je automation."
+    },
+    "assumed_state": {
+      "title": "{name} is infrarood",
+      "description": "{name} is een infrarood-klimaatentiteit: Home Assistant neemt de stand alleen aan. Control ziet dus niet of hij aan staat of dat iemand de afstandsbediening gebruikte, en doet er voorlopig niets mee. Verwijder hem in Control, of gebruik een integratie die de echte stand van de airco leest."
     }
   },
   "config_subentries": {
@@ -868,7 +872,8 @@
         "energy_not_total": "Deze sensor is geen kWh-totaal (de state class is niet *total* of *total increasing*). Kies een teller die blijft oplopen.",
         "consumer_in_zephyr": "Dit apparaat staat al als grote verbruiker in ZEPHYR: {consumer}, met de teller {counter}. Die teller staat nu ingevuld: sla op om de verbruiker van ZEPHYR te gebruiken, dan komt hij er niet dubbel in. Sla nog een keer op met je eigen keuze om die te houden.",
         "block_battery_w_needed": "Vul in hoeveel W de accu uit het net mag laden.",
-        "sets_breaker_needs_power": "Kies de vermogenssensor: ZEPHYR heeft hem nodig om de groep te delen."
+        "sets_breaker_needs_power": "Kies de vermogenssensor: ZEPHYR heeft hem nodig om de groep te delen.",
+        "assumed_state": "Deze klimaatentiteit is infrarood: Home Assistant neemt de stand alleen aan (het laatste commando, niet wat de airco doet). Control kan hem niet veilig sturen; dat wordt voorlopig niet ondersteund."
       },
       "abort": {
         "reconfigure_successful": "Opgeslagen."

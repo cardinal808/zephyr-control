@@ -184,6 +184,10 @@
     "automation_not_following": {
       "title": "{name} does not follow your automation",
       "description": "Control asks {name} for something else than it does (see the sensor *Charge request*). Control writes nothing to this charger: check the automation that follows *Charge request*, *Wanted current* and *Wanted phases*. The grid is only guarded as fast as your automation acts."
+    },
+    "assumed_state": {
+      "title": "{name} is infrared",
+      "description": "{name} is an infrared climate entity: Home Assistant only assumes its state, so Control cannot see whether it is on or whether someone used the remote. Control does nothing with it for now. Remove it in Control, or use an integration that reads the airco's real state."
     }
   },
   "config_subentries": {
@@ -868,7 +872,8 @@
         "energy_not_total": "This sensor is not a kWh total (its state class is not *total* or *total increasing*). Choose a counter that keeps rising.",
         "consumer_in_zephyr": "This device is already a large consumer in ZEPHYR: {consumer}, with the counter {counter}. That counter is filled in now: save to use ZEPHYR's consumer, so it is not added twice. Save again with your own choice to keep that.",
         "block_battery_w_needed": "Fill in how many W the batteries may charge from the grid.",
-        "sets_breaker_needs_power": "Choose the power sensor: ZEPHYR needs it to share the breaker."
+        "sets_breaker_needs_power": "Choose the power sensor: ZEPHYR needs it to share the breaker.",
+        "assumed_state": "This climate entity is infrared: Home Assistant only assumes its state (it shows the last command, not what the airco does). Control cannot steer it safely, so it is not supported for now."
       },
       "abort": {
         "reconfigure_successful": "Saved."

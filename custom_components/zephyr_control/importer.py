@@ -37,6 +37,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.translation import async_get_translations
 
 from .appliances import ApplianceConfigError, validate, zephyr_name_taken
+from .assumed import is_assumed
 from .const import (
     AIRCO,
     BOILER,
@@ -87,6 +88,8 @@ def climate_data(hass: HomeAssistant, consumer: dict[str, Any]) -> dict[str, Any
     entity = consumer.get("climate_entity")
     if kind is None or not isinstance(entity, str) or not entity.startswith(kind[2]) or hass.states.get(entity) is None:
         return None
+    if is_assumed(hass, entity):
+        return None  # infrared: refused for now (assumed.py)
     data: dict[str, Any] = {CONF_KIND: kind[0], CONF_CONTROL: kind[1], CONF_CLIMATE: entity, CONF_ZEPHYR_CONSUMER: consumer["id"]}
     energy = consumer.get("energy_entity")
     if isinstance(energy, str) and counter_problem(hass, energy) is None:
