@@ -663,3 +663,27 @@ async def _setup_other(hass: HomeAssistant, data: dict[str, Any]) -> ClimateRunn
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     return entry.runtime_data.climates["01OTHER"]
+
+
+async def test_an_infrared_airco_is_refused(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    from homeassistant.helpers import issue_registry as ir
+
+    Zephyr(hass, ALL, power_w=1500)
+    airco = Airco(hass)
+    state = hass.states.get(ENTITY)
+    assert state is not None
+    hass.states.async_set(ENTITY, "heat", {**state.attributes, "assumed_state": True})
+    runner = await _setup(hass)
+    airco.register()
+    await _tick(hass, freezer)
+    assert airco.writes == [] and runner.reason == "assumed_state"
+    assert ir.async_get(hass).async_get_issue(DOMAIN, f"assumed_state_{KID}") is not None
+
+    flows = hass.config_entries.subentries
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    result = await flows.async_init((entry.entry_id, SUBENTRY_CLIMATE), context={"source": "user"})
+    result = await flows.async_configure(result["flow_id"], {"kind": "airco", "control": "climate"})
+    device = {k: v for k, v in AIRCO.items() if k != "kind"}
+    hass.states.async_set("climate.test_ir", "heat", {"temperature": 20, "assumed_state": True})
+    result = await flows.async_configure(result["flow_id"], {**device, "climate_entity": "climate.test_ir"})
+    assert result["errors"] == {"climate_entity": "assumed_state"}
