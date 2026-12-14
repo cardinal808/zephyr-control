@@ -21,3 +21,14 @@ describe("found in ZEPHYR", () => {
     expect(candidateKey({ ...c, reason: "no_entities" })).toBe("found.reason.no_entities");
   });
 });
+
+import { isStartable } from "../src/candidates";
+
+describe("only what Control can start up front", () => {
+  const c = { appliance_id: "a", name: "x", kind: "other", adapter: null, reason: null };
+  it("folds a fridge or PC away, keeps washers and dryers", () => {
+    expect(isStartable(c)).toBe(false);
+    expect(isStartable({ ...c, kind: "dryer_heat_pump" })).toBe(true);
+    expect(isStartable({ ...c, adapter: "plug" })).toBe(true);
+  });
+});

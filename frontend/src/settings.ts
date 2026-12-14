@@ -10,7 +10,7 @@ import { element } from "./define";
 import { entries, listSubentries, removeAppliance, SUBENTRY_TYPES, type SubentryInfo } from "./flow";
 import { kindBadge } from "./kinds";
 import { setShadow } from "./shadow";
-import { candidateKey, loadCandidates, takeOver, type Candidate } from "./candidates";
+import { candidateKey, isStartable, loadCandidates, takeOver, type Candidate } from "./candidates";
 import "./flow-dialog";
 import { t, type Lang } from "./i18n";
 import { theme } from "./theme";
@@ -99,40 +99,50 @@ export class Settings extends LitElement {
 
   /** *Gevonden in ZEPHYR*: only while there is something to take over. */
   private found(lang: Lang): TemplateResult | typeof nothing {
-    const list = this.candidates ?? [];
-    if (!list.length) return nothing;
+    const all = this.candidates ?? [];
+    const list = all.filter(isStartable);
+    const other = all.filter((c) => !isStartable(c));
+    if (!all.length) return nothing;
     const can = list.filter((c) => c.adapter);
     const busy = this.taking !== null;
+    const row = (c: Candidate, own: boolean) => html`<div class="row">
+      ${own ? kindBadge(c.kind.startsWith("dryer") ? "dryer" : c.kind, 32) : nothing}
+      <div class="what">
+        <span class="name">${c.name}</span>
+        ${own
+          ? html`<span class="muted small"
+              >${t(lang, candidateKey(c), { brand: t(lang, `flow.option.adapter.${c.adapter ?? ""}`) })}</span
+            >`
+          : nothing}
+      </div>
+      ${c.adapter
+        ? html`<button class="main" ?disabled=${busy} @click=${() => this.take([c.appliance_id])}>
+            ${this.taking === c.appliance_id ? t(lang, "found.taking") : t(lang, "found.take")}
+          </button>`
+        : html`<button ?disabled=${busy} @click=${() => (this.dialog = { type: "appliance", subentryId: "", name: "" })}>
+            ${t(lang, "found.add_self")}
+          </button>`}
+    </div>`;
     return html`<section class="card">
       <div class="found-head">
         <h2>${t(lang, "found.title")}</h2>
-        <span class="muted small">${t(lang, "found.count", { n: list.length })}</span>
+        ${list.length ? html`<span class="muted small">${t(lang, "found.count", { n: list.length })}</span>` : nothing}
       </div>
-      <span class="muted small">${t(lang, "found.explain")}</span>
-      ${list.map(
-        (c) => html`<div class="row">
-          ${kindBadge(c.kind, 32)}
-          <div class="what">
-            <span class="name">${c.name}</span>
-            <span class="muted small"
-              >${t(lang, candidateKey(c), { brand: t(lang, `flow.option.adapter.${c.adapter ?? ""}`) })}</span
-            >
-          </div>
-          ${c.adapter
-            ? html`<button class="main" ?disabled=${busy} @click=${() => this.take([c.appliance_id])}>
-                ${this.taking === c.appliance_id ? t(lang, "found.taking") : t(lang, "found.take")}
-              </button>`
-            : html`<button ?disabled=${busy} @click=${() => (this.dialog = { type: "appliance", subentryId: "", name: "" })}>
-                ${t(lang, "found.add_self")}
-              </button>`}
-        </div>`,
-      )}
+      ${list.length ? html`<span class="muted small">${t(lang, "found.explain")}</span>` : nothing}
+      ${list.map((c) => row(c, true))}
       ${can.length > 1
         ? html`<div class="actions">
             <button class="main" ?disabled=${busy} @click=${() => this.take(can.map((c) => c.appliance_id))}>
               ${t(lang, "found.take_all", { n: can.length })}
             </button>
           </div>`
+        : nothing}
+      ${other.length
+        ? html`<details class="other">
+            <summary>${t(lang, "found.other", { n: other.length })}</summary>
+            <span class="muted small">${t(lang, "found.other_hint")}</span>
+            ${other.map((c) => row(c, false))}
+          </details>`
         : nothing}
     </section>`;
   }
@@ -484,6 +494,15 @@ export class Settings extends LitElement {
         display: grid;
         gap: 2px;
         font-size: 14px;
+      }
+      details.other summary {
+        cursor: pointer;
+        padding: 8px 0;
+        color: var(--z-muted);
+        font-size: 14px;
+      }
+      details.other .row {
+        padding: 8px 0;
       }
       .found-head {
         display: flex;

@@ -28,6 +28,13 @@ export async function takeOver(hass: Hass, applianceId: string): Promise<void> {
   await hass.callWS!({ type: "zephyr_control/take_over", appliance_id: applianceId });
 }
 
+/** Kinds Control can start; other planned appliances in ZEPHYR (a fridge, a PC) are folded away. */
+export const STARTABLE = new Set(["washer", "dryer", "dishwasher", "washer_dryer", "dryer_heat_pump", "dryer_condenser"]);
+
+export function isStartable(c: Candidate): boolean {
+  return STARTABLE.has(c.kind) || c.adapter !== null;
+}
+
 /** The line under the name: what Control found, or why it cannot take it over. */
 export function candidateKey(c: Candidate): string {
   if (c.adapter) return c.adapter === "plug" ? "found.plug" : "found.brand";
