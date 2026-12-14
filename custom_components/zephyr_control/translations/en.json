@@ -67,6 +67,20 @@
           "solar": "On solar",
           "planned": "Planned"
         }
+      },
+      "charge_request": {
+        "name": "Charge request",
+        "state": {
+          "off": "Off",
+          "charge": "Charge",
+          "solar": "Solar"
+        }
+      },
+      "target_current": {
+        "name": "Wanted current"
+      },
+      "target_phases": {
+        "name": "Wanted phases"
       }
     },
     "button": {
@@ -166,6 +180,10 @@
     "energy_not_total": {
       "title": "The kWh counter of {name} is not a total",
       "description": "The sensor chosen as kWh counter of {name} is not a total (its state class is not *total* or *total increasing*). Control does not register {name} in ZEPHYR until you choose a counter that keeps rising under *Change*."
+    },
+    "automation_not_following": {
+      "title": "{name} does not follow your automation",
+      "description": "Control asks {name} for something else than it does (see the sensor *Charge request*). Control writes nothing to this charger: check the automation that follows *Charge request*, *Wanted current* and *Wanted phases*. The grid is only guarded as fast as your automation acts."
     }
   },
   "config_subentries": {
@@ -328,7 +346,8 @@
             "phase_switch_entity": "One phase (switch)",
             "assumed_connected": "A car is always there",
             "planned_start_entity": "Planned start (app)",
-            "planned_end_entity": "Planned stop (app)"
+            "planned_end_entity": "Planned stop (app)",
+            "follows_solar_itself": "Follows the sun itself"
           },
           "data_description": {
             "charge_switch": "Starts and pauses charging.",
@@ -341,7 +360,8 @@
             "phase_switch_entity": "Optional, for a three-phase charger: a switch that forces one phase (Peblar: Force single phase). On little sun Control charges on one phase, from about 1.4 kW instead of 4.1 kW.",
             "assumed_connected": "No *car connected* entity: Control starts a session with the default goal every day; when the car stops taking power it is full or absent (no fault).",
             "planned_start_entity": "From the car's integration: the start of the charging the app planned (a time, or a date and time).",
-            "planned_end_entity": "The stop of that charging."
+            "planned_end_entity": "The stop of that charging.",
+            "follows_solar_itself": "The charger has its own solar mode (e.g. Zappi Eco+): with *Solar only* Control asks for *solar* and the charger follows the surplus itself."
           },
           "description": "Control suggested the entities of the charger; check them."
         },
@@ -407,7 +427,8 @@
             "phase_line": "Phase (one-phase charger)",
             "sets_breaker": "On the breaker of the home batteries",
             "block_battery": "Home batteries in its blocks",
-            "block_battery_max_w": "Charging from the grid at most"
+            "block_battery_max_w": "Charging from the grid at most",
+            "follows_solar_itself": "Follows the sun itself"
           },
           "data_description": {
             "charge_switch": "Starts and pauses charging.",
@@ -432,7 +453,8 @@
             "phase_line": "With a P1 meter per phase: the room on this phase counts.",
             "sets_breaker": "Is this device on the same breaker as the home batteries? Then ZEPHYR gives it priority on that breaker. Needs the power sensor, and ZEPHYR 0.8.498 or later. None clears it.",
             "block_battery": "What the home batteries do while EVCC or the app charges. Hold (default): no charging from the grid and no delivering, so they never feed the car. No charging: no charging from the grid, delivering to the house may. Free: ZEPHYR chooses. Limit: charging from the grid at most the value below.",
-            "block_battery_max_w": "Only with Limit: total W the batteries may charge from the grid during the blocks."
+            "block_battery_max_w": "Only with Limit: total W the batteries may charge from the grid during the blocks.",
+            "follows_solar_itself": "The charger has its own solar mode (e.g. Zappi Eco+): with *Solar only* Control asks for *solar* and the charger follows the surplus itself."
           }
         },
         "connected_states": {
@@ -514,7 +536,8 @@
         "energy_not_total": "This sensor is not a kWh total (its state class is not *total* or *total increasing*). Choose a counter that keeps rising.",
         "consumer_in_zephyr": "This device is already a large consumer in ZEPHYR: {consumer}, with the counter {counter}. That counter is filled in now: save to use ZEPHYR's consumer, so it is not added twice. Save again with your own choice to keep that.",
         "block_battery_w_needed": "Fill in how many W the batteries may charge from the grid.",
-        "sets_breaker_needs_power": "Choose the power sensor: ZEPHYR needs it to share the breaker."
+        "sets_breaker_needs_power": "Choose the power sensor: ZEPHYR needs it to share the breaker.",
+        "power_entity_required": "Choose the charger's power sensor: Control writes nothing to it and must see whether your automation follows."
       },
       "abort": {
         "single_charger": "This version drives one EV charger; it is already set up.",
@@ -855,7 +878,8 @@
         "peblar": "Peblar",
         "generic": "Other integration (pick the entities)",
         "evcc": "EVCC (read only: EVCC drives the charger)",
-        "external": "The car's app (read only: Control counts and advises)"
+        "external": "The car's app (read only: Control counts and advises)",
+        "automation": "Via my own automation (no switch, e.g. Zappi)"
       }
     },
     "phases": {

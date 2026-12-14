@@ -67,6 +67,20 @@
           "solar": "Op zon",
           "planned": "Gepland"
         }
+      },
+      "charge_request": {
+        "name": "Laadverzoek",
+        "state": {
+          "off": "Uit",
+          "charge": "Laden",
+          "solar": "Zon"
+        }
+      },
+      "target_current": {
+        "name": "Gewenste stroom"
+      },
+      "target_phases": {
+        "name": "Gewenste fasen"
       }
     },
     "button": {
@@ -166,6 +180,10 @@
     "energy_not_total": {
       "title": "De kWh-teller van {name} is geen totaal",
       "description": "De sensor die als kWh-teller van {name} is gekozen is geen totaal (de state class is niet *total* of *total increasing*). Control meldt {name} pas bij ZEPHYR aan als je onder *Wijzigen* een teller kiest die blijft oplopen."
+    },
+    "automation_not_following": {
+      "title": "{name} volgt je automation niet",
+      "description": "Control vraagt {name} iets anders dan hij doet (zie de sensor *Laadverzoek*). Control schrijft niets naar deze laadpaal: kijk de automation na die *Laadverzoek*, *Gewenste stroom* en *Gewenste fasen* volgt. Netbewaking werkt maar zo snel als je automation."
     }
   },
   "config_subentries": {
@@ -328,7 +346,8 @@
             "phase_switch_entity": "Eén fase (schakelaar)",
             "assumed_connected": "Er staat altijd een auto aan",
             "planned_start_entity": "Geplande start (app)",
-            "planned_end_entity": "Geplande stop (app)"
+            "planned_end_entity": "Geplande stop (app)",
+            "follows_solar_itself": "Volgt zelf de zon"
           },
           "data_description": {
             "charge_switch": "Start en pauzeert het laden.",
@@ -341,7 +360,8 @@
             "phase_switch_entity": "Optioneel, bij een laadpaal op drie fasen: een schakelaar die één fase afdwingt (Peblar: Force single phase). Bij weinig zon laadt Control dan op één fase, vanaf ongeveer 1,4 kW in plaats van 4,1 kW.",
             "assumed_connected": "Geen entiteit *auto verbonden*: Control begint elke dag een sessie met het standaarddoel; neemt de auto geen stroom meer, dan is hij vol of afwezig (geen fout).",
             "planned_start_entity": "Uit de integratie van de auto: de start van het laden dat de app plande (een tijd, of datum en tijd).",
-            "planned_end_entity": "Het einde van dat laden."
+            "planned_end_entity": "Het einde van dat laden.",
+            "follows_solar_itself": "De laadpaal heeft een eigen zonnestand (bijv. Zappi Eco+): bij *Alleen zon* vraagt Control om *zon* en volgt de laadpaal zelf het overschot."
           },
           "description": "Control heeft de entiteiten van de laadpaal voorgesteld; controleer ze."
         },
@@ -407,7 +427,8 @@
             "phase_line": "Fase (1-fase-laadpunt)",
             "sets_breaker": "Op de groep van de thuisaccu",
             "block_battery": "Thuisaccu in de blokken",
-            "block_battery_max_w": "Laden uit het net hooguit"
+            "block_battery_max_w": "Laden uit het net hooguit",
+            "follows_solar_itself": "Volgt zelf de zon"
           },
           "data_description": {
             "charge_switch": "Start en pauzeert het laden.",
@@ -432,7 +453,8 @@
             "phase_line": "Met een P1-meter per fase: de ruimte op deze fase telt.",
             "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het.",
             "block_battery": "Wat de thuisaccu doet terwijl EVCC of de app laadt. Vasthouden (standaard): niet laden uit het net en niet leveren, dus nooit de auto voeden. Niet laden: niet laden uit het net, leveren aan het huis mag. Vrij: ZEPHYR kiest. Begrenzen: laden uit het net hooguit de waarde hieronder.",
-            "block_battery_max_w": "Alleen bij Begrenzen: hoeveel W de accu in totaal uit het net mag laden tijdens de blokken."
+            "block_battery_max_w": "Alleen bij Begrenzen: hoeveel W de accu in totaal uit het net mag laden tijdens de blokken.",
+            "follows_solar_itself": "De laadpaal heeft een eigen zonnestand (bijv. Zappi Eco+): bij *Alleen zon* vraagt Control om *zon* en volgt de laadpaal zelf het overschot."
           }
         },
         "connected_states": {
@@ -514,7 +536,8 @@
         "energy_not_total": "Deze sensor is geen kWh-totaal (de state class is niet *total* of *total increasing*). Kies een teller die blijft oplopen.",
         "consumer_in_zephyr": "Dit apparaat staat al als grote verbruiker in ZEPHYR: {consumer}, met de teller {counter}. Die teller staat nu ingevuld: sla op om de verbruiker van ZEPHYR te gebruiken, dan komt hij er niet dubbel in. Sla nog een keer op met je eigen keuze om die te houden.",
         "block_battery_w_needed": "Vul in hoeveel W de accu uit het net mag laden.",
-        "sets_breaker_needs_power": "Kies de vermogenssensor: ZEPHYR heeft hem nodig om de groep te delen."
+        "sets_breaker_needs_power": "Kies de vermogenssensor: ZEPHYR heeft hem nodig om de groep te delen.",
+        "power_entity_required": "Kies de vermogenssensor van de laadpaal: Control schrijft er niets naar en moet zien of je automation volgt."
       },
       "abort": {
         "single_charger": "Deze versie stuurt één laadpaal; die is al ingesteld.",
@@ -855,7 +878,8 @@
         "peblar": "Peblar",
         "generic": "Andere integratie (kies de entiteiten)",
         "evcc": "EVCC (alleen lezen: EVCC stuurt de laadpaal)",
-        "external": "De app van de auto (alleen lezen: Control telt mee en adviseert)"
+        "external": "De app van de auto (alleen lezen: Control telt mee en adviseert)",
+        "automation": "Via mijn eigen automation (geen schakelaar, bijv. Zappi)"
       }
     },
     "phases": {

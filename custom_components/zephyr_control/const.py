@@ -116,7 +116,9 @@ CHARGER_STORAGE_KEY: Final = f"{DOMAIN}.charger"
 # The EV charger (C4): one subentry; Control follows ZEPHYR's plan for a flexible load.
 SUBENTRY_CHARGER: Final = "charger"
 PEBLAR: Final = "peblar"
-CHARGER_ADAPTERS: Final = (PEBLAR, GENERIC, "external")
+AUTOMATION: Final = "automation"
+"""A charger the user's own automation drives, from the request sensors Control sets (#58)."""
+CHARGER_ADAPTERS: Final = (PEBLAR, GENERIC, "external", AUTOMATION)
 """Peblar (core, local) and generic (the user's own switch, current and connected entities)."""
 
 CONF_CHARGE_SWITCH: Final = "charge_switch"
@@ -306,3 +308,11 @@ CONF_SETS_BREAKER: Final = "sets_breaker"
 SETS_BREAKERS: Final = ("none", "l1", "l2", "l3", "all")
 """Lower case in Control (translation keys); ZEPHYR wants L1, L2, L3."""
 SETS_BREAKER_SINCE: Final = "0.8.498"
+
+# A charger driven by the user's automation (#58): what Control asks, as sensors.
+CONF_SELF_SOLAR: Final = "follows_solar_itself"
+REQUEST_OFF: Final = "off"
+REQUEST_CHARGE: Final = "charge"
+REQUEST_SOLAR: Final = "solar"
+REQUESTS: Final = (REQUEST_OFF, REQUEST_CHARGE, REQUEST_SOLAR)
+AUTOMATION_NOT_FOLLOWING: Final = "automation_not_following"

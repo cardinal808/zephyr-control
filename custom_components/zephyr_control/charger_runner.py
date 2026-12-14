@@ -64,9 +64,10 @@ from homeassistant.util import dt as dt_util
 
 from .activity_log import ActivityLog
 from .cars import Car
-from .charger_adapters import ChargerAdapter, charger_adapter_for
+from .charger_adapters import CHARGING_W, ChargerAdapter, charger_adapter_for
 from .chargers import Charger
 from .const import (
+    AUTOMATION_NOT_FOLLOWING,
     CHARGE_MODES,
     CHARGE_NOW,
     CHARGE_OFF,
@@ -86,6 +87,9 @@ from .const import (
     LOAD_EV,
     LOGGER,
     PHASE_LINES,
+    REQUEST_CHARGE,
+    REQUEST_OFF,
+    REQUEST_SOLAR,
     SIGNAL_UPDATE,
     VOLTAGE,
     ZEPHYR,
@@ -103,6 +107,8 @@ from .zephyr_fields import sets_breaker
 LOOP: Final = timedelta(seconds=10)
 REPLAN: Final = timedelta(minutes=15)
 RESUME_WAIT: Final = timedelta(minutes=5)
+NOT_FOLLOWING_OFF: Final = timedelta(minutes=2)
+"""Automation (#58): still charging this long after the request went off is not following."""
 """On, but no power for this long while charging is wanted: the car does not resume."""
 OFF_BEFORE_ON: Final = timedelta(seconds=60)
 """After switching off, wait this long before switching on again (fewer starts and stops)."""
@@ -221,6 +227,8 @@ class ChargerRunner:
         self.cars: dict[str, Car] = cars or {}
         self.share = share or GridShare()
         self.shadow: Shadow | None = None
+        self._started = dt_util.utcnow()
+        self._following_issue = False
         self.registrations: Registrations | None = None
         """The loads Control made in ZEPHYR (registered.py)."""
         """Shadow mode for all devices (shadow.py): plan and show, but switch nothing."""
@@ -438,7 +446,7 @@ class ChargerRunner:
 
     def fixed_w(self) -> int | None:
         """A charger without a current setting draws what the car draws: the car's power, else the charger's."""
-        if self.charger.current_entity is not None and not self.charger.external:
+        if self.charger.sets_current and not self.charger.external:
             return None
         car = self.car
         if car is not None and car.charge_power_w:
@@ -531,6 +539,8 @@ class ChargerRunner:
             elif self._replan_due(now, remaining):
                 await self._plan(remaining)
         wanted = self._wanted_w(now, remaining)
+        if self.charger.automation and self.charger.self_solar and self.mode == CHARGE_SOLAR and remaining > 0.05:
+            wanted = self._min_w()  # the charger follows the sun itself: Control only asks for *solar*
         await self._phases(now)
         allowed = self._allowed_w(wanted)
         if self._solar_reason is not None and self.reason is None:
@@ -544,6 +554,7 @@ class ChargerRunner:
         else:
             self._set(EV_CHARGING if self.adapter.charging() else EV_CONNECTED)
         self._check_resume(now, wanted)
+        self._check_following(now)
 
     # --- session ----------------------------------------------------------------------------
 
@@ -842,7 +853,7 @@ class ChargerRunner:
             self._written_on = self._written_amps = self._written_at = None
             self._on_since = None
             return
-        if amps is not None and c.current_entity is not None and amps != self._written_amps:
+        if amps is not None and c.sets_current and amps != self._written_amps:
             if self.adapter.current_a() != amps:
                 await self.adapter.async_set_current(amps)
             self._written_amps, self._written_at = amps, now
@@ -870,12 +881,53 @@ class ChargerRunner:
                 return OTHER_CAPTAIN
         return None
 
+    def request(self) -> str | None:
+        """What Control asks of the user's automation (#58): off, charge or solar; None for other chargers."""
+        if not self.charger.automation:
+            return None
+        if self.session is None or self.blocked is not None or not self.adapter.switch_on():
+            return REQUEST_OFF
+        return REQUEST_SOLAR if self.mode == CHARGE_SOLAR and self.charger.self_solar else REQUEST_CHARGE
+
+    def _check_following(self, now: datetime) -> None:
+        """An automation that does not follow the request: a notice in *Repairs* (Control cannot step in)."""
+        c = self.charger
+        if not c.automation or self.in_shadow:
+            return
+        request, power = self.request(), self.adapter.power_w()
+        late = False
+        if request == REQUEST_OFF and power is not None and power > CHARGING_W:
+            since = self._off_at or self._started
+            late = since is not None and now - since >= NOT_FOLLOWING_OFF
+        elif request == REQUEST_CHARGE and power is not None and power <= CHARGING_W and c.connected_entity is not None:
+            late = self._on_since is not None and now - self._on_since >= RESUME_WAIT and bool(self.adapter.connected())
+        issue_id = f"automation_{c.id}"
+        if late:
+            self.reason = AUTOMATION_NOT_FOLLOWING
+            if not self._following_issue:
+                self._following_issue = True
+                ir.async_create_issue(
+                    self.hass,
+                    DOMAIN,
+                    issue_id,
+                    is_fixable=False,
+                    is_persistent=False,
+                    severity=ir.IssueSeverity.WARNING,
+                    translation_key=AUTOMATION_NOT_FOLLOWING,
+                    translation_placeholders={"name": c.name},
+                )
+        elif self._following_issue and (request == REQUEST_OFF) == (power is None or power <= CHARGING_W):
+            self._following_issue = False
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+
     def _check_resume(self, now: datetime, wanted: int) -> None:
         session = self.session
         if session is None or self._on_since is None or wanted <= 0:
             return
         if self.adapter.charging():
             return
+        if self.charger.automation and (self.charger.connected_entity is not None or self._following_issue):
+            return  # the automation's job: _check_following tells (no *not resuming* here)
         if now - self._on_since >= RESUME_WAIT and (self.charger.current_entity is None or self.charger.assumed_connected):
             # Only a switch: the car stopped taking power, it is full (or there is no car). Done, no fault.
             session.full, session.finished_at = True, session.finished_at or now
@@ -981,7 +1033,12 @@ class ChargerRunner:
             or (FULL_OR_ABSENT if session is not None and session.full else None)
             or self.reason,
             "shadow": self.in_shadow,
-            "control": "external" if self.charger.external else ("current" if self.charger.current_entity else "switch"),
+            "control": "external"
+            if self.charger.external
+            else ("automation" if self.charger.automation else ("current" if self.charger.current_entity else "switch")),
+            "request": self.request(),
+            "target_current": (self.adapter.current_a() if self.request() == REQUEST_CHARGE else 0) if self.charger.automation else None,
+            "target_phases": (1 if self._single() else self.charger.phases) if self.charger.automation else None,
             "car": {"id": self.car.id, "name": self.car.name, "soc": self.soc()} if self.car is not None else None,
             "assumed_connected": self.charger.assumed_connected,
             "power_estimate_w": self.power_estimate_w if self.charger.external and self.power_estimate_w != self.accepted_power_w else None,
