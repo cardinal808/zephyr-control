@@ -1,0 +1,32 @@
+name: Clean release notes
+
+# One-off, run by hand: Actions → Clean release notes. Removes from the notes of every published
+# release the lines that only point to internal documents or planning steps (tools/clean_releases.py),
+# the same lines the CHANGELOG lost. With "dry run" on it only lists what it would change.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only list what would change"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clean
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: python3 tools/clean_releases.py

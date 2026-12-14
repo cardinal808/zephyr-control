@@ -37,12 +37,10 @@
 - A kWh counter that starts again per run, session or day (`…_cycle`, `…_session…`, `…_today`) or is not a total is refused when adding a charger, EVCC charger or heating device; one set up earlier gets a notice in *Repairs* and is not registered.
 
 ### 0.1.51 — Panel: EVCC chargers
-OPDRACHT-control-ui-evcc, mock approved 12-12.
 - Overview and the charger tab show EVCC loadpoints (the tab also with only EVCC): EVCC's mode and plan as a window ("EVCC charges 01:00 – 04:00 · 11 kWh"), the power now, ready by, the saving when there is one, grid-limit conflicts, solar, and warnings for two controllers and unreachable. No controls: EVCC steers.
 - Timeline and prices chart: EVCC's plan dashed, like the app's window.
 
 ### 0.1.50 — Panel: shadow mode
-OPDRACHT-control-ui-schaduwmodus, mock approved 11-12.
 - A banner on every tab while shadow mode is on, with "Shadow mode off"; the switch in Settings.
 - On the cards the chip "Shadow" and a dashed line with what Control would do now: start at …, charge at … kW, boost to … °C, switch off until …. A charge point the car's app steers stays as it is.
 
@@ -51,7 +49,6 @@ OPDRACHT-control-ui-schaduwmodus, mock approved 11-12.
 - Websocket command `zephyr_control/shadow`; the snapshot and each charger and climate have `shadow`.
 
 ### 0.1.48 — What EVCC's and the app's plan cost, and ZEPHYR's cheaper plan
-OPDRACHT-control-evcc-adapter (Z9, ZEPHYR's `saving` and `best`).
 - Next to the conflicts, the panel snapshot has `feedback` for a charger EVCC or the car's app steers: what its plan costs, how much of it the solar covers, and ZEPHYR's own cheaper plan with the saving. The saving shows only from € 0.25 and when it stays about the same two plans in a row. Control changes nothing about the plan.
 
 ### 0.1.47 — A simulator to test without a charger or EVCC
@@ -62,12 +59,10 @@ For testing only; not part of the integration.
 - Settings: number fields accept the steps Control allows, such as 1.5 °C for the boost (the browser took only whole numbers).
 
 ### 0.1.45 — Airco off at expensive moments
-ONTWERP-C6 §8 (C6d), OPDRACHT-control-api-klimaat-uit (UI-chat).
 - New setting *off at expensive moments* for an airco or heat pump room: ZEPHYR picks the moments (`plan_avoid`), Control switches the airco off and never on again; after the block a notification and *Turn on again* in the panel (`climate_turn_on`). Limits: off at most 60 min in one go, 2 hours a day, not in a room below 19 °C (heating) or above 27 °C (cooling).
 - In `climates`: `avoid`, `avoid_blocks`, `avoid_until`, `avoid_saving_eur`, `left_off_since`, `before_off`, `avoid_limits`; state `avoiding`; reasons `expensive`, `left_off`, `too_cold`, `too_warm`, `no_zephyr_avoid`. Needs ZEPHYR's feature `plan_avoid`; without it nothing happens.
 
 ### 0.1.44 — Overview: air conditioner off at expensive moments
-ONTWERP-C6 §8 (C6d), mock approved 11-12. Shown once Control sends the fields (OPDRACHT-control-api-klimaat-uit).
 - Climate card: "Off: power expensive" and "Still off" with the reason in plain words, the room now and how it was, the button "Switch back on" (the user's action, not Control's), the setting "Off at expensive moments" with its limits, the off blocks and what they save.
 - Timeline: off blocks striped; no column or label for them in the prices chart.
 
@@ -76,39 +71,31 @@ Mock "Instellingen: alle soorten" (approved 11-12).
 - Settings: "Add device" first asks what to add (appliance, charger, heating or cooling, car) and then runs Control's own steps for it, with Control's own texts. The list shows everything by kind, each with Change and Remove. A step that stops (e.g. a limit of this version) says why.
 
 ### 0.1.42 — Panel: boost mode of heating and cooling
-OPDRACHT-control-api-klimaat §1 (UI-chat).
 - New panel command `zephyr_control/climate_mode` (`climate_id`, `mode`): the boost mode of an airco, heat pump or boiler, as the select *Boost mode*. Errors `unknown_climate` and `unknown_mode`.
 
 ### 0.1.41 — Charger tab: two charge points, cars and the car's app
-OPDRACHT-control-ui-twee-laadpunten (C9) and OPDRACHT-control-ui-laadpaal (C5), mocks approved 10-12.
 - Charger tab: the charge points side by side, each named after its car, with a car choice; the plan as a concrete window ("01:00 – 05:00 · 12 kWh").
 - A charge point the car's app steers: no mode buttons; the app's window, ZEPHYR's advice for the app (or "the app's window is good"), the assumed power and the measured power with "Take over".
 - "Full or no car" as a neutral state, "a car is always plugged in", the grid room going to the other charge point, "waiting for sun", solar to spare next to the power, and a line when the charger works through the cloud.
 - Timeline: the app's window dashed; adjacent blocks as one span.
 
 ### 0.1.40 — Overview: climate cards
-OPDRACHT-control-ui-klimaat (C6a–c, mock approved 10-12).
 - Overview: a "Climate" section with a card per air conditioner, heat pump or boiler: temperature now and the set point with the boost arrow, the water temperature and target, the SG-ready state in words, or the switch on/off; the reason in plain words and the four boost modes (Control's `climate_mode`, else the select *Boost mode*). Their boost blocks are on the timeline and in the prices chart.
 
 ### 0.1.39 — Panel: ZEPHYR's view "Prices and plan"
-OPDRACHT-control-api-plan-view (UI-chat).
 - New panel command `zephyr_control/plan_view`: ZEPHYR's view *Prices and plan* (its action `get_plan_view`) passed on unchanged, at most every 30 s; `null` when ZEPHYR does not have it yet.
 
 ### 0.1.38 — ZEPHYR's feedback on EVCC's and the app's plan
-OPDRACHT-zephyr-api-consumer-feedback §2 (ZEPHYR feature `plan_feedback`).
 - For a charger EVCC or the car's app steers, the panel snapshot has `conflicts`: where its plan and the house go over the grid limit, from ZEPHYR's event `zephyr_plan_feedback` and, after a restart, from `get_plan`. Kinds Control does not know are left out; null with a ZEPHYR without the feature.
 
 ### 0.1.37 — Overview: ZEPHYR's "Prices and plan" card with the appliances
-OPDRACHT-control-api-plan-view (C8, mock approved 10-12).
 - Overview: the "Prices and plan" card of ZEPHYR (today, tomorrow or 48 hours, tiles, home battery and solar strips, expected charge), with the planned appliances and the charger as labels and columns in the chart instead of the lowest and highest price. Shown when Control passes ZEPHYR's plan view on (`zephyr_control/plan_view`, or `plan_view` in the snapshot); otherwise the 24-hour chart stays.
 
 ### 0.1.36 — The home battery now, and ZEPHYR's consumer checked
-OPDRACHT-control-api-accu (optional part), OPDRACHT-control-evcc-adapter §3.
 - The panel snapshot has `battery_now`: the home battery's power now (+ charging) from ZEPHYR's grid room, and its state of charge when ZEPHYR gives it.
 - For a charger EVCC or the car's app steers, Control checks how ZEPHYR has it as a consumer (also the user's own one): not *not from the battery*, or no power meter, gives a notice in *Repairs*. Nothing is changed in ZEPHYR.
 
 ### 0.1.35 — Two chargers, cars, a switch and the car's app
-OPDRACHT-control-api-twee-autos (C9, B1–B4).
 - More chargers at once: each its own load in ZEPHYR; one raises its power at a time on the shared grid room (the car that must be ready first). A one-phase charger can be set to its phase: the room on that phase counts.
 - Cars (*Add car*): battery, state of charge, charging power, rather in one run; a charger has a usual car, per session another can be picked (select *Car*, `charger_car`).
 - A charger with only a switch: *a car is always there* (a session per day), the car's fixed power, kWh from the power sensor; no power for five minutes: *full or absent*, done, no fault.
@@ -116,11 +103,9 @@ OPDRACHT-control-api-twee-autos (C9, B1–B4).
 - Someone else switching a charger (an own automation) gets a notification. README: turn your own charging planner off.
 
 ### 0.1.34 — Overview: ZEPHYR's battery plan per quarter
-OPDRACHT-control-api-accu (UI-chat).
 - Every quarter of `timeline` in the panel snapshot also has ZEPHYR's battery plan: `action` (ZEPHYR's code), `battery_kw` (+ charging) and `soc` (expected at the end of the quarter); null without a battery.
 
 ### 0.1.33 — Hot water, SG-ready and a switch
-ONTWERP-C6-warmtepomp-airco (C6b, C6c).
 - *Add heating or cooling* now asks how Control boosts the device: a climate setpoint (as before), the temperature of a water heater (default +5 °C, at most 55 °C), a heat pump's SG-ready relays (state 3 in a block, state 2 after; state 1 or 4 left alone), or a switch (on in a block, only when it was off).
 - With an energy counter the device is registered in ZEPHYR as a large consumer.
 - The panel snapshot `climates` has `control`, `sg_state` and `switch_on`; new type *electric water heater*.
@@ -134,13 +119,11 @@ ZEPHYR's contract (feature `fixed_blocks`).
 - EVCC's plan is sent to ZEPHYR with `origin: evcc`, as ZEPHYR's contract has it; `source` stays for any or solar only. Before, ZEPHYR refused the request and heard nothing of EVCC's plan.
 
 ### 0.1.30 — Price chart as in ZEPHYR, with the planned appliances
-SPEC-zephyr-control C8, after the approved mock.
 - *Next 24 hours* is now ZEPHYR's price chart: a bar per quarter, green when cheap, grey when normal, red when dear (the same colours and rule as in ZEPHYR), with the price now and the range.
 - Instead of the lowest and highest price, the chart shows the planned appliances and the charger: a coloured column behind the bars and a label with the name and the times above it, so you see at a glance whether a run falls in the cheap part. *Ready by* stays as a red line.
 - Without prices (no ZEPHYR plan yet) the timeline keeps a row per appliance.
 
 ### 0.1.29 — EVCC: read its plan and report it to ZEPHYR
-OPDRACHT-control-evcc-adapter (builder-chat).
 - New charger choice *EVCC (read only)*: Control reads EVCC's REST API (`/api/state`, one loadpoint) and never sends EVCC anything.
 - EVCC's plan goes to ZEPHYR as fixed blocks (*smart* with a goal time: the planned slots; *now*: one block to the estimated end); *smart* without a plan is only shown; off, no car or goal reached clears them. A block EVCC does not charge in is cleared.
 - The charger is registered in ZEPHYR as a large consumer, not from the battery. *Repairs* warns about a missing power sensor and about EVCC steering the home battery.
@@ -154,7 +137,6 @@ OPDRACHT-control-evcc-adapter (builder-chat).
 - When adding or changing an appliance in the panel, the list *Appliance in ZEPHYR* shows the names of the appliances instead of their ids.
 
 ### 0.1.26 — Airco and heat pump boost
-ONTWERP-C6-warmtepomp-airco (C6a).
 - New: *Add airco or heat pump*. Control raises the setpoint a little (default +1.5 °C, at most 23 °C; down when cooling) in the blocks ZEPHYR plans for a daily boost energy, and puts the old setpoint back afterwards.
 - Only while the device already heats or cools; never switched on or off, never another mode. Someone else changing it during a boost: hands off until tomorrow. The grid comes first.
 - Entities *Boost* (sensor) and *Boost mode* (select: by plan, solar only, shadow, off); `climates` in the panel snapshot and in the diagnostics.
@@ -165,18 +147,15 @@ ONTWERP-C6-warmtepomp-airco (C6a).
 - Adding a Peblar suggests its *Force single phase* switch.
 
 ### 0.1.24 — Pick the ZEPHYR appliance from a list
-OPDRACHT-zephyr-api-appliances (ZEPHYR 0.8.394 or later).
 - *Add appliance* shows ZEPHYR's planned appliances in a list (the one with the same name preselected) instead of a text field. Control keeps it by its id, so renaming it in ZEPHYR does not break the link.
 - With an older ZEPHYR you type the name as before; appliances set up by name keep working.
 
 ### 0.1.23 — Data for the panel's overview
-OPDRACHT-control-api-overview.
 - The panel gets ZEPHYR's price and solar per quarter for the next 24 hours, the power of each appliance now, and the car's battery (%) and goal at the EV charger.
 - A log of the last day (started, done, failed, skipped, charged; who started it; energy and cost when measured), kept over a restart.
 - Today's costs, and what planning saved when ZEPHYR gives the cost of starting at once and at the chosen start. No estimates.
 
 ### 0.1.22 — Overview: summary, next 24 hours, compact cards, log
-SPEC-zephyr-control C8, after the approved mocks.
 - The tab *Appliances* is now *Overview*: a summary on top (what runs now, what starts next, the charger, saved today), then *Next 24 hours* with a row per appliance and for the charger on one time axis, under a band with the electricity price and solar. With nothing planned it marks the cheapest hours and the most sun, with *Plan…* per row.
 - Compact cards in two columns with a coloured icon per kind; appliances with nothing planned fold to one line. A running appliance shows its power, progress and time left; a planned one what it saves. The charger card shows the car's battery as a ring.
 - *Plan everything for tonight* plans each appliance without a plan, ready by its own time or 07:00.
@@ -184,7 +163,6 @@ SPEC-zephyr-control C8, after the approved mocks.
 - Price and solar, power, the car's battery, the log and today's totals appear as soon as Control sends them.
 
 ### 0.1.21 — EV charger: solar only follows the surplus live
-SPEC-zephyr-control C5.
 - *Solar only* now follows ZEPHYR's live solar surplus: the charging current is what the car draws plus what is left over, at least the minimum. It starts after a minute with enough sun and stops after two minutes below the minimum, so clouds do not switch it on and off.
 - The grid still comes first. ZEPHYR is told the need as solar only, so it plans the batteries around it.
 - The sensor *Charger* and the panel show the surplus, and the reason *no surplus* while waiting for the sun.
@@ -193,7 +171,6 @@ SPEC-zephyr-control C5.
 - Zephyr Control has its own icon and logo in Home Assistant and HACS (wind, lightning bolt and sliders in ZEPHYR's colours), with a logo for the dark theme.
 
 ### 0.1.19 — Other EV chargers: car connected from a status sensor
-INVENTARIS-integraties-witgoed-laadpalen §5.
 - For a charger through another integration (Wallbox, Easee, Zaptec, Alfen, go-e, OCPP, …), *car connected* can now also be a status sensor: you pick which of its states mean a car is plugged in.
 - A charger whose integration works through a cloud service gets a warning in *Repairs*: the grid cannot be followed within seconds then. The panel API shows it as `cloud`.
 
@@ -201,37 +178,30 @@ INVENTARIS-integraties-witgoed-laadpalen §5.
 - The README explains how to drive hOn appliances (and other brands without their own adapter) with *Other integration*: a start button, switch or script, optional ready and door, and a power sensor. There is no separate hOn adapter, because the community hOn integrations differ and change.
 
 ### 0.1.17 — The panel sees a new appliance at once
-OPDRACHT-control-api-refresh.
 - After adding, changing or removing an appliance or the EV charger, Control reloads and now sends the new set to every open `zephyr_control/subscribe` right away; before, the panel only got it at the next change.
 
 ### 0.1.16 — Panel shows a new or removed appliance right away
-SPEC-zephyr-control C8.
 - After adding, changing or removing an appliance in the panel, the list updates by itself; a refresh of the browser is no longer needed.
 
 ### 0.1.15 — LG ThinQ appliances
-INVENTARIS-integraties-witgoed-laadpalen §3.
 - Washers, dryers and dishwashers of the LG ThinQ integration: Control presses *Operation* at the planned moment when remote start is on and the door is closed.
 - That button starts and pauses, so LG needs a power sensor: Control presses only while it shows the appliance stands still, and never presses a second time when the start is not confirmed (a notification instead).
 - Adding one suggests the button, remote start and door of its device.
 
 ### 0.1.14 — Electrolux and AEG appliances
-INVENTARIS-integraties-witgoed-laadpalen §3.
 - Washers, dryers and dishwashers of the Electrolux integration (Electrolux, AEG): Control presses *Appliance start* at the planned moment, once the door is closed and the button is available; a refused start is tried again until *start at most later*. Confirmation with a power sensor.
 - Adding one suggests the start button and the door of its device.
 
 ### 0.1.13 — EV charger: commands for the panel, last session
-OPDRACHT-control-api-laadpaal.
 - Panel commands `zephyr_control/charger_mode` and `zephyr_control/charger_goal` (ready by and goal together, one new plan), with translated errors (`unknown_charger`, `unknown_mode`, `no_session`).
 - The panel gets the last session (kWh, and when it finished: the goal reached, otherwise unplugged; kept over a restart) and the default *ready by* for the next session.
 
 ### 0.1.12 — The EV charger in the panel
-SPEC-zephyr-control C8 (C4), after the approved mock.
 - New tab *Charger*: power now, the four modes (by plan, charge now, solar only, don't charge), ready by and the goal with *Adjust*, what is charged and still needed, the cost of the plan, the plan's blocks on the 24-hour bar, and the reasons in plain language (grid full, someone else drives the charger, the charger's own smart charging, no pauses, not full in time).
 - Dialog *Adjust charging*: ready by and the goal (kWh to add with +10/+20/+40, or charge to %).
 - The 24-hour bars no longer put a clock label against the end time.
 
 ### 0.1.11 — EV charger follows ZEPHYR's plan
-SPEC-zephyr-control C4.
 - *Add EV charger*: Peblar (local; its entities are suggested) or any other integration (switch, optional current, car connected, power, session energy). One charger in this version.
 - A session starts when the car is plugged in, with the default goal *ready by* + kWh (or % with the car's battery sensor), per session to change.
 - Charging *by plan*: ZEPHYR places the kWh still needed in the cheapest quarters (`plan_flexible`), the batteries do not feed the car; Control charges in its blocks and asks again every 15 minutes. Also *solar only*, *charge now* and *don't charge*.
@@ -242,7 +212,6 @@ SPEC-zephyr-control C4.
 - The panel API sends the charger too (`chargers`).
 
 ### 0.1.10 — Settings in the panel
-SPEC-zephyr-control C8, after the approved mock.
 - New tab *Settings*: the appliances with Change and Remove (with a question first), Add appliance, and the connection with ZEPHYR with both versions. Adding and changing run Control's own steps (what, details, the entities found) in the panel's style; only an administrator can use them.
 - An empty *Appliances* tab shows a button to add the first appliance instead of a pointer to Devices & services.
 
@@ -250,11 +219,9 @@ SPEC-zephyr-control C8, after the approved mock.
 - Errors of the panel's commands (*ZEPHYR cannot plan right now*, *no proposal yet*, …) now come in the language of Home Assistant instead of always in English. The translation key stays, for the panel's own texts.
 
 ### 0.1.8 — Own sidebar icon, name Zephyr Control
-SPEC-zephyr-control C8.
 - The panel has its own icon in the sidebar (wind, lightning bolt and sliders), coloured by Home Assistant like its other icons, and is called *Zephyr Control* in the sidebar and the panel.
 
 ### 0.1.7 — Panel: plan, costs and the dialog Plan
-SPEC-zephyr-control C8, OPDRACHT-control-api-panel.
 - The panel reads Control's websocket API: per appliance *ready by*, when it last finished, the chosen start or the window ZEPHYR may use, a 24-hour bar with the run and the goal, the costs and what starting now would cost (as soon as ZEPHYR delivers them), and the reason with the minutes left.
 - New dialog *Plan*: not before, ready by, how many times, and ZEPHYR's proposal (start, ready, cost, solar share, saving) when ZEPHYR offers a preview.
 - Recovers by itself after a reload of Control.
@@ -264,17 +231,14 @@ SPEC-zephyr-control C8, OPDRACHT-control-api-panel.
 - Optional beta channel (repository variable `BETA_CHANNEL`), and a workflow to make a pre-release stable.
 
 ### 0.1.5 — Data for the panel
-SPEC-zephyr-control C8 (OPDRACHT-control-api-panel).
 - Websocket API for the panel: `zephyr_control/subscribe` (everything at once and after every change), `plan_preview`, `plan` (with *not before*, *finished by* and the number of runs), `start_now`, `cancel`.
 - The planned start is now the start ZEPHYR chose, no longer the beginning of its window; the window is shown apart. Costs, the chosen start, the profile and the preview follow as soon as ZEPHYR offers them (features `appliance_plan`, `appliance_preview`); until then they are empty.
 - *Last finished* per appliance is kept over a restart.
 
 ### 0.1.4 — Panel in the sidebar
-SPEC-zephyr-control C8 (first step), after the approved mock.
 - New panel *ZEPHYR Control* in the sidebar, light and dark, desktop and phone: per appliance its state, the planned start and finish, why it waits (remote start off, door open, …) with the minutes left, and the buttons Plan / Start now / Cancel. Costs, the 24-hour bar and the plan dialog follow with Control's websocket API.
 
 ### 0.1.3 — Appliances start at ZEPHYR's planned moment
-SPEC-zephyr-control C3.
 - Washers, dryers and dishwashers start at the moment ZEPHYR plans (event `zephyr_appliance_start`), via Home Connect (the program chosen on the appliance), Miele (the Start button), a smart plug, or any other integration (a button, switch or script you pick).
 - Before the start Control waits until the appliance is ready (remote/mobile start on, door closed), at most *start at most later*; after the start it confirms with the power sensor or the status, within *confirm within*. Otherwise a notification.
 - One captain: an appliance that already runs at the planned start is left alone. Shadow mode only shows and logs.
@@ -282,15 +246,12 @@ SPEC-zephyr-control C3.
 - Adding a Home Connect or Miele appliance suggests the entities of its device.
 
 ### 0.1.2 — Appliances in ZEPHYR Control
-SPEC-zephyr-control C2.
 - *Add appliance*: per washer, dryer or dishwasher the kind, how Control reaches it (Home Connect, Miele or a smart plug), the appliance in ZEPHYR it follows, a power sensor to confirm it runs, the goal (*finished by*), the limits and the mode (*Control* or *Shadow*).
 - One Control appliance per ZEPHYR appliance; kind and adapter stay fixed after adding (remove and add again to change them).
 - Adding, changing or removing an appliance reloads ZEPHYR Control.
 - The diagnostics list the appliances without names, entities or devices.
-- Starting the appliances follows in the next release (C3).
 
 ### 0.1.1 — The link with ZEPHYR
-SPEC-zephyr-control C1.
 - ZEPHYR Control installs as its own integration (one per Home Assistant) and checks ZEPHYR's contract (`zephyr.get_api`): at the start, when ZEPHYR starts or is updated, and every 10 minutes.
 - A repair issue says what to do when ZEPHYR is missing, too old, or newer than this ZEPHYR Control knows.
 - The diagnostic sensor *ZEPHYR link* shows the state.
