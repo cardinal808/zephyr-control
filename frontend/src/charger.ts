@@ -147,9 +147,11 @@ export class ChargerCard extends LitElement {
         ${session && power && !external && c.mode === "solar"
           ? html`<div class="power">
               <div class="pv"><span class="muted small">${t(lang, "charger.charging")}</span><span class="big">${power}</span></div>
-              ${c.solar_surplus_w != null
-                ? html`<div class="pv"><span class="muted small">${t(lang, "charger.solar_over")}</span><span class="big good">${kw(c.solar_surplus_w, loc)}</span></div>`
-                : nothing}
+              ${c.follows_solar
+                ? html`<div class="pv"><span class="muted small">${t(lang, "charger.sun")}</span><span class="own-sun good">${t(lang, "charger.follows_solar")}</span></div>`
+                : c.solar_surplus_w != null
+                  ? html`<div class="pv"><span class="muted small">${t(lang, "charger.solar_over")}</span><span class="big good">${kw(c.solar_surplus_w, loc)}</span></div>`
+                  : nothing}
             </div>`
           : session && power && !external
             ? html`<div class="power">
@@ -481,6 +483,10 @@ export class ChargerCard extends LitElement {
       }
       .good {
         color: var(--z-good-text);
+      }
+      .own-sun {
+        font-size: 18px;
+        font-weight: 600;
       }
       .power-row {
         display: flex;

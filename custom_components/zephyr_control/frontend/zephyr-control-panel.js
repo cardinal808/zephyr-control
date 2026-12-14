@@ -1081,7 +1081,9 @@ var ft = {
 			accept: "Overnemen",
 			external_note: "Control stuurt dit laadpunt niet: het telt mee in het plan en de netruimte.",
 			legend_app: "Venster van de app",
-			legend_advice: "Advies voor de app"
+			legend_advice: "Advies voor de app",
+			sun: "Zon",
+			follows_solar: "De laadpaal volgt zelf de zon"
 		},
 		overview: {
 			next24: "Komende 24 uur",
@@ -1179,7 +1181,9 @@ var ft = {
 				wait_sun: "Wacht op zon",
 				idle: "Niets gepland",
 				avoiding: "Uit: stroom duur",
-				left_off: "Staat nog uit"
+				left_off: "Staat nog uit",
+				assumed_state: "Infrarood",
+				boost_limit: "Genoeg geboost"
 			},
 			note: {
 				blocked: "Door jou aangepast. Control wacht tot morgen en zet niets terug.",
@@ -1195,7 +1199,9 @@ var ft = {
 				avoiding: "Control heeft de airco uitgezet: de stroom is nu duur. Het dure moment duurt tot {until}. Control zet hem daarna niet zelf weer aan.",
 				left_off: "De airco staat sinds {since} uit. Het dure moment is voorbij: zet hem weer aan als je het warm wilt.",
 				no_zephyr_avoid: "Op dure momenten uit werkt pas als ZEPHYR de dure momenten kan kiezen (nieuwere versie).",
-				too_cold: "Niet uit vandaag: de kamer is onder {min}."
+				too_cold: "Niet uit vandaag: de kamer is onder {min}.",
+				assumed_state: "Deze airco wordt met infrarood bediend. Home Assistant weet dan niet zeker of hij aan staat of wat hij doet, dus Control stuurt hem niet.",
+				boost_limit: "Vandaag al genoeg geboost: de cloud van de airco staat maar een paar wijzigingen per dag toe. Morgen weer."
 			},
 			sg: {
 				1: "Geblokkeerd door de netbeheerder",
@@ -1225,7 +1231,10 @@ var ft = {
 			avoid_min: "niet onder {temp}",
 			avoid_max: "niet boven {temp}",
 			off_blocks: "Uit-blokken",
-			saves: "Scheelt"
+			saves: "Scheelt",
+			assumed_hint: "Geen bediening hier. Wil je hem toch laten meedoen: gebruik een airco met een eigen integratie (wifi of cloud).",
+			boosts: "Boosts",
+			boosts_of: "{n} van {max} vandaag"
 		},
 		shadow_mode: {
 			title: "Schaduwmodus",
@@ -1576,7 +1585,9 @@ var ft = {
 			accept: "Take over",
 			external_note: "Control does not steer this charger: it counts in the plan and the grid room.",
 			legend_app: "The app's window",
-			legend_advice: "Advice for the app"
+			legend_advice: "Advice for the app",
+			sun: "Sun",
+			follows_solar: "The charger follows the sun itself"
 		},
 		overview: {
 			next24: "Next 24 hours",
@@ -1674,7 +1685,9 @@ var ft = {
 				wait_sun: "Waiting for sun",
 				idle: "Nothing planned",
 				avoiding: "Off: power expensive",
-				left_off: "Still off"
+				left_off: "Still off",
+				assumed_state: "Infrared",
+				boost_limit: "Boosted enough"
 			},
 			note: {
 				blocked: "Changed by you. Control waits until tomorrow and sets nothing back.",
@@ -1690,7 +1703,9 @@ var ft = {
 				avoiding: "Control switched the air conditioner off: power is expensive now. The expensive moment lasts until {until}. Control does not switch it back on itself.",
 				left_off: "The air conditioner has been off since {since}. The expensive moment is over: switch it back on when you want it warm.",
 				no_zephyr_avoid: "Off at expensive moments works once ZEPHYR can choose the expensive moments (newer version).",
-				too_cold: "Not off today: the room is below {min}."
+				too_cold: "Not off today: the room is below {min}.",
+				assumed_state: "This air conditioner is controlled by infrared. Home Assistant then does not know for sure whether it is on or what it does, so Control does not steer it.",
+				boost_limit: "Boosted enough today: the air conditioner's cloud allows only a few changes a day. Tomorrow again."
 			},
 			sg: {
 				1: "Blocked by the grid operator",
@@ -1720,7 +1735,10 @@ var ft = {
 			avoid_min: "not below {temp}",
 			avoid_max: "not above {temp}",
 			off_blocks: "Off blocks",
-			saves: "Saves"
+			saves: "Saves",
+			assumed_hint: "No controls here. To include it anyway, use an air conditioner with its own integration (wifi or cloud).",
+			boosts: "Boosts",
+			boosts_of: "{n} of {max} today"
 		},
 		shadow_mode: {
 			title: "Shadow mode",
@@ -5001,7 +5019,7 @@ var nr = /* @__PURE__ */ new Set(["home_connect", "miele"]), q = class extends w
                 type="button"
                 class="chip ${t.value === n ? "on" : ""}"
                 aria-pressed=${t.value === n ? "true" : "false"}
-                @click=${() => this.set(e.name, t.value)}
+                @click=${() => this.set(e.name, e.optional && t.value === n ? "" : t.value)}
               >
                 ${this.optionLabel(e, t)}
               </button>`)}
@@ -6133,7 +6151,7 @@ var pr = b`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="c
         ${$e(e, g).filter((e) => e.key === "charger.reason.other_captain").map((t) => this.note(t.key, t.tone, e, p))}
         ${i && s && !m && e.mode === "solar" ? b`<div class="power">
               <div class="pv"><span class="muted small">${F(n, "charger.charging")}</span><span class="big">${s}</span></div>
-              ${e.solar_surplus_w == null ? S : b`<div class="pv"><span class="muted small">${F(n, "charger.solar_over")}</span><span class="big good">${O(e.solar_surplus_w, r)}</span></div>`}
+              ${e.follows_solar ? b`<div class="pv"><span class="muted small">${F(n, "charger.sun")}</span><span class="own-sun good">${F(n, "charger.follows_solar")}</span></div>` : e.solar_surplus_w == null ? S : b`<div class="pv"><span class="muted small">${F(n, "charger.solar_over")}</span><span class="big good">${O(e.solar_surplus_w, r)}</span></div>`}
             </div>` : i && s && !m ? b`<div class="power">
                 <span class="big">${s}</span>
                 <span class="muted"
@@ -6380,6 +6398,10 @@ var pr = b`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="c
       }
       .good {
         color: var(--z-good-text);
+      }
+      .own-sun {
+        font-size: 18px;
+        font-weight: 600;
       }
       .power-row {
         display: flex;
@@ -6646,7 +6668,10 @@ var hr = [
 	"off"
 ];
 function gr(e) {
-	return e.state === "avoiding" ? {
+	return e.reason === "assumed_state" ? {
+		key: "climate.chip.assumed_state",
+		tone: "warn"
+	} : e.state === "avoiding" ? {
 		key: "climate.chip.avoiding",
 		tone: "warn"
 	} : e.reason === "left_off" ? {
@@ -6670,6 +6695,9 @@ function gr(e) {
 	} : e.reason === "other_captain" ? {
 		key: "climate.chip.other_captain",
 		tone: "warn"
+	} : e.reason === "boost_limit" ? {
+		key: "climate.chip.boost_limit",
+		tone: "neutral"
 	} : e.state === "off" || e.mode === "off" ? {
 		key: "climate.chip.off",
 		tone: "neutral"
@@ -6728,6 +6756,14 @@ function _r(e) {
 			key: "climate.note.no_zephyr",
 			tone: "bad"
 		};
+		case "assumed_state": return {
+			key: "climate.note.assumed_state",
+			tone: "warn"
+		};
+		case "boost_limit": return {
+			key: "climate.note.boost_limit",
+			tone: "info"
+		};
 		case "no_zephyr_avoid": return {
 			key: "climate.note.no_zephyr_avoid",
 			tone: "info"
@@ -6763,24 +6799,27 @@ function br(e) {
 function xr(e) {
 	return e.state === "avoiding" || e.reason === "left_off";
 }
+function Sr(e) {
+	return e.reason === "assumed_state";
+}
 // src/climate.ts
-var Sr = "zephyr_control", Cr = (e) => e.charAt(0).toUpperCase() + e.slice(1);
-function wr(e, t, n) {
-	let r = Object.values(e.devices ?? {}).find((e) => (e.identifiers ?? []).some(([e, n]) => e === Sr && n === t));
+var Cr = "zephyr_control", wr = (e) => e.charAt(0).toUpperCase() + e.slice(1);
+function Tr(e, t, n) {
+	let r = Object.values(e.devices ?? {}).find((e) => (e.identifiers ?? []).some(([e, n]) => e === Cr && n === t));
 	if (!r) return null;
-	for (let t of Object.values(e.entities ?? {})) if (t.platform === Sr && t.device_id === r.id && t.translation_key === n) return t.entity_id;
+	for (let t of Object.values(e.entities ?? {})) if (t.platform === Cr && t.device_id === r.id && t.translation_key === n) return t.entity_id;
 	return null;
 }
-async function Tr(e, t, n) {
+async function Er(e, t, n) {
 	try {
 		await e.callWS({
-			type: `${Sr}/climate_mode`,
+			type: `${Cr}/climate_mode`,
 			climate_id: t,
 			mode: n
 		});
 	} catch (r) {
 		if (Je(r) !== "unknown_command") throw r;
-		let i = wr(e, t, "boost_mode");
+		let i = Tr(e, t, "boost_mode");
 		if (!i) throw Error("boost_mode");
 		await e.callService("select", "select_option", {
 			entity_id: i,
@@ -6788,16 +6827,16 @@ async function Tr(e, t, n) {
 		});
 	}
 }
-async function Er(e, t, n) {
+async function Dr(e, t, n) {
 	await e.callWS({
-		type: `${Sr}/climate_avoid`,
+		type: `${Cr}/climate_avoid`,
 		climate_id: t,
 		avoid: n
 	});
 }
-async function Dr(e, t) {
+async function Or(e, t) {
 	await e.callWS({
-		type: `${Sr}/climate_turn_on`,
+		type: `${Cr}/climate_turn_on`,
 		climate_id: t
 	});
 }
@@ -6824,7 +6863,7 @@ var Z = class extends w {
 	async mode(e) {
 		if (!this.hass || !this.climate || e === this.climate.mode) return;
 		let t = this.climate.id;
-		await this.act(() => Tr(this.hass, t, e));
+		await this.act(() => Er(this.hass, t, e));
 	}
 	wasText(e) {
 		let t = e.before_off;
@@ -6861,10 +6900,10 @@ var Z = class extends w {
 			min: e.avoid_limits?.min_temp == null ? "" : this.deg(e.avoid_limits.min_temp) ?? ""
 		})}
           </div>` : S}
-      ${xr(e) ? this.offBody(e) : this.body(e, i)}
+      ${Sr(e) ? b`<span class="muted small">${F(t, "climate.assumed_hint")}</span>` : xr(e) ? this.offBody(e) : this.body(e, i)}
       ${e.shadow ? this.would(e, i) : S}
-      ${br(e) ? this.avoidRow(e) : S}
-      <div class="modes" role="group" aria-label=${F(t, "climate.modes")}>
+      ${br(e) && !Sr(e) ? this.avoidRow(e) : S}
+      <div class="modes" ?hidden=${Sr(e)} role="group" aria-label=${F(t, "climate.modes")}>
         ${hr.map((n) => b`<button
             class="mode ${n === e.mode ? "on" : ""}"
             aria-pressed=${n === e.mode ? "true" : "false"}
@@ -6875,7 +6914,7 @@ var Z = class extends w {
           </button>`)}
       </div>
       ${this.error ? b`<div class="note bad">${F(t, "failed", { error: this.error })}</div>` : S}
-      ${this.stats(e, i)}
+      ${Sr(e) ? S : this.stats(e, i)}
     </section>`;
 	}
 	would(e, t) {
@@ -6901,14 +6940,14 @@ var Z = class extends w {
               <span class="big">${r}</span>
             </div>` : S}
         <div class="temp">
-          <span class="muted small">${Cr(F(t, `climate.kind.${e.kind}`))}</span>
+          <span class="muted small">${wr(F(t, `climate.kind.${e.kind}`))}</span>
           <span class="big"
             >${F(t, "climate.off")}${n ? b` <span class="muted small plain">${F(t, "climate.was", { before: n })}</span>` : S}</span
           >
         </div>
       </div>
       ${e.reason === "left_off" ? b`<div class="again">
-            <button class="main" ?disabled=${this.busy} @click=${() => this.act(() => Dr(this.hass, e.id))}>
+            <button class="main" ?disabled=${this.busy} @click=${() => this.act(() => Or(this.hass, e.id))}>
               ${n ? F(t, "climate.turn_on_as", { before: n }) : F(t, "climate.turn_on")}
             </button>
             <span class="muted small">${F(t, "climate.turn_on_you")}</span>
@@ -6924,7 +6963,7 @@ var Z = class extends w {
         ?disabled=${this.busy}
         @change=${(t) => {
 			let n = t.target.checked;
-			this.act(() => Er(this.hass, e.id, n));
+			this.act(() => Dr(this.hass, e.id, n));
 		}}
       />
       <span class="avoid-text">
@@ -6972,7 +7011,10 @@ var Z = class extends w {
 	}
 	stats(e, t) {
 		let n = this.language, r = this.locale, i = [], a = k(e.planned_kwh ?? e.boost_kwh, r);
-		a && e.mode !== "off" && i.push([F(n, "climate.boost_today"), a]), t && !t.now && i.push([F(n, "climate.next"), `${N(t.start, r)} – ${N(t.end, r)}`]), e.cost_eur !== null && e.cost_eur !== void 0 && i.push([F(n, "label.cost"), P(e.cost_eur, r)]);
+		a && e.mode !== "off" && i.push([F(n, "climate.boost_today"), a]), t && !t.now && i.push([F(n, "climate.next"), `${N(t.start, r)} – ${N(t.end, r)}`]), e.cost_eur !== null && e.cost_eur !== void 0 && i.push([F(n, "label.cost"), P(e.cost_eur, r)]), e.max_boosts != null && i.push([F(n, "climate.boosts"), F(n, "climate.boosts_of", {
+			n: e.boosts_today ?? 0,
+			max: e.max_boosts
+		})]);
 		let o = e.avoid ? e.avoid_blocks ?? [] : [];
 		return o.length && i.push([F(n, "climate.off_blocks"), o.map((e) => `${N(e.start, r)} – ${N(e.end, r)}`).join(", ")]), e.avoid && e.avoid_saving_eur != null && e.avoid_saving_eur > 0 && i.push([F(n, "climate.saves"), P(e.avoid_saving_eur, r)]), i.length ? b`<div class="stats">
       ${i.map(([e, t]) => b`<div class="stat"><span class="muted small">${e}</span><span class="value">${t}</span></div>`)}
@@ -7169,6 +7211,9 @@ var Z = class extends w {
         background: var(--z-good-bg);
         color: var(--z-good-text);
       }
+      [hidden] {
+        display: none !important;
+      }
       .modes {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
@@ -7217,7 +7262,7 @@ L([T({ attribute: !1 })], Z.prototype, "hass", void 0), L([T({ attribute: !1 })]
 	reflect: !0
 })], Z.prototype, "dark", void 0), L([E()], Z.prototype, "busy", void 0), L([E()], Z.prototype, "error", void 0), Z = L([M("zephyr-control-climate")], Z);
 // src/evcc-rules.ts
-function Or(e) {
+function kr(e) {
 	if (e.state === "unreachable") return {
 		key: "evcc.state.unreachable",
 		tone: "bad"
@@ -7261,17 +7306,17 @@ function Or(e) {
 		tone: "neutral"
 	};
 }
-function kr(e) {
+function Ar(e) {
 	return e ? `evcc.mode.${e}` : null;
 }
-function Ar(e) {
+function jr(e) {
 	return rt((e.blocks ?? []).map((e) => ({
 		start: e.start,
 		end: e.end,
 		power_w: e.power_w ?? 0
 	})));
 }
-function jr(e) {
+function Mr(e) {
 	let t = [];
 	return e.state === "unreachable" ? (t.push({
 		key: e.reason === "loadpoint_not_found" ? "evcc.note.loadpoint_not_found" : "evcc.note.unreachable",
@@ -7288,7 +7333,7 @@ function jr(e) {
 	}), t);
 }
 // src/evcc.ts
-function Mr(e, t, n) {
+function Nr(e, t, n) {
 	return `${Date.parse(e.start) <= t ? n : A(e.start) ?? ""} – ${A(e.end) ?? ""}`;
 }
 var Q = class extends w {
@@ -7301,18 +7346,18 @@ var Q = class extends w {
 	render() {
 		let e = this.evcc;
 		if (!e) return S;
-		let t = this.language, n = this.locale, r = Date.parse(this.now || (/* @__PURE__ */ new Date()).toISOString()), i = Or(e), a = [];
+		let t = this.language, n = this.locale, r = Date.parse(this.now || (/* @__PURE__ */ new Date()).toISOString()), i = kr(e), a = [];
 		if (e.state === "unreachable") a.push(F(t, "evcc.no_answer"));
 		else {
 			a.push(F(t, "evcc.steers_itself"));
-			let n = kr(e.evcc_mode);
+			let n = Ar(e.evcc_mode);
 			if (n) {
 				let r = F(t, n);
 				a.push(F(t, "evcc.mode_is", { mode: r === n ? e.evcc_mode ?? "" : r }));
 			}
 			e.connected && a.push(F(t, "evcc.car_connected"));
 		}
-		let o = Ar(e).filter((e) => Date.parse(e.end) > r), s = o.map((e) => Mr(e, r, F(t, "evcc.now_word"))).join(` ${F(t, "charger.and")} `), c = A(e.plan_time), l = e.feedback?.saving_eur, u = [];
+		let o = jr(e).filter((e) => Date.parse(e.end) > r), s = o.map((e) => Nr(e, r, F(t, "evcc.now_word"))).join(` ${F(t, "charger.and")} `), c = A(e.plan_time), l = e.feedback?.saving_eur, u = [];
 		return e.state !== "unreachable" && (e.charging || e.connected) && u.push([
 			F(t, "evcc.power_now"),
 			O(e.power_w ?? 0, n) ?? "",
@@ -7334,7 +7379,7 @@ var Q = class extends w {
         </div>
         <span class="chip ${i.tone}">${F(t, i.key)}</span>
       </div>
-      ${jr(e).filter((e) => e.tone !== "info").map((e) => b`<div class="note ${e.tone}">${F(t, e.key)}</div>`)}
+      ${Mr(e).filter((e) => e.tone !== "info").map((e) => b`<div class="note ${e.tone}">${F(t, e.key)}</div>`)}
       ${s ? b`<div class="window">
             <span class="muted small">${F(t, "evcc.charges")}</span>
             <span class="big">${s}${e.planned_kwh == null ? "" : ` · ${k(e.planned_kwh, n)}`}</span>
@@ -7348,7 +7393,7 @@ var Q = class extends w {
 			to: A(e.end) ?? ""
 		})}
         </div>`)}
-      ${jr(e).filter((e) => e.tone === "info").map((e) => b`<div class="note">${F(t, e.key)}</div>`)}
+      ${Mr(e).filter((e) => e.tone === "info").map((e) => b`<div class="note">${F(t, e.key)}</div>`)}
       ${e.state === "no_car" ? b`<span class="muted small">${F(t, "evcc.no_car")}</span>` : S}
       ${e.state === "unreachable" ? S : b`<span class="muted small">${F(t, "evcc.not_steered")}</span>`}
     </section>`;
@@ -7461,15 +7506,15 @@ L([T({ attribute: !1 })], Q.prototype, "hass", void 0), L([T({ attribute: !1 })]
 	reflect: !0
 })], Q.prototype, "dark", void 0), Q = L([M("zephyr-control-evcc")], Q);
 // src/logo.ts
-var Nr = "M7.49 20.82C7.49 20.80 8.19 19.78 8.72 19.03C9.95 17.30 11.04 15.73 11.20 15.46C11.22 15.42 11.16 15.41 10.83 15.43C9.35 15.51 8.52 15.56 8.36 15.56L8.18 15.56L8.30 15.41C8.41 15.27 8.92 14.62 10.90 12.10L11.51 11.31L12.59 10.73C14.08 9.94 15.54 9.18 15.58 9.18C15.62 9.18 14.06 11.25 12.81 12.85L12.24 13.59L13.96 13.60L15.69 13.62L14.68 14.58C11.88 17.25 7.47 21.07 7.49 20.82ZM20.20 20.70C19.98 20.62 19.80 20.48 19.70 20.32L19.61 20.16L17.30 20.16L14.99 20.16L14.90 20.05C14.77 19.91 14.78 19.76 14.91 19.63L15.01 19.53L17.31 19.53L19.62 19.53L19.69 19.40C19.99 18.81 20.88 18.78 21.20 19.35L21.31 19.53L22.09 19.53L22.86 19.53L22.95 19.62C23.07 19.74 23.07 19.94 22.94 20.07L22.85 20.16L22.08 20.16L21.31 20.16L21.24 20.28C21.05 20.64 20.57 20.83 20.20 20.70ZM17.01 18.71C16.81 18.65 16.63 18.51 16.51 18.31L16.40 18.14L15.65 18.14C14.91 18.14 14.91 18.14 14.82 18.05C14.66 17.89 14.67 17.66 14.85 17.53C14.94 17.46 15.01 17.46 15.69 17.45L16.43 17.43L16.52 17.28C16.78 16.88 17.32 16.75 17.76 16.98C17.91 17.06 18.10 17.25 18.14 17.37C18.16 17.44 18.18 17.44 20.51 17.45L22.87 17.46L22.97 17.57C23.11 17.73 23.11 17.90 22.97 18.03L22.87 18.14L20.53 18.14L18.20 18.14L18.15 18.24C18.00 18.61 17.44 18.85 17.01 18.71ZM20.17 16.59C19.90 16.49 19.62 16.23 19.62 16.09C19.62 16.05 19.09 16.04 17.35 16.04C15.86 16.04 15.06 16.03 15.01 16.01C14.79 15.89 14.80 15.49 15.03 15.39C15.10 15.36 15.70 15.35 17.35 15.35L19.57 15.35L19.69 15.16C19.88 14.87 20.08 14.77 20.45 14.77C20.82 14.77 21.03 14.87 21.22 15.16L21.33 15.33L22.10 15.35L22.87 15.36L22.95 15.46C23.07 15.61 23.07 15.81 22.93 15.94L22.83 16.04L22.08 16.04L21.34 16.04L21.24 16.20C21.02 16.55 20.55 16.72 20.17 16.59ZM5.90 13.92C5.38 13.87 4.80 13.71 4.34 13.48C4.07 13.34 3.72 13.14 3.72 13.11C3.72 13.10 3.87 13.12 4.06 13.14C4.60 13.22 5.80 13.18 6.44 13.07C7.36 12.91 8.45 12.58 9.32 12.21C9.54 12.11 9.74 12.04 9.75 12.05C9.79 12.10 8.86 12.96 8.55 13.17C7.69 13.76 6.84 14.00 5.90 13.92ZM18.42 13.02C17.04 12.82 16.00 11.89 15.90 10.77C15.80 9.59 16.92 8.55 18.05 8.78L18.16 8.80L17.93 9.04C17.54 9.44 17.39 9.91 17.50 10.33C17.82 11.48 19.41 11.67 20.46 10.68C21.05 10.12 21.34 9.44 21.34 8.57C21.34 6.10 18.67 4.51 15.79 5.26C14.97 5.47 14.36 5.78 11.91 7.23C10.57 8.02 9.70 8.47 8.79 8.84C6.40 9.82 4.06 9.89 2.43 9.05C2.08 8.87 1.66 8.59 1.63 8.52C1.62 8.49 1.63 8.48 1.66 8.49C1.76 8.56 2.53 8.76 2.99 8.84C5.22 9.24 7.42 8.83 9.49 7.64C10.26 7.20 10.97 6.70 12.05 5.83C14.38 3.96 15.79 3.34 17.68 3.34C20.68 3.35 22.82 5.41 22.92 8.39C23.00 10.89 21.23 12.97 18.97 13.03C18.72 13.03 18.47 13.03 18.42 13.02ZM4.64 12.24C3.78 12.15 2.85 11.89 2.10 11.51C1.65 11.29 1.04 10.90 1.08 10.86C1.09 10.85 1.22 10.88 1.38 10.92C3.11 11.36 5.30 11.19 7.55 10.44C8.91 9.99 9.99 9.49 12.63 8.11C15.63 6.53 17.13 6.13 18.56 6.55C19.86 6.92 20.62 8.03 20.33 9.12C20.22 9.57 19.80 10.06 19.46 10.17C19.39 10.19 19.39 10.18 19.48 9.99C19.92 9.11 19.36 8.17 18.22 7.86C17.90 7.78 17.03 7.78 16.62 7.86C15.57 8.09 14.35 8.64 11.81 10.03C8.25 11.98 6.71 12.45 4.64 12.24Z", Pr = 6e4, Fr = 2e3, Ir = 1e4, Lr = [1e3, 4e3], Rr = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></svg>`, zr = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>`;
-function Br(e, t) {
+var Pr = "M7.49 20.82C7.49 20.80 8.19 19.78 8.72 19.03C9.95 17.30 11.04 15.73 11.20 15.46C11.22 15.42 11.16 15.41 10.83 15.43C9.35 15.51 8.52 15.56 8.36 15.56L8.18 15.56L8.30 15.41C8.41 15.27 8.92 14.62 10.90 12.10L11.51 11.31L12.59 10.73C14.08 9.94 15.54 9.18 15.58 9.18C15.62 9.18 14.06 11.25 12.81 12.85L12.24 13.59L13.96 13.60L15.69 13.62L14.68 14.58C11.88 17.25 7.47 21.07 7.49 20.82ZM20.20 20.70C19.98 20.62 19.80 20.48 19.70 20.32L19.61 20.16L17.30 20.16L14.99 20.16L14.90 20.05C14.77 19.91 14.78 19.76 14.91 19.63L15.01 19.53L17.31 19.53L19.62 19.53L19.69 19.40C19.99 18.81 20.88 18.78 21.20 19.35L21.31 19.53L22.09 19.53L22.86 19.53L22.95 19.62C23.07 19.74 23.07 19.94 22.94 20.07L22.85 20.16L22.08 20.16L21.31 20.16L21.24 20.28C21.05 20.64 20.57 20.83 20.20 20.70ZM17.01 18.71C16.81 18.65 16.63 18.51 16.51 18.31L16.40 18.14L15.65 18.14C14.91 18.14 14.91 18.14 14.82 18.05C14.66 17.89 14.67 17.66 14.85 17.53C14.94 17.46 15.01 17.46 15.69 17.45L16.43 17.43L16.52 17.28C16.78 16.88 17.32 16.75 17.76 16.98C17.91 17.06 18.10 17.25 18.14 17.37C18.16 17.44 18.18 17.44 20.51 17.45L22.87 17.46L22.97 17.57C23.11 17.73 23.11 17.90 22.97 18.03L22.87 18.14L20.53 18.14L18.20 18.14L18.15 18.24C18.00 18.61 17.44 18.85 17.01 18.71ZM20.17 16.59C19.90 16.49 19.62 16.23 19.62 16.09C19.62 16.05 19.09 16.04 17.35 16.04C15.86 16.04 15.06 16.03 15.01 16.01C14.79 15.89 14.80 15.49 15.03 15.39C15.10 15.36 15.70 15.35 17.35 15.35L19.57 15.35L19.69 15.16C19.88 14.87 20.08 14.77 20.45 14.77C20.82 14.77 21.03 14.87 21.22 15.16L21.33 15.33L22.10 15.35L22.87 15.36L22.95 15.46C23.07 15.61 23.07 15.81 22.93 15.94L22.83 16.04L22.08 16.04L21.34 16.04L21.24 16.20C21.02 16.55 20.55 16.72 20.17 16.59ZM5.90 13.92C5.38 13.87 4.80 13.71 4.34 13.48C4.07 13.34 3.72 13.14 3.72 13.11C3.72 13.10 3.87 13.12 4.06 13.14C4.60 13.22 5.80 13.18 6.44 13.07C7.36 12.91 8.45 12.58 9.32 12.21C9.54 12.11 9.74 12.04 9.75 12.05C9.79 12.10 8.86 12.96 8.55 13.17C7.69 13.76 6.84 14.00 5.90 13.92ZM18.42 13.02C17.04 12.82 16.00 11.89 15.90 10.77C15.80 9.59 16.92 8.55 18.05 8.78L18.16 8.80L17.93 9.04C17.54 9.44 17.39 9.91 17.50 10.33C17.82 11.48 19.41 11.67 20.46 10.68C21.05 10.12 21.34 9.44 21.34 8.57C21.34 6.10 18.67 4.51 15.79 5.26C14.97 5.47 14.36 5.78 11.91 7.23C10.57 8.02 9.70 8.47 8.79 8.84C6.40 9.82 4.06 9.89 2.43 9.05C2.08 8.87 1.66 8.59 1.63 8.52C1.62 8.49 1.63 8.48 1.66 8.49C1.76 8.56 2.53 8.76 2.99 8.84C5.22 9.24 7.42 8.83 9.49 7.64C10.26 7.20 10.97 6.70 12.05 5.83C14.38 3.96 15.79 3.34 17.68 3.34C20.68 3.35 22.82 5.41 22.92 8.39C23.00 10.89 21.23 12.97 18.97 13.03C18.72 13.03 18.47 13.03 18.42 13.02ZM4.64 12.24C3.78 12.15 2.85 11.89 2.10 11.51C1.65 11.29 1.04 10.90 1.08 10.86C1.09 10.85 1.22 10.88 1.38 10.92C3.11 11.36 5.30 11.19 7.55 10.44C8.91 9.99 9.99 9.49 12.63 8.11C15.63 6.53 17.13 6.13 18.56 6.55C19.86 6.92 20.62 8.03 20.33 9.12C20.22 9.57 19.80 10.06 19.46 10.17C19.39 10.19 19.39 10.18 19.48 9.99C19.92 9.11 19.36 8.17 18.22 7.86C17.90 7.78 17.03 7.78 16.62 7.86C15.57 8.09 14.35 8.64 11.81 10.03C8.25 11.98 6.71 12.45 4.64 12.24Z", Fr = 6e4, Ir = 2e3, Lr = 1e4, Rr = [1e3, 4e3], zr = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></svg>`, Br = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>`;
+function Vr(e, t) {
 	let n = Math.floor(e / 60), r = e % 60;
 	return n ? F(t, "overview.hm", {
 		h: n,
 		m: r
 	}) : F(t, "overview.m", { m: r });
 }
-function Vr(e) {
+function Hr(e) {
 	let t = 2 * Math.PI * 26, n = Math.min(100, Math.max(0, e)) / 100;
 	return b`<svg class="ring" width="68" height="68" viewBox="0 0 68 68" role="img" aria-label="${Math.round(e)}%">
     <circle cx="34" cy="34" r=${26} fill="none" stroke="var(--z-track)" stroke-width="8" />
@@ -7478,7 +7523,7 @@ function Vr(e) {
     <text x="34" y="39" text-anchor="middle" font-size="15" font-weight="600" fill="var(--z-text)">${Math.round(e)}%</text>
   </svg>`;
 }
-function Hr(e, t, n = !1, r = !1) {
+function Ur(e, t, n = !1, r = !1) {
 	return b`<div class="stat">
     <span class="muted small">${e}</span
     ><span class="value ${n ? "muted" : ""} ${r ? "good" : ""}">${t}</span>
@@ -7487,7 +7532,7 @@ function Hr(e, t, n = !1, r = !1) {
 var $ = class extends w {
 	constructor(...e) {
 		super(...e), this.narrow = !1, this.data = null, this.status = "loading", this.busy = "", this.error = null, this.planning = null, this.tab = "appliances", this.adding = !1, this.shadowBusy = !1, this.planView = { kind: "unknown" }, this.planViewAsked = 0, this.subscribing = !1, this.since = null, this.onChanged = () => {
-			for (let e of Lr) window.setTimeout(() => void this.resubscribe(), e);
+			for (let e of Rr) window.setTimeout(() => void this.resubscribe(), e);
 		};
 	}
 	get language() {
@@ -7534,10 +7579,10 @@ var $ = class extends w {
 			} catch (e) {
 				let t = Date.now();
 				this.since ??= t;
-				let n = t - this.since < Pr;
+				let n = t - this.since < Fr;
 				this.status = Je(e) === "not_loaded" && !n ? "not_loaded" : "reloading", this.retry = window.setTimeout(() => {
 					this.retry = void 0, this.subscribe();
-				}, n ? Fr : Ir);
+				}, n ? Ir : Lr);
 			} finally {
 				this.subscribing = !1;
 			}
@@ -7590,7 +7635,7 @@ var $ = class extends w {
             aria-pressed=${this.tab === "settings" ? "true" : "false"}
             @click=${() => this.tab = "settings"}
           >
-            ${Rr}${F(e, "tabs.settings")}
+            ${zr}${F(e, "tabs.settings")}
           </button>
         </nav>
         ${t === "ok" ? b`<span class="link" title=${F(e, "link.ok")}
@@ -7700,7 +7745,7 @@ var $ = class extends w {
       </div>`;
 		if (i) {
 			let t = xt(i.planned_finish, r);
-			s.push(c(F(e, "overview.now"), i.name, t === null ? F(e, "state.running") : F(e, "overview.running_left", { time: Br(t, e) })));
+			s.push(c(F(e, "overview.now"), i.name, t === null ? F(e, "state.running") : F(e, "overview.running_left", { time: Vr(t, e) })));
 		} else o?.state === "charging" ? s.push(c(F(e, "overview.now"), o.name, `${F(e, o.shadow ? "shadow_mode.would_charge_window" : "charger.state.charging")}${o.power_w ? ", " + O(o.power_w, n) : ""}`)) : s.push(c(F(e, "overview.now"), F(e, "overview.nothing"), F(e, "overview.nothing_runs")));
 		if (a) {
 			let t = N(a.planned_start ?? null, n), r = N(a.window_start, n);
@@ -7717,7 +7762,7 @@ var $ = class extends w {
 		let t = !!this.hass?.user?.is_admin;
 		return b`<div class="empty">
       <svg width="72" height="72" viewBox="0 0 24 24" aria-hidden="true">
-        <path fill="currentColor" fill-rule="evenodd" d=${Nr} />
+        <path fill="currentColor" fill-rule="evenodd" d=${Pr} />
       </svg>
       <h2>${F(e, "empty_title")}</h2>
       <p>${F(e, "empty_text")}</p>
@@ -7727,7 +7772,7 @@ var $ = class extends w {
 			this.adding = !0, this.tab = "settings";
 		}}
           >
-            ${zr}${F(e, "settings.add")}
+            ${Br}${F(e, "settings.add")}
           </button>` : b`<p class="muted">${F(e, "empty_ask_admin")}</p>`}
     </div>`;
 	}
@@ -7799,7 +7844,7 @@ var $ = class extends w {
         ${c === null ? this.stats(e, t, o) : b`<div class="progress">
               <div class="progress-text">
                 <span>${F(e, "overview.ready_at", { time: N(t.planned_finish, n) ?? "" })}</span>
-                ${l === null ? S : b`<span class="muted">${F(e, "overview.left", { time: Br(l, e) })}</span>`}
+                ${l === null ? S : b`<span class="muted">${F(e, "overview.left", { time: Vr(l, e) })}</span>`}
               </div>
               <div class="track"><div class="fill" style="width:${c}%"></div></div>
             </div>`}
@@ -7820,7 +7865,7 @@ var $ = class extends w {
     </div>`;
 	}
 	evccCard(e, t, n) {
-		let r = this.locale, i = Or(t), a = Date.parse(n), o = Ar(t).filter((e) => Date.parse(e.end) > a).map((t) => Mr(t, a, F(e, "evcc.now_word"))).join(` ${F(e, "charger.and")} `), s = o ? F(e, "evcc.charges_short", { plan: o }) : F(e, "evcc.steers_itself"), c = t.charging ? O(t.power_w ?? 0, r) : null;
+		let r = this.locale, i = kr(t), a = Date.parse(n), o = jr(t).filter((e) => Date.parse(e.end) > a).map((t) => Nr(t, a, F(e, "evcc.now_word"))).join(` ${F(e, "charger.and")} `), s = o ? F(e, "evcc.charges_short", { plan: o }) : F(e, "evcc.steers_itself"), c = t.charging ? O(t.power_w ?? 0, r) : null;
 		return b`<section class="card">
       <div class="head">
         ${j("charger")}
@@ -7851,7 +7896,7 @@ var $ = class extends w {
         <span class="chip ${Xe(t)}">${F(e, Ze(t))}</span>
       </div>
       ${a || t.soc != null ? b`<div class="ev">
-            ${t.soc == null ? S : Vr(t.soc)}
+            ${t.soc == null ? S : Hr(t.soc)}
             <div class="ev-text">
               ${a ? b`<span class="big">${a}</span>` : S}
               ${o.length ? b`<span class="muted small">${o.join(" · ")}</span>` : S}
@@ -7864,18 +7909,18 @@ var $ = class extends w {
 		let r = this.locale, i = [];
 		if (n) {
 			let n = N(t.planned_start, r);
-			if (n) i.push(Hr(F(e, t.state === "planned" ? "label.start" : "label.planned_start"), n));
+			if (n) i.push(Ur(F(e, t.state === "planned" ? "label.start" : "label.planned_start"), n));
 			else {
 				let n = N(t.window_start, r), a = N(t.window_end, r);
-				n && a && i.push(Hr(F(e, "label.window"), F(e, "label.window_value", {
+				n && a && i.push(Ur(F(e, "label.window"), F(e, "label.window_value", {
 					from: n,
 					to: a
 				})));
 			}
 			let a = N(t.planned_finish, r);
-			a && i.push(Hr(F(e, "label.finish"), a)), t.cost_eur !== null && i.push(Hr(F(e, "label.cost"), P(t.cost_eur, r)));
+			a && i.push(Ur(F(e, "label.finish"), a)), t.cost_eur !== null && i.push(Ur(F(e, "label.cost"), P(t.cost_eur, r)));
 			let o = St(t);
-			o !== null && t.state === "planned" && i.push(Hr(F(e, "overview.saved"), P(o, r), !1, !0));
+			o !== null && t.state === "planned" && i.push(Ur(F(e, "overview.saved"), P(o, r), !1, !0));
 		}
 		return i.length ? b`<div class="stats">${i}</div>` : S;
 	}
@@ -8357,4 +8402,4 @@ var $ = class extends w {
 	}
 };
 L([T({ attribute: !1 })], $.prototype, "hass", void 0), L([T({ type: Boolean })], $.prototype, "narrow", void 0), L([T({ attribute: !1 })], $.prototype, "panel", void 0), L([E()], $.prototype, "data", void 0), L([E()], $.prototype, "status", void 0), L([E()], $.prototype, "busy", void 0), L([E()], $.prototype, "error", void 0), L([E()], $.prototype, "planning", void 0), L([E()], $.prototype, "tab", void 0), L([E()], $.prototype, "adding", void 0), L([E()], $.prototype, "shadowBusy", void 0), L([E()], $.prototype, "planView", void 0), $ = L([M("zephyr-control-panel")], $);
-export { Lr as RESUBSCRIBE_AFTER_MS, $ as ZephyrControlPanel };
+export { Rr as RESUBSCRIBE_AFTER_MS, $ as ZephyrControlPanel };

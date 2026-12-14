@@ -287,7 +287,9 @@
     "accept": "Overnemen",
     "external_note": "Control stuurt dit laadpunt niet: het telt mee in het plan en de netruimte.",
     "legend_app": "Venster van de app",
-    "legend_advice": "Advies voor de app"
+    "legend_advice": "Advies voor de app",
+    "sun": "Zon",
+    "follows_solar": "De laadpaal volgt zelf de zon"
   },
   "overview": {
     "next24": "Komende 24 uur",
@@ -385,7 +387,9 @@
       "wait_sun": "Wacht op zon",
       "idle": "Niets gepland",
       "avoiding": "Uit: stroom duur",
-      "left_off": "Staat nog uit"
+      "left_off": "Staat nog uit",
+      "assumed_state": "Infrarood",
+      "boost_limit": "Genoeg geboost"
     },
     "note": {
       "blocked": "Door jou aangepast. Control wacht tot morgen en zet niets terug.",
@@ -401,7 +405,9 @@
       "avoiding": "Control heeft de airco uitgezet: de stroom is nu duur. Het dure moment duurt tot {until}. Control zet hem daarna niet zelf weer aan.",
       "left_off": "De airco staat sinds {since} uit. Het dure moment is voorbij: zet hem weer aan als je het warm wilt.",
       "no_zephyr_avoid": "Op dure momenten uit werkt pas als ZEPHYR de dure momenten kan kiezen (nieuwere versie).",
-      "too_cold": "Niet uit vandaag: de kamer is onder {min}."
+      "too_cold": "Niet uit vandaag: de kamer is onder {min}.",
+      "assumed_state": "Deze airco wordt met infrarood bediend. Home Assistant weet dan niet zeker of hij aan staat of wat hij doet, dus Control stuurt hem niet.",
+      "boost_limit": "Vandaag al genoeg geboost: de cloud van de airco staat maar een paar wijzigingen per dag toe. Morgen weer."
     },
     "sg": {
       "1": "Geblokkeerd door de netbeheerder",
@@ -431,7 +437,10 @@
     "avoid_min": "niet onder {temp}",
     "avoid_max": "niet boven {temp}",
     "off_blocks": "Uit-blokken",
-    "saves": "Scheelt"
+    "saves": "Scheelt",
+    "assumed_hint": "Geen bediening hier. Wil je hem toch laten meedoen: gebruik een airco met een eigen integratie (wifi of cloud).",
+    "boosts": "Boosts",
+    "boosts_of": "{n} van {max} vandaag"
   },
   "shadow_mode": {
     "title": "Schaduwmodus",

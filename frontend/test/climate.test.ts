@@ -91,3 +91,17 @@ describe("shadow mode for climates", () => {
     expect(climateChip(c({ shadow: true }))).toEqual({ key: "climate.chip.shadow", tone: "warn" });
   });
 });
+
+import { isAssumed } from "../src/climate-rules";
+
+describe("brands: boost limit and infrared", () => {
+  it("says boosted enough, neutral", () => {
+    expect(climateChip(c({ reason: "boost_limit" }))).toEqual({ key: "climate.chip.boost_limit", tone: "neutral" });
+    expect(climateNote(c({ reason: "boost_limit" }))?.key).toBe("climate.note.boost_limit");
+  });
+  it("explains infrared and has no controls", () => {
+    expect(climateChip(c({ reason: "assumed_state", state: "planned" })).key).toBe("climate.chip.assumed_state");
+    expect(climateNote(c({ reason: "assumed_state" }))?.tone).toBe("warn");
+    expect(isAssumed(c({ reason: "assumed_state" }))).toBe(true);
+  });
+});

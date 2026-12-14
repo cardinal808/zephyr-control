@@ -305,7 +305,9 @@ export class FlowDialog extends LitElement {
                 type="button"
                 class="chip ${o.value === value ? "on" : ""}"
                 aria-pressed=${o.value === value ? "true" : "false"}
-                @click=${() => this.set(f.name, o.value)}
+                @click=${() =>
+                  // An optional choice can be cleared again by tapping it once more.
+                  this.set(f.name, f.optional && o.value === value ? "" : o.value)}
               >
                 ${this.optionLabel(f, o)}
               </button>`,
