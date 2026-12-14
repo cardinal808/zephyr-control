@@ -176,7 +176,9 @@
         "home_connect": "Home Connect",
         "miele": "Miele",
         "plug": "Smart plug",
-        "generic": "Other"
+        "generic": "Other",
+        "electrolux": "Electrolux / AEG",
+        "lg_thinq": "LG ThinQ"
       },
       "mode": {
         "control": "Control",
@@ -500,5 +502,21 @@
       "no_fixed_blocks": "This ZEPHYR cannot take EVCC's plan into account yet (newer version needed).",
       "grid_limit": "Above the grid limit from {from} to {to}."
     }
+  },
+  "found": {
+    "title": "Found in ZEPHYR",
+    "count": "{n} not in Control yet",
+    "explain": "These appliances are in ZEPHYR, but not here yet. Taking over puts them in Control in shadow: you first see what Control would do.",
+    "brand": "{brand} found: Control can start it",
+    "plug": "Smart plug found: Control can switch it on",
+    "reason": {
+      "no_brand_or_plug": "No brand or smart plug found. Choose how Control starts it.",
+      "no_entities": "ZEPHYR does not tell yet how it is measured (newer ZEPHYR needed). Choose how Control starts it.",
+      "removed_before": "Removed from Control before."
+    },
+    "take": "Take over",
+    "taking": "Busy…",
+    "take_all": "Take over all ({n})",
+    "add_self": "Add yourself…"
   }
 }

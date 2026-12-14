@@ -10,6 +10,7 @@ import { element } from "./define";
 import { entries, listSubentries, removeAppliance, SUBENTRY_TYPES, type SubentryInfo } from "./flow";
 import { kindBadge } from "./kinds";
 import { setShadow } from "./shadow";
+import { candidateKey, loadCandidates, takeOver, type Candidate } from "./candidates";
 import "./flow-dialog";
 import { t, type Lang } from "./i18n";
 import { theme } from "./theme";
@@ -50,6 +51,9 @@ export class Settings extends LitElement {
   @state() private choosing: string | null = null;
   @state() private subentries: SubentryInfo[] | null = null;
   @state() private shadowBusy = false;
+  /** ZEPHYR's appliances not in Control yet; null = this Control cannot list them (no card). */
+  @state() private candidates: Candidate[] | null = null;
+  @state() private taking: string | null = null;
   @state() private asking: string | null = null;
   @state() private error = "";
 
@@ -75,6 +79,64 @@ export class Settings extends LitElement {
     }
   }
 
+  /** Take over one, or all that Control can (in shadow), then read the lists again. */
+  private async take(ids: string[]): Promise<void> {
+    if (!this.hass || !ids.length) return;
+    this.error = "";
+    try {
+      for (const id of ids) {
+        this.taking = id;
+        await takeOver(this.hass, id);
+      }
+      this.changed();
+    } catch (err) {
+      this.error = errorText(err);
+    } finally {
+      this.taking = null;
+      await this.loadList();
+    }
+  }
+
+  /** *Gevonden in ZEPHYR*: only while there is something to take over. */
+  private found(lang: Lang): TemplateResult | typeof nothing {
+    const list = this.candidates ?? [];
+    if (!list.length) return nothing;
+    const can = list.filter((c) => c.adapter);
+    const busy = this.taking !== null;
+    return html`<section class="card">
+      <div class="found-head">
+        <h2>${t(lang, "found.title")}</h2>
+        <span class="muted small">${t(lang, "found.count", { n: list.length })}</span>
+      </div>
+      <span class="muted small">${t(lang, "found.explain")}</span>
+      ${list.map(
+        (c) => html`<div class="row">
+          ${kindBadge(c.kind, 32)}
+          <div class="what">
+            <span class="name">${c.name}</span>
+            <span class="muted small"
+              >${t(lang, candidateKey(c), { brand: t(lang, `flow.option.adapter.${c.adapter ?? ""}`) })}</span
+            >
+          </div>
+          ${c.adapter
+            ? html`<button class="main" ?disabled=${busy} @click=${() => this.take([c.appliance_id])}>
+                ${this.taking === c.appliance_id ? t(lang, "found.taking") : t(lang, "found.take")}
+              </button>`
+            : html`<button ?disabled=${busy} @click=${() => (this.dialog = { type: "appliance", subentryId: "", name: "" })}>
+                ${t(lang, "found.add_self")}
+              </button>`}
+        </div>`,
+      )}
+      ${can.length > 1
+        ? html`<div class="actions">
+            <button class="main" ?disabled=${busy} @click=${() => this.take(can.map((c) => c.appliance_id))}>
+              ${t(lang, "found.take_all", { n: can.length })}
+            </button>
+          </div>`
+        : nothing}
+    </section>`;
+  }
+
   private async shadow(on: boolean): Promise<void> {
     if (!this.hass) return;
     this.shadowBusy = true;
@@ -95,6 +157,11 @@ export class Settings extends LitElement {
       this.subentries = await listSubentries(this.hass, this.entryId);
     } catch {
       this.subentries = null; // fall back to the snapshot
+    }
+    try {
+      this.candidates = this.hass.user?.is_admin ? await loadCandidates(this.hass) : null;
+    } catch {
+      this.candidates = null;
     }
   }
 
@@ -131,7 +198,9 @@ export class Settings extends LitElement {
     const admin = Boolean(this.hass?.user?.is_admin);
     const link = this.data?.link;
     const rows = this.rows(lang);
+    const found = this.found(lang);
     return html`
+      ${found}
       <section class="card">
         <div class="head">
           <h2>${t(lang, "settings.appliances")}</h2>
@@ -415,6 +484,15 @@ export class Settings extends LitElement {
         display: grid;
         gap: 2px;
         font-size: 14px;
+      }
+      .found-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 4px 12px;
+      }
+      .found-head h2 {
+        flex: 1;
       }
       .group h3 {
         margin: 12px 0 4px;
