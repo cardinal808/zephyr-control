@@ -564,13 +564,14 @@ async def test_the_flow_refuses_a_counter_per_run(hass: HomeAssistant) -> None:
 
 async def test_down_at_an_expensive_moment_and_back(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
     Zephyr(hass, [*ALL, "plan_avoid"], power_w=1500)
-    Avoid(hass)
+    zephyr_avoid = Avoid(hass)
     airco = Airco(hass)
     runner = await _setup(hass, {**AIRCO, "avoid_action": "lower", "avoid_lower": 2.0})
     airco.register()
     modes = _hvac(hass, airco)
     await runner.async_set_avoid(True)
     assert modes == [] and airco.writes == [18.0] and runner.state == "avoiding"  # on, but 2 °C down
+    assert (zephyr_avoid.requests[0]["action"], zephyr_avoid.requests[0]["lower_c"]) == ("lower", 2.0)
     data = runner.as_dict()
     assert data["avoid_action"] == "lower" and data["lowered"] == {"setpoint": 20.0, "written": 18.0} and data["avoid_until"]
 
