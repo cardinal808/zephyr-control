@@ -25,6 +25,7 @@ from typing import Any, Final
 
 from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
 from homeassistant.util import dt as dt_util
@@ -47,6 +48,7 @@ from .const import (
     DOMAIN,
     EVENT_CONTROL_STATE,
     LOGGER,
+    QUOTA_PLATFORMS,
     SIGNAL_UPDATE,
     ZEPHYR,
 )
@@ -69,6 +71,8 @@ OTHER_CAPTAIN: Final = "other_captain"
 GRID_LIMIT: Final = "grid_limit"
 NO_ZEPHYR: Final = "no_zephyr"
 AT_LIMIT: Final = "at_limit"
+BOOST_LIMIT: Final = "boost_limit"
+"""Already the most boosts for today (a cloud with a daily quota, W2)."""
 
 
 def _parse(value: Any) -> datetime | None:
@@ -119,6 +123,9 @@ class ClimateRunner:
         self._written: Value | None = _value(stored.get("written"), stored.get("hvac"))
         self.registered = False
         self.blocked_until: datetime | None = _parse(stored.get("blocked_until"))
+        boosts = stored.get("boosts")
+        self._boosts: tuple[str, int] = (str(boosts[0]), int(boosts[1])) if isinstance(boosts, list) and len(boosts) == 2 else ("", 0)
+        """(local day, boosts started that day), for a cloud with a daily quota (W2)."""
         self._written_at: datetime | None = dt_util.utcnow() if self.boosting else None
         self._save = save
         self._listeners: list[Callable[[], None]] = []
@@ -302,7 +309,23 @@ class ClimateRunner:
 
     # --- boost --------------------------------------------------------------------------------
 
+    @property
+    def max_boosts(self) -> int:
+        """At most this many boosts a day; 0: no limit. Default from the integration's cloud quota (W2)."""
+        if self.climate.max_boosts is not None:
+            return self.climate.max_boosts
+        entry = er.async_get(self.hass).async_get(self.climate.climate_entity)
+        return QUOTA_PLATFORMS.get(entry.platform, 0) if entry is not None else 0
+
+    def _boosts_today(self) -> int:
+        today = dt_util.now().date().isoformat()
+        return self._boosts[1] if self._boosts[0] == today else 0
+
     async def _boost(self, reading: Reading, now: datetime) -> None:
+        if not self.boosting and self.max_boosts and self._boosts_today() >= self.max_boosts:
+            self.reason = BOOST_LIMIT  # the integration's cloud counts every call: no more boosts today
+            self._set(CL_IDLE)
+            return
         if not self.boosting and reading.value is not None:
             target = self.booster.boost(reading.value)
             if target is None:
@@ -311,6 +334,7 @@ class ClimateRunner:
                 return
             self._base = reading.value
             await self.booster.write(target)
+            self._boosts = (dt_util.now().date().isoformat(), self._boosts_today() + 1)  # only a boost that was written
             self.boosting, self._written, self._written_at = True, target, now
             self._persist()
         self._set(CL_BOOSTING)
@@ -452,6 +476,7 @@ class ClimateRunner:
                     "base": list(self._base) if self._base is not None else None,
                     "written": list(self._written) if self._written is not None else None,
                     "blocked_until": self.blocked_until.isoformat() if self.blocked_until else None,
+                    "boosts": list(self._boosts),
                     **self.avoider.store(),
                 }
             )
@@ -498,6 +523,8 @@ class ClimateRunner:
             "blocks": self.blocks,
             "blocked_until": iso(self.blocked_until),
             "curve_offset": self._curve(reading),
+            "boosts_today": self._boosts_today(),
+            "max_boosts": self.max_boosts or None,
             **avoid,
         }
 

@@ -618,7 +618,8 @@
             "curve_offset_entity": "Heating curve offset",
             "curve_offset_boost": "Offset boost",
             "curve_offset_max": "Highest offset",
-            "curve_with_setpoint": "Raise the setpoint too"
+            "curve_with_setpoint": "Raise the setpoint too",
+            "max_boosts_per_day": "Boosts per day at most"
           },
           "data_description": {
             "climate_entity": "The airco or heat pump room unit. Control only boosts while it already heats or cools; it never switches it on or off or changes its mode.",
@@ -633,10 +634,11 @@
             "avoid_action": "Switch off (Control does not switch it on again; you get a notification), or turn the setpoint down and put it back after the moment (the airco stays on). Only works with ZEPHYR's expensive moments.",
             "avoid_lower": "Only with Turn down: °C down when heating, up when cooling.",
             "sets_breaker": "Is this device on the same breaker as the home batteries? Then ZEPHYR gives it priority on that breaker. Needs the power sensor, and ZEPHYR 0.8.498 or later. None clears it.",
-            "curve_offset_entity": "Optional: the number of your heat pump's integration that shifts its heating curve (often called heating curve offset). When the heat pump works by its heating curve, the setpoint mostly decides on or off; raising the offset makes the water warmer, so the house warms faster.",
+            "curve_offset_entity": "Optional: what raises the water temperature of your heat pump. A number of its integration that shifts its heating curve (often *heating curve offset*), a number with the target flow temperature, or a climate entity whose setpoint is the offset (e.g. *leaving water offset*). When the heat pump works by its heating curve, the setpoint mostly decides on or off; raising this makes the water warmer, so the house warms faster.",
             "curve_offset_boost": "How many K Control raises the offset in a boost block.",
             "curve_offset_max": "Never above this; empty: the entity's own maximum.",
-            "curve_with_setpoint": "Off: boost only by the offset (when the setpoint steers the room compensation)."
+            "curve_with_setpoint": "Off: boost only by the offset (when the setpoint steers the room compensation).",
+            "max_boosts_per_day": "Empty: no limit, except for integrations whose cloud counts every call in a daily quota (Viessmann, tado: 4). Each boost writes twice (up and back)."
           }
         },
         "climate": {
@@ -663,7 +665,8 @@
             "curve_offset_entity": "Heating curve offset",
             "curve_offset_boost": "Offset boost",
             "curve_offset_max": "Highest offset",
-            "curve_with_setpoint": "Raise the setpoint too"
+            "curve_with_setpoint": "Raise the setpoint too",
+            "max_boosts_per_day": "Boosts per day at most"
           },
           "data_description": {
             "climate_entity": "The airco or heat pump room unit. Control only boosts while it already heats or cools; it never switches it on or off or changes its mode.",
@@ -678,10 +681,11 @@
             "avoid_action": "Switch off (Control does not switch it on again; you get a notification), or turn the setpoint down and put it back after the moment (the airco stays on). Only works with ZEPHYR's expensive moments.",
             "avoid_lower": "Only with Turn down: °C down when heating, up when cooling.",
             "sets_breaker": "Is this device on the same breaker as the home batteries? Then ZEPHYR gives it priority on that breaker. Needs the power sensor, and ZEPHYR 0.8.498 or later. None clears it.",
-            "curve_offset_entity": "Optional: the number of your heat pump's integration that shifts its heating curve (often called heating curve offset). When the heat pump works by its heating curve, the setpoint mostly decides on or off; raising the offset makes the water warmer, so the house warms faster.",
+            "curve_offset_entity": "Optional: what raises the water temperature of your heat pump. A number of its integration that shifts its heating curve (often *heating curve offset*), a number with the target flow temperature, or a climate entity whose setpoint is the offset (e.g. *leaving water offset*). When the heat pump works by its heating curve, the setpoint mostly decides on or off; raising this makes the water warmer, so the house warms faster.",
             "curve_offset_boost": "How many K Control raises the offset in a boost block.",
             "curve_offset_max": "Never above this; empty: the entity's own maximum.",
-            "curve_with_setpoint": "Off: boost only by the offset (when the setpoint steers the room compensation)."
+            "curve_with_setpoint": "Off: boost only by the offset (when the setpoint steers the room compensation).",
+            "max_boosts_per_day": "Empty: no limit, except for integrations whose cloud counts every call in a daily quota (Viessmann, tado: 4). Each boost writes twice (up and back)."
           }
         },
         "water_heater": {
@@ -701,7 +705,8 @@
             "curve_offset_entity": "Heating curve offset",
             "curve_offset_boost": "Offset boost",
             "curve_offset_max": "Highest offset",
-            "curve_with_setpoint": "Raise the setpoint too"
+            "curve_with_setpoint": "Raise the setpoint too",
+            "max_boosts_per_day": "Boosts per day at most"
           },
           "data_description": {
             "climate_entity": "A water_heater entity. Control only boosts while it is on, and never changes its mode.",
@@ -712,10 +717,11 @@
             "power_w": "Roughly what the device draws while boosting.",
             "ready_by": "The boost of a day is done by then, before the expensive evening.",
             "sets_breaker": "Is this device on the same breaker as the home batteries? Then ZEPHYR gives it priority on that breaker. Needs the power sensor, and ZEPHYR 0.8.498 or later. None clears it.",
-            "curve_offset_entity": "Optional: the number of your heat pump's integration that shifts its heating curve (often called heating curve offset). When the heat pump works by its heating curve, the setpoint mostly decides on or off; raising the offset makes the water warmer, so the house warms faster.",
+            "curve_offset_entity": "Optional: what raises the water temperature of your heat pump. A number of its integration that shifts its heating curve (often *heating curve offset*), a number with the target flow temperature, or a climate entity whose setpoint is the offset (e.g. *leaving water offset*). When the heat pump works by its heating curve, the setpoint mostly decides on or off; raising this makes the water warmer, so the house warms faster.",
             "curve_offset_boost": "How many K Control raises the offset in a boost block.",
             "curve_offset_max": "Never above this; empty: the entity's own maximum.",
-            "curve_with_setpoint": "Off: boost only by the offset (when the setpoint steers the room compensation)."
+            "curve_with_setpoint": "Off: boost only by the offset (when the setpoint steers the room compensation).",
+            "max_boosts_per_day": "Empty: no limit, except for integrations whose cloud counts every call in a daily quota (Viessmann, tado: 4). Each boost writes twice (up and back)."
           }
         },
         "sg_ready": {
@@ -782,7 +788,8 @@
             "curve_offset_entity": "Heating curve offset",
             "curve_offset_boost": "Offset boost",
             "curve_offset_max": "Highest offset",
-            "curve_with_setpoint": "Raise the setpoint too"
+            "curve_with_setpoint": "Raise the setpoint too",
+            "max_boosts_per_day": "Boosts per day at most"
           },
           "data_description": {
             "climate_entity": "A water_heater entity. Control only boosts while it is on, and never changes its mode.",
@@ -793,10 +800,11 @@
             "power_w": "Roughly what the device draws while boosting.",
             "ready_by": "The boost of a day is done by then, before the expensive evening.",
             "sets_breaker": "Is this device on the same breaker as the home batteries? Then ZEPHYR gives it priority on that breaker. Needs the power sensor, and ZEPHYR 0.8.498 or later. None clears it.",
-            "curve_offset_entity": "Optional: the number of your heat pump's integration that shifts its heating curve (often called heating curve offset). When the heat pump works by its heating curve, the setpoint mostly decides on or off; raising the offset makes the water warmer, so the house warms faster.",
+            "curve_offset_entity": "Optional: what raises the water temperature of your heat pump. A number of its integration that shifts its heating curve (often *heating curve offset*), a number with the target flow temperature, or a climate entity whose setpoint is the offset (e.g. *leaving water offset*). When the heat pump works by its heating curve, the setpoint mostly decides on or off; raising this makes the water warmer, so the house warms faster.",
             "curve_offset_boost": "How many K Control raises the offset in a boost block.",
             "curve_offset_max": "Never above this; empty: the entity's own maximum.",
-            "curve_with_setpoint": "Off: boost only by the offset (when the setpoint steers the room compensation)."
+            "curve_with_setpoint": "Off: boost only by the offset (when the setpoint steers the room compensation).",
+            "max_boosts_per_day": "Empty: no limit, except for integrations whose cloud counts every call in a daily quota (Viessmann, tado: 4). Each boost writes twice (up and back)."
           }
         },
         "reconfigure_sg_ready": {

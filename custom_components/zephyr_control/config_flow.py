@@ -67,6 +67,7 @@ from .const import (
     CONF_KIND,
     CONF_LOADPOINT,
     CONF_MAX_A,
+    CONF_MAX_BOOSTS,
     CONF_MAX_HEAT,
     CONF_MIN_A,
     CONF_MIN_COOL,
@@ -984,6 +985,7 @@ def _climate_fields(values: dict[str, Any]) -> dict[Any, Any]:
     boost: dict[Any, Any] = {}
     if control == CONTROL_CLIMATE:
         boost = {
+            _opt(CONF_MAX_BOOSTS, values): _box(0, 48, 1, "×"),
             vol.Required(CONF_OFFSET, default=values.get(CONF_OFFSET, DEFAULT_OFFSET)): _box(0.5, 5, 0.5, "°C"),
             vol.Required(CONF_MAX_HEAT, default=values.get(CONF_MAX_HEAT, DEFAULT_MAX_HEAT)): _box(15, 28, 0.5, "°C"),
             vol.Required(CONF_MIN_COOL, default=values.get(CONF_MIN_COOL, DEFAULT_MIN_COOL)): _box(16, 28, 0.5, "°C"),
@@ -991,7 +993,7 @@ def _climate_fields(values: dict[str, Any]) -> dict[Any, Any]:
         if values.get(CONF_KIND) == HEAT_PUMP:  # a heating curve offset, boosted too (#59)
             boost.update(
                 {
-                    _opt(CONF_CURVE, values): _entity(["number", "input_number"]),
+                    _opt(CONF_CURVE, values): _entity(["number", "input_number", "climate"]),
                     vol.Required(CONF_CURVE_BOOST, default=values.get(CONF_CURVE_BOOST, DEFAULT_CURVE_BOOST)): _box(0.5, 10, 0.5, "K"),
                     _opt(CONF_CURVE_MAX, values): _box(-10, 20, 0.5, "K"),
                     vol.Required(CONF_CURVE_SETPOINT, default=values.get(CONF_CURVE_SETPOINT, True)): selector.BooleanSelector(),
@@ -1057,7 +1059,9 @@ def _clean_climate(base: dict[str, Any], user_input: dict[str, Any]) -> dict[str
     ):
         if key in data:
             data[key] = float(data[key])
-    for key in (CONF_POWER_W, CONF_AVOID_BLOCK, CONF_AVOID_DAY):
+    if user_input.get(CONF_MAX_BOOSTS) in (None, ""):
+        data.pop(CONF_MAX_BOOSTS, None)
+    for key in (CONF_POWER_W, CONF_AVOID_BLOCK, CONF_AVOID_DAY, CONF_MAX_BOOSTS):
         if key in data:
             data[key] = int(data[key])
     return data

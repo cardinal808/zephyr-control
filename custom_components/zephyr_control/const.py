@@ -340,3 +340,8 @@ CHARGE_BY_SELECT: Final = "select"
 CHARGE_BY_BUTTONS: Final = "buttons"
 SELECT_DOMAINS: Final = ("select", "input_select")
 BUTTON_DOMAINS: Final = ("button", "input_button", "script")
+
+# Cloud integrations with a daily API quota: at most this many boosts a day (plan W2).
+CONF_MAX_BOOSTS: Final = "max_boosts_per_day"
+QUOTA_PLATFORMS: Final = {"vicare": 4, "tado": 4}
+"""Integrations whose cloud counts every call in a daily quota: their default limit of boosts per day."""

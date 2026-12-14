@@ -113,3 +113,29 @@ async def test_put_back_after_a_restart(hass: HomeAssistant, freezer: FrozenDate
     await _tick(hass, freezer)
     assert airco.setpoint == 20.0 and curve.value == 0.0
     assert hass.states.get(ENTITY) is not None
+
+
+async def test_the_offset_as_a_climate_entity(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    Zephyr(hass, ALL, power_w=1500)
+    airco = Airco(hass)
+    offset_writes: list[float] = []
+    hass.states.async_set("climate.test_leaving_water_offset", "heat", {"temperature": 0, "max_temp": 10, "target_temp_step": 1})
+    hass.states.async_set("sensor.zephyr_grid_headroom", "5000")
+    runner = await _setup(hass, {**PUMP, "curve_offset_entity": "climate.test_leaving_water_offset", "curve_with_setpoint": False})
+
+    async def set_temperature(call: ServiceCall) -> None:
+        entity = call.data["entity_id"]
+        entity = entity[0] if isinstance(entity, list) else entity
+        state = hass.states.get(entity)
+        assert state is not None
+        if entity == "climate.test_leaving_water_offset":
+            offset_writes.append(call.data["temperature"])
+        hass.states.async_set(entity, state.state, {**state.attributes, "temperature": call.data["temperature"]})
+
+    hass.services.async_register("climate", "set_temperature", set_temperature)
+    await _tick(hass, freezer)
+    assert offset_writes == [3.0] and runner.state == "boosting" and airco.setpoint == 20.0
+    assert runner.as_dict()["curve_offset"] == {"now": 3.0, "base": 0.0, "boost": 3.0, "max": 10.0}
+    runner.blocks = []
+    await _tick(hass, freezer)
+    assert offset_writes == [3.0, 0.0]
