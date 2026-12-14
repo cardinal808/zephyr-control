@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.1.57 — Take over ZEPHYR's planned appliances
+- With the entities ZEPHYR now gives for its planned appliances, Control adds at start each washer, dryer and dishwasher it can start: with its brand adapter when the appliance's device belongs to Home Connect, Miele, Electrolux or LG ThinQ, else as a plug (switch and power sensor). They start in mode *Shadow* and are listed in the notification. One removed in Control is not taken over again.
+
 ### 0.1.56 — Off at expensive moments: turn the setpoint down instead, only for the airco
 - New choice *At expensive moments*: switch off (as before) or turn the setpoint down (heating) or up (cooling) by *Turn down by* (default 2 °C), and put it back after the moment. Control puts back only its own setting; changed by someone in between, it leaves it and stops for that day.
 - Off at expensive moments is now only for an airco (not a heat pump).
