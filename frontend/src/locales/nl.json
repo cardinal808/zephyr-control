@@ -176,7 +176,9 @@
         "home_connect": "Home Connect",
         "miele": "Miele",
         "plug": "Slimme stekker",
-        "generic": "Anders"
+        "generic": "Anders",
+        "electrolux": "Electrolux / AEG",
+        "lg_thinq": "LG ThinQ"
       },
       "mode": {
         "control": "Sturen",
@@ -500,5 +502,21 @@
       "no_fixed_blocks": "Deze ZEPHYR kan het plan van EVCC nog niet meenemen (nieuwere versie nodig).",
       "grid_limit": "Boven de netgrens van {from} tot {to}."
     }
+  },
+  "found": {
+    "title": "Gevonden in ZEPHYR",
+    "count": "{n} nog niet in Control",
+    "explain": "Deze apparaten staan in ZEPHYR, maar nog niet hier. Overnemen zet ze in Control in schaduw: je ziet eerst wat Control zou doen.",
+    "brand": "{brand} gevonden: Control kan hem starten",
+    "plug": "Slimme stekker gevonden: Control kan hem aanzetten",
+    "reason": {
+      "no_brand_or_plug": "Geen merk of slimme stekker gevonden. Kies zelf hoe Control hem start.",
+      "no_entities": "ZEPHYR geeft nog niet door hoe hij gemeten wordt (nieuwere ZEPHYR nodig). Kies zelf hoe Control hem start.",
+      "removed_before": "Eerder uit Control verwijderd."
+    },
+    "take": "Overnemen",
+    "taking": "Bezig…",
+    "take_all": "Alles overnemen ({n})",
+    "add_self": "Zelf toevoegen…"
   }
 }

@@ -970,7 +970,9 @@ var ft = {
 					home_connect: "Home Connect",
 					miele: "Miele",
 					plug: "Slimme stekker",
-					generic: "Anders"
+					generic: "Anders",
+					electrolux: "Electrolux / AEG",
+					lg_thinq: "LG ThinQ"
 				},
 				mode: {
 					control: "Sturen",
@@ -1294,6 +1296,22 @@ var ft = {
 				no_fixed_blocks: "Deze ZEPHYR kan het plan van EVCC nog niet meenemen (nieuwere versie nodig).",
 				grid_limit: "Boven de netgrens van {from} tot {to}."
 			}
+		},
+		found: {
+			title: "Gevonden in ZEPHYR",
+			count: "{n} nog niet in Control",
+			explain: "Deze apparaten staan in ZEPHYR, maar nog niet hier. Overnemen zet ze in Control in schaduw: je ziet eerst wat Control zou doen.",
+			brand: "{brand} gevonden: Control kan hem starten",
+			plug: "Slimme stekker gevonden: Control kan hem aanzetten",
+			reason: {
+				no_brand_or_plug: "Geen merk of slimme stekker gevonden. Kies zelf hoe Control hem start.",
+				no_entities: "ZEPHYR geeft nog niet door hoe hij gemeten wordt (nieuwere ZEPHYR nodig). Kies zelf hoe Control hem start.",
+				removed_before: "Eerder uit Control verwijderd."
+			},
+			take: "Overnemen",
+			taking: "Bezig…",
+			take_all: "Alles overnemen ({n})",
+			add_self: "Zelf toevoegen…"
 		}
 	},
 	en: {
@@ -1474,7 +1492,9 @@ var ft = {
 					home_connect: "Home Connect",
 					miele: "Miele",
 					plug: "Smart plug",
-					generic: "Other"
+					generic: "Other",
+					electrolux: "Electrolux / AEG",
+					lg_thinq: "LG ThinQ"
 				},
 				mode: {
 					control: "Control",
@@ -1798,6 +1818,22 @@ var ft = {
 				no_fixed_blocks: "This ZEPHYR cannot take EVCC's plan into account yet (newer version needed).",
 				grid_limit: "Above the grid limit from {from} to {to}."
 			}
+		},
+		found: {
+			title: "Found in ZEPHYR",
+			count: "{n} not in Control yet",
+			explain: "These appliances are in ZEPHYR, but not here yet. Taking over puts them in Control in shadow: you first see what Control would do.",
+			brand: "{brand} found: Control can start it",
+			plug: "Smart plug found: Control can switch it on",
+			reason: {
+				no_brand_or_plug: "No brand or smart plug found. Choose how Control starts it.",
+				no_entities: "ZEPHYR does not tell yet how it is measured (newer ZEPHYR needed). Choose how Control starts it.",
+				removed_before: "Removed from Control before."
+			},
+			take: "Take over",
+			taking: "Busy…",
+			take_all: "Take over all ({n})",
+			add_self: "Add yourself…"
 		}
 	}
 };
@@ -4863,8 +4899,28 @@ function tr(e, t, n = null) {
 	let r = e[`component.${jn}.${t}`];
 	return r ? r.replace(/\{(\w+)\}/g, (e, t) => n && t in n ? n[t] : e) : null;
 }
+// src/candidates.ts
+async function nr(e) {
+	if (!e.callWS) return null;
+	try {
+		let t = await e.callWS({ type: "zephyr_control/candidates" });
+		return Array.isArray(t?.appliances) ? t.appliances : [];
+	} catch (e) {
+		if (Je(e) === "unknown_command") return null;
+		throw e;
+	}
+}
+async function rr(e, t) {
+	await e.callWS({
+		type: "zephyr_control/take_over",
+		appliance_id: t
+	});
+}
+function ir(e) {
+	return e.adapter ? e.adapter === "plug" ? "found.plug" : "found.brand" : `found.reason.${e.reason ?? "no_brand_or_plug"}`;
+}
 // src/flow-dialog.ts
-var nr = /* @__PURE__ */ new Set(["home_connect", "miele"]), q = class extends w {
+var ar = /* @__PURE__ */ new Set(["home_connect", "miele"]), q = class extends w {
 	constructor(...e) {
 		super(...e), this.language = "en", this.entryId = "", this.subentryType = "appliance", this.subentryId = "", this.applianceName = "", this.entryDomains = {}, this.dark = !1, this.step = null, this.values = {}, this.busy = !1, this.error = "", this.open = !1, this.stopped = "", this.texts = {}, this.count = 0, this.name = "", this.adapter = "", this.done = !1, this.onKey = (e) => {
 			e.key === "Escape" && this.cancel();
@@ -4930,7 +4986,7 @@ var nr = /* @__PURE__ */ new Set(["home_connect", "miele"]), q = class extends w
 		}));
 	}
 	get total() {
-		return nr.has(this.adapter) ? 3 : 2;
+		return ar.has(this.adapter) ? 3 : 2;
 	}
 	get appliance() {
 		return this.subentryType === "appliance";
@@ -4958,7 +5014,7 @@ var nr = /* @__PURE__ */ new Set(["home_connect", "miele"]), q = class extends w
 		return n === t ? this.haText(`error.${e}`) ?? e : n;
 	}
 	render() {
-		let e = this.language, t = this.step, n = t?.step_id, r = n === "reconfigure", i = this.appliance ? Vn(n) : this.count, a = this.appliance ? r || n === "entities" || n === "details" && !nr.has(this.adapter) : r || n?.startsWith("reconfigure"), o = this.appliance ? F(e, `flow.title.${n ?? "user"}`, { name: this.name }) : this.haText(`step.${n}.title`) ?? (this.subentryId ? F(e, "flow.title.reconfigure", { name: this.name }) : F(e, `settings.kind.${this.subentryType}`)), s = this.appliance ? null : this.haText(`step.${n}.description`), c = t?.data_schema ?? [], l = c.filter((e) => !Bn(e)), u = c.filter((e) => Bn(e)), d = t?.errors ?? {};
+		let e = this.language, t = this.step, n = t?.step_id, r = n === "reconfigure", i = this.appliance ? Vn(n) : this.count, a = this.appliance ? r || n === "entities" || n === "details" && !ar.has(this.adapter) : r || n?.startsWith("reconfigure"), o = this.appliance ? F(e, `flow.title.${n ?? "user"}`, { name: this.name }) : this.haText(`step.${n}.title`) ?? (this.subentryId ? F(e, "flow.title.reconfigure", { name: this.name }) : F(e, `settings.kind.${this.subentryType}`)), s = this.appliance ? null : this.haText(`step.${n}.description`), c = t?.data_schema ?? [], l = c.filter((e) => !Bn(e)), u = c.filter((e) => Bn(e)), d = t?.errors ?? {};
 		return b`
       <div class="scrim" @click=${() => this.cancel()}></div>
       <form
@@ -5287,14 +5343,14 @@ L([T({ attribute: !1 })], q.prototype, "hass", void 0), L([T({ attribute: !1 })]
 	reflect: !0
 })], q.prototype, "dark", void 0), L([E()], q.prototype, "step", void 0), L([E()], q.prototype, "values", void 0), L([E()], q.prototype, "busy", void 0), L([E()], q.prototype, "error", void 0), L([E()], q.prototype, "open", void 0), L([E()], q.prototype, "stopped", void 0), L([E()], q.prototype, "texts", void 0), q = L([M("zephyr-control-flow-dialog")], q);
 // src/settings.ts
-var rr = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>`, ir = "control-changed", ar = {
+var or = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>`, sr = "control-changed", cr = {
 	appliance: "washer",
 	charger: "charger",
 	climate: "airco",
 	car: "car"
 }, J = class extends w {
 	constructor(...e) {
-		super(...e), this.language = "en", this.data = null, this.controlVersion = null, this.dark = !1, this.adding = !1, this.entryId = null, this.domains = {}, this.dialog = null, this.choosing = null, this.subentries = null, this.shadowBusy = !1, this.asking = null, this.error = "";
+		super(...e), this.language = "en", this.data = null, this.controlVersion = null, this.dark = !1, this.adding = !1, this.entryId = null, this.domains = {}, this.dialog = null, this.choosing = null, this.subentries = null, this.shadowBusy = !1, this.candidates = null, this.taking = null, this.asking = null, this.error = "";
 	}
 	connectedCallback() {
 		super.connectedCallback(), this.load();
@@ -5310,6 +5366,54 @@ var rr = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="c
 			this.error = F(this.language, "failed", { error: D(e) });
 		}
 	}
+	async take(e) {
+		if (this.hass && e.length) {
+			this.error = "";
+			try {
+				for (let t of e) this.taking = t, await rr(this.hass, t);
+				this.changed();
+			} catch (e) {
+				this.error = D(e);
+			} finally {
+				this.taking = null, await this.loadList();
+			}
+		}
+	}
+	found(e) {
+		let t = this.candidates ?? [];
+		if (!t.length) return S;
+		let n = t.filter((e) => e.adapter), r = this.taking !== null;
+		return b`<section class="card">
+      <div class="found-head">
+        <h2>${F(e, "found.title")}</h2>
+        <span class="muted small">${F(e, "found.count", { n: t.length })}</span>
+      </div>
+      <span class="muted small">${F(e, "found.explain")}</span>
+      ${t.map((t) => b`<div class="row">
+          ${j(t.kind, 32)}
+          <div class="what">
+            <span class="name">${t.name}</span>
+            <span class="muted small"
+              >${F(e, ir(t), { brand: F(e, `flow.option.adapter.${t.adapter ?? ""}`) })}</span
+            >
+          </div>
+          ${t.adapter ? b`<button class="main" ?disabled=${r} @click=${() => this.take([t.appliance_id])}>
+                ${this.taking === t.appliance_id ? F(e, "found.taking") : F(e, "found.take")}
+              </button>` : b`<button ?disabled=${r} @click=${() => this.dialog = {
+			type: "appliance",
+			subentryId: "",
+			name: ""
+		}}>
+                ${F(e, "found.add_self")}
+              </button>`}
+        </div>`)}
+      ${n.length > 1 ? b`<div class="actions">
+            <button class="main" ?disabled=${r} @click=${() => this.take(n.map((e) => e.appliance_id))}>
+              ${F(e, "found.take_all", { n: n.length })}
+            </button>
+          </div>` : S}
+    </section>`;
+	}
 	async shadow(e) {
 		if (this.hass) {
 			this.shadowBusy = !0, this.error = "";
@@ -5323,10 +5427,17 @@ var rr = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="c
 		}
 	}
 	async loadList() {
-		if (this.hass && this.entryId) try {
-			this.subentries = await $n(this.hass, this.entryId);
-		} catch {
-			this.subentries = null;
+		if (this.hass && this.entryId) {
+			try {
+				this.subentries = await $n(this.hass, this.entryId);
+			} catch {
+				this.subentries = null;
+			}
+			try {
+				this.candidates = this.hass.user?.is_admin ? await nr(this.hass) : null;
+			} catch {
+				this.candidates = null;
+			}
 		}
 	}
 	willUpdate(e) {
@@ -5336,7 +5447,7 @@ var rr = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="c
 		this.entryId && (this.choosing = "appliance");
 	}
 	changed() {
-		this.dispatchEvent(new CustomEvent(ir, {
+		this.dispatchEvent(new CustomEvent(sr, {
 			bubbles: !0,
 			composed: !0
 		}));
@@ -5356,11 +5467,12 @@ var rr = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="c
 	render() {
 		let e = this.language, t = !!this.hass?.user?.is_admin, n = this.data?.link, r = this.rows(e);
 		return b`
+      ${this.found(e)}
       <section class="card">
         <div class="head">
           <h2>${F(e, "settings.appliances")}</h2>
           ${t ? b`<button class="main" ?disabled=${!this.entryId} @click=${this.openAdd}>
-                ${rr}${F(e, "settings.add")}
+                ${or}${F(e, "settings.add")}
               </button>` : S}
         </div>
         ${t ? S : b`<div class="muted">${F(e, "settings.admin_only")}</div>`}
@@ -5434,7 +5546,7 @@ var rr = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="c
 				id: r,
 				name: i,
 				about: "",
-				kind: ar[n] ?? "washer",
+				kind: cr[n] ?? "washer",
 				shadow: !1
 			};
 			if (n === "appliance") {
@@ -5493,7 +5605,7 @@ var rr = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="c
               @click=${() => this.choosing = n}
               @dblclick=${t}
             >
-              ${j(ar[n], 36)}
+              ${j(cr[n], 36)}
               <span class="kind-text">
                 <b>${F(e, `settings.kind.${n}`)}</b>
                 <span class="muted small">${F(e, `settings.kind_hint.${n}`)}</span>
@@ -5608,6 +5720,15 @@ var rr = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="c
         display: grid;
         gap: 2px;
         font-size: 14px;
+      }
+      .found-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 4px 12px;
+      }
+      .found-head h2 {
+        flex: 1;
       }
       .group h3 {
         margin: 12px 0 4px;
@@ -5785,14 +5906,14 @@ var rr = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="c
 L([T({ attribute: !1 })], J.prototype, "hass", void 0), L([T({ attribute: !1 })], J.prototype, "language", void 0), L([T({ attribute: !1 })], J.prototype, "data", void 0), L([T({ attribute: !1 })], J.prototype, "controlVersion", void 0), L([T({
 	type: Boolean,
 	reflect: !0
-})], J.prototype, "dark", void 0), L([T({ type: Boolean })], J.prototype, "adding", void 0), L([E()], J.prototype, "entryId", void 0), L([E()], J.prototype, "domains", void 0), L([E()], J.prototype, "dialog", void 0), L([E()], J.prototype, "choosing", void 0), L([E()], J.prototype, "subentries", void 0), L([E()], J.prototype, "shadowBusy", void 0), L([E()], J.prototype, "asking", void 0), L([E()], J.prototype, "error", void 0), J = L([M("zephyr-control-settings")], J);
+})], J.prototype, "dark", void 0), L([T({ type: Boolean })], J.prototype, "adding", void 0), L([E()], J.prototype, "entryId", void 0), L([E()], J.prototype, "domains", void 0), L([E()], J.prototype, "dialog", void 0), L([E()], J.prototype, "choosing", void 0), L([E()], J.prototype, "subentries", void 0), L([E()], J.prototype, "shadowBusy", void 0), L([E()], J.prototype, "candidates", void 0), L([E()], J.prototype, "taking", void 0), L([E()], J.prototype, "asking", void 0), L([E()], J.prototype, "error", void 0), J = L([M("zephyr-control-settings")], J);
 // src/charger-control.ts
-var or = "zephyr_control";
-function sr(e, t) {
-	for (let n of Object.values(e.entities ?? {})) if (n.platform === or && n.translation_key === t) return n.entity_id;
+var lr = "zephyr_control";
+function ur(e, t) {
+	for (let n of Object.values(e.entities ?? {})) if (n.platform === lr && n.translation_key === t) return n.entity_id;
 	return null;
 }
-async function cr(e, t, n) {
+async function dr(e, t, n) {
 	try {
 		await e.callWS(t);
 	} catch (e) {
@@ -5800,13 +5921,13 @@ async function cr(e, t, n) {
 		await n();
 	}
 }
-function lr(e, t, n) {
-	return cr(e, {
-		type: `${or}/charger_mode`,
+function fr(e, t, n) {
+	return dr(e, {
+		type: `${lr}/charger_mode`,
 		charger_id: t,
 		mode: n
 	}, async () => {
-		let t = sr(e, "charge_mode");
+		let t = ur(e, "charge_mode");
 		if (!t) throw Error("charge_mode");
 		await e.callService("select", "select_option", {
 			entity_id: t,
@@ -5814,14 +5935,14 @@ function lr(e, t, n) {
 		});
 	});
 }
-function ur(e, t, n, r, i) {
+function pr(e, t, n, r, i) {
 	let a = {
-		type: `${or}/charger_goal`,
+		type: `${lr}/charger_goal`,
 		charger_id: t
 	};
-	return n && (a.ready_by = n), r !== null && (a.goal = r), cr(e, a, async () => {
+	return n && (a.ready_by = n), r !== null && (a.goal = r), dr(e, a, async () => {
 		if (n) {
-			let t = sr(e, "ready_by");
+			let t = ur(e, "ready_by");
 			if (!t) throw Error("ready_by");
 			await e.callService("time", "set_value", {
 				entity_id: t,
@@ -5829,7 +5950,7 @@ function ur(e, t, n, r, i) {
 			});
 		}
 		if (r !== null) {
-			let t = sr(e, i === "%" ? "goal_soc" : "goal_kwh");
+			let t = ur(e, i === "%" ? "goal_soc" : "goal_kwh");
 			if (!t) throw Error("goal");
 			await e.callService("number", "set_value", {
 				entity_id: t,
@@ -5838,16 +5959,16 @@ function ur(e, t, n, r, i) {
 		}
 	});
 }
-async function dr(e, t, n) {
+async function mr(e, t, n) {
 	await e.callWS({
-		type: `${or}/charger_car`,
+		type: `${lr}/charger_car`,
 		charger_id: t,
 		car_id: n
 	});
 }
-async function fr(e, t) {
+async function hr(e, t) {
 	await e.callWS({
-		type: `${or}/charger_accept_power`,
+		type: `${lr}/charger_accept_power`,
 		charger_id: t
 	});
 }
@@ -5879,7 +6000,7 @@ var Y = class extends w {
 		let t = A(e.ready_by), n = this.goal === "" ? null : Number(this.goal);
 		this.busy = !0, this.error = "";
 		try {
-			await ur(this.hass, e.id, this.readyBy && this.readyBy !== t ? this.readyBy : null, n !== null && !Number.isNaN(n) && n !== e.goal ? n : null, e.goal_unit), this.close();
+			await pr(this.hass, e.id, this.readyBy && this.readyBy !== t ? this.readyBy : null, n !== null && !Number.isNaN(n) && n !== e.goal ? n : null, e.goal_unit), this.close();
 		} catch (e) {
 			this.error = F(this.language, "failed", { error: D(e) });
 		} finally {
@@ -6085,7 +6206,7 @@ L([T({ attribute: !1 })], Y.prototype, "hass", void 0), L([T({ attribute: !1 })]
 	reflect: !0
 })], Y.prototype, "dark", void 0), L([E()], Y.prototype, "readyBy", void 0), L([E()], Y.prototype, "goal", void 0), L([E()], Y.prototype, "busy", void 0), L([E()], Y.prototype, "error", void 0), Y = L([M("zephyr-control-charger-dialog")], Y);
 // src/charger.ts
-var pr = b`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 9.1 4.5 4.5 0 0 0 7 18z" /></svg>`, mr = b`<svg class="icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="3" width="11" height="18" rx="2" /><path d="M7 7h5" /><path d="M10.5 10 8 14h3l-2 4" /><path d="M15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-2-2" /></svg>`, X = class extends w {
+var gr = b`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 9.1 4.5 4.5 0 0 0 7 18z" /></svg>`, _r = b`<svg class="icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="3" width="11" height="18" rx="2" /><path d="M7 7h5" /><path d="M10.5 10 8 14h3l-2 4" /><path d="M15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-2-2" /></svg>`, X = class extends w {
 	constructor(...e) {
 		super(...e), this.language = "en", this.data = null, this.charger = null, this.dark = !1, this.busy = !1, this.error = "", this.adjusting = !1, this.chosen = null;
 	}
@@ -6109,7 +6230,7 @@ var pr = b`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="c
 		if (this.hass && this.charger) {
 			this.busy = !0, this.error = "", this.chosen = e;
 			try {
-				await lr(this.hass, this.charger.id, e);
+				await fr(this.hass, this.charger.id, e);
 			} catch (e) {
 				this.chosen = null, this.error = F(this.language, "failed", { error: D(e) });
 			} finally {
@@ -6133,7 +6254,7 @@ var pr = b`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="c
 		return b`
       <section class="card">
         <div class="head">
-          ${mr}
+          ${_r}
           <div class="title">
             <h2>${at(e)}</h2>
             ${te ? b`<span class="muted small">${te}</span>` : S}
@@ -6211,7 +6332,7 @@ var pr = b`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="c
                 ${ee === null ? S : b`<span><i class="goal-line"></i>${F(n, "charger.legend_ready")}</span>`}
               </div>
             </div>` : S}
-        ${e.cloud ? b`<div class="cloud muted small">${pr}${F(n, "charger.cloud")}</div>` : S}
+        ${e.cloud ? b`<div class="cloud muted small">${gr}${F(n, "charger.cloud")}</div>` : S}
         ${this.error ? b`<div class="note bad">${this.error}</div>` : S}
       </section>
       ${this.adjusting ? b`<zephyr-control-charger-dialog
@@ -6233,7 +6354,7 @@ var pr = b`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="c
           class="pill ${t.id === r ? "on" : ""}"
           aria-pressed=${t.id === r ? "true" : "false"}
           ?disabled=${this.busy}
-          @click=${() => t.id !== r && this.act(() => dr(this.hass, e.id, t.id))}
+          @click=${() => t.id !== r && this.act(() => mr(this.hass, e.id, t.id))}
         >
           ${t.name}
         </button>`)}
@@ -6241,7 +6362,7 @@ var pr = b`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="c
         class="pill ${r === null ? "on" : ""}"
         aria-pressed=${r === null ? "true" : "false"}
         ?disabled=${this.busy}
-        @click=${() => r !== null && this.act(() => dr(this.hass, e.id, null))}
+        @click=${() => r !== null && this.act(() => mr(this.hass, e.id, null))}
       >
         ${F(n, "charger.other_car")}
       </button>
@@ -6277,7 +6398,7 @@ var pr = b`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="c
               >${s ? b`<b>${s}</b> <span class="muted small">${F(t, "charger.assumed")}</span>` : S}
               ${e.power_estimate_w == null ? S : b`<span class="muted small"
                       >${F(t, "charger.measured", { power: O(e.power_estimate_w, n) ?? "" })}</span
-                    ><button class="small-btn" ?disabled=${this.busy} @click=${() => this.act(() => fr(this.hass, e.id))}>
+                    ><button class="small-btn" ?disabled=${this.busy} @click=${() => this.act(() => hr(this.hass, e.id))}>
                       ${F(t, "charger.accept")}
                     </button>`}</span
             >
@@ -6661,13 +6782,13 @@ L([T({ attribute: !1 })], X.prototype, "hass", void 0), L([T({ attribute: !1 })]
 	reflect: !0
 })], X.prototype, "dark", void 0), L([E()], X.prototype, "busy", void 0), L([E()], X.prototype, "error", void 0), L([E()], X.prototype, "adjusting", void 0), L([E()], X.prototype, "chosen", void 0), X = L([M("zephyr-control-charger")], X);
 // src/climate-rules.ts
-var hr = [
+var vr = [
 	"plan",
 	"solar",
 	"shadow",
 	"off"
 ];
-function gr(e) {
+function yr(e) {
 	return e.reason === "assumed_state" ? {
 		key: "climate.chip.assumed_state",
 		tone: "warn"
@@ -6718,7 +6839,7 @@ function gr(e) {
 		tone: "neutral"
 	};
 }
-function _r(e) {
+function br(e) {
 	if (e.state === "avoiding") return {
 		key: "climate.note.avoiding",
 		tone: "info"
@@ -6778,7 +6899,7 @@ function _r(e) {
 		tone: "info"
 	} : null;
 }
-function vr(e, t) {
+function xr(e, t) {
 	let n = Date.parse(t);
 	for (let t of [...e.blocks].sort((e, t) => e.start.localeCompare(t.start))) {
 		let e = Date.parse(t.start);
@@ -6790,36 +6911,36 @@ function vr(e, t) {
 	}
 	return null;
 }
-function yr(e) {
+function Sr(e) {
 	return `climate.sg.${e}`;
 }
-function br(e) {
+function Cr(e) {
 	return typeof e.avoid == "boolean";
 }
-function xr(e) {
+function wr(e) {
 	return e.state === "avoiding" || e.reason === "left_off";
 }
-function Sr(e) {
+function Tr(e) {
 	return e.reason === "assumed_state";
 }
 // src/climate.ts
-var Cr = "zephyr_control", wr = (e) => e.charAt(0).toUpperCase() + e.slice(1);
-function Tr(e, t, n) {
-	let r = Object.values(e.devices ?? {}).find((e) => (e.identifiers ?? []).some(([e, n]) => e === Cr && n === t));
+var Er = "zephyr_control", Dr = (e) => e.charAt(0).toUpperCase() + e.slice(1);
+function Or(e, t, n) {
+	let r = Object.values(e.devices ?? {}).find((e) => (e.identifiers ?? []).some(([e, n]) => e === Er && n === t));
 	if (!r) return null;
-	for (let t of Object.values(e.entities ?? {})) if (t.platform === Cr && t.device_id === r.id && t.translation_key === n) return t.entity_id;
+	for (let t of Object.values(e.entities ?? {})) if (t.platform === Er && t.device_id === r.id && t.translation_key === n) return t.entity_id;
 	return null;
 }
-async function Er(e, t, n) {
+async function kr(e, t, n) {
 	try {
 		await e.callWS({
-			type: `${Cr}/climate_mode`,
+			type: `${Er}/climate_mode`,
 			climate_id: t,
 			mode: n
 		});
 	} catch (r) {
 		if (Je(r) !== "unknown_command") throw r;
-		let i = Tr(e, t, "boost_mode");
+		let i = Or(e, t, "boost_mode");
 		if (!i) throw Error("boost_mode");
 		await e.callService("select", "select_option", {
 			entity_id: i,
@@ -6827,16 +6948,16 @@ async function Er(e, t, n) {
 		});
 	}
 }
-async function Dr(e, t, n) {
+async function Ar(e, t, n) {
 	await e.callWS({
-		type: `${Cr}/climate_avoid`,
+		type: `${Er}/climate_avoid`,
 		climate_id: t,
 		avoid: n
 	});
 }
-async function Or(e, t) {
+async function jr(e, t) {
 	await e.callWS({
-		type: `${Cr}/climate_turn_on`,
+		type: `${Er}/climate_turn_on`,
 		climate_id: t
 	});
 }
@@ -6863,7 +6984,7 @@ var Z = class extends w {
 	async mode(e) {
 		if (!this.hass || !this.climate || e === this.climate.mode) return;
 		let t = this.climate.id;
-		await this.act(() => Er(this.hass, t, e));
+		await this.act(() => kr(this.hass, t, e));
 	}
 	wasText(e) {
 		let t = e.before_off;
@@ -6874,7 +6995,7 @@ var Z = class extends w {
 	render() {
 		let e = this.climate;
 		if (!e) return S;
-		let t = this.language, n = gr(e), r = _r(e), i = vr(e, this.now || (/* @__PURE__ */ new Date()).toISOString()), a = [F(t, `climate.kind.${e.kind}`)];
+		let t = this.language, n = yr(e), r = br(e), i = xr(e, this.now || (/* @__PURE__ */ new Date()).toISOString()), a = [F(t, `climate.kind.${e.kind}`)];
 		if (e.control === "sg_ready") a.push("SG-ready");
 		else if (e.control === "switch") a.push(F(t, "climate.switch"));
 		else if (e.hvac && e.hvac !== "off") {
@@ -6894,17 +7015,17 @@ var Z = class extends w {
             ${F(t, r.key, {
 			limit: this.deg(e.setpoint) ?? "",
 			n: e.sg_state ?? "",
-			state: e.sg_state ? F(t, yr(e.sg_state)).toLowerCase() : "",
+			state: e.sg_state ? F(t, Sr(e.sg_state)).toLowerCase() : "",
 			until: N(e.blocked_until ?? e.avoid_until ?? null, this.locale) ?? "",
 			since: N(e.left_off_since ?? null, this.locale) ?? "",
 			min: e.avoid_limits?.min_temp == null ? "" : this.deg(e.avoid_limits.min_temp) ?? ""
 		})}
           </div>` : S}
-      ${Sr(e) ? b`<span class="muted small">${F(t, "climate.assumed_hint")}</span>` : xr(e) ? this.offBody(e) : this.body(e, i)}
+      ${Tr(e) ? b`<span class="muted small">${F(t, "climate.assumed_hint")}</span>` : wr(e) ? this.offBody(e) : this.body(e, i)}
       ${e.shadow ? this.would(e, i) : S}
-      ${br(e) && !Sr(e) ? this.avoidRow(e) : S}
-      <div class="modes" ?hidden=${Sr(e)} role="group" aria-label=${F(t, "climate.modes")}>
-        ${hr.map((n) => b`<button
+      ${Cr(e) && !Tr(e) ? this.avoidRow(e) : S}
+      <div class="modes" ?hidden=${Tr(e)} role="group" aria-label=${F(t, "climate.modes")}>
+        ${vr.map((n) => b`<button
             class="mode ${n === e.mode ? "on" : ""}"
             aria-pressed=${n === e.mode ? "true" : "false"}
             ?disabled=${this.busy}
@@ -6914,7 +7035,7 @@ var Z = class extends w {
           </button>`)}
       </div>
       ${this.error ? b`<div class="note bad">${F(t, "failed", { error: this.error })}</div>` : S}
-      ${Sr(e) ? S : this.stats(e, i)}
+      ${Tr(e) ? S : this.stats(e, i)}
     </section>`;
 	}
 	would(e, t) {
@@ -6940,14 +7061,14 @@ var Z = class extends w {
               <span class="big">${r}</span>
             </div>` : S}
         <div class="temp">
-          <span class="muted small">${wr(F(t, `climate.kind.${e.kind}`))}</span>
+          <span class="muted small">${Dr(F(t, `climate.kind.${e.kind}`))}</span>
           <span class="big"
             >${F(t, "climate.off")}${n ? b` <span class="muted small plain">${F(t, "climate.was", { before: n })}</span>` : S}</span
           >
         </div>
       </div>
       ${e.reason === "left_off" ? b`<div class="again">
-            <button class="main" ?disabled=${this.busy} @click=${() => this.act(() => Or(this.hass, e.id))}>
+            <button class="main" ?disabled=${this.busy} @click=${() => this.act(() => jr(this.hass, e.id))}>
               ${n ? F(t, "climate.turn_on_as", { before: n }) : F(t, "climate.turn_on")}
             </button>
             <span class="muted small">${F(t, "climate.turn_on_you")}</span>
@@ -6963,7 +7084,7 @@ var Z = class extends w {
         ?disabled=${this.busy}
         @change=${(t) => {
 			let n = t.target.checked;
-			this.act(() => Dr(this.hass, e.id, n));
+			this.act(() => Ar(this.hass, e.id, n));
 		}}
       />
       <span class="avoid-text">
@@ -6981,7 +7102,7 @@ var Z = class extends w {
 			3,
 			4
 		].map((t) => b`<div role="listitem" class="sg-row ${t === e.sg_state ? "on" : ""}" aria-current=${t === e.sg_state ? "true" : "false"}>
-            <span class="sg-n">${t}</span>${F(n, yr(t))}
+            <span class="sg-n">${t}</span>${F(n, Sr(t))}
           </div>`)}
       </div>` : S;
 		if (e.control === "switch") {
@@ -7262,7 +7383,7 @@ L([T({ attribute: !1 })], Z.prototype, "hass", void 0), L([T({ attribute: !1 })]
 	reflect: !0
 })], Z.prototype, "dark", void 0), L([E()], Z.prototype, "busy", void 0), L([E()], Z.prototype, "error", void 0), Z = L([M("zephyr-control-climate")], Z);
 // src/evcc-rules.ts
-function kr(e) {
+function Mr(e) {
 	if (e.state === "unreachable") return {
 		key: "evcc.state.unreachable",
 		tone: "bad"
@@ -7306,17 +7427,17 @@ function kr(e) {
 		tone: "neutral"
 	};
 }
-function Ar(e) {
+function Nr(e) {
 	return e ? `evcc.mode.${e}` : null;
 }
-function jr(e) {
+function Pr(e) {
 	return rt((e.blocks ?? []).map((e) => ({
 		start: e.start,
 		end: e.end,
 		power_w: e.power_w ?? 0
 	})));
 }
-function Mr(e) {
+function Fr(e) {
 	let t = [];
 	return e.state === "unreachable" ? (t.push({
 		key: e.reason === "loadpoint_not_found" ? "evcc.note.loadpoint_not_found" : "evcc.note.unreachable",
@@ -7333,7 +7454,7 @@ function Mr(e) {
 	}), t);
 }
 // src/evcc.ts
-function Nr(e, t, n) {
+function Ir(e, t, n) {
 	return `${Date.parse(e.start) <= t ? n : A(e.start) ?? ""} – ${A(e.end) ?? ""}`;
 }
 var Q = class extends w {
@@ -7346,18 +7467,18 @@ var Q = class extends w {
 	render() {
 		let e = this.evcc;
 		if (!e) return S;
-		let t = this.language, n = this.locale, r = Date.parse(this.now || (/* @__PURE__ */ new Date()).toISOString()), i = kr(e), a = [];
+		let t = this.language, n = this.locale, r = Date.parse(this.now || (/* @__PURE__ */ new Date()).toISOString()), i = Mr(e), a = [];
 		if (e.state === "unreachable") a.push(F(t, "evcc.no_answer"));
 		else {
 			a.push(F(t, "evcc.steers_itself"));
-			let n = Ar(e.evcc_mode);
+			let n = Nr(e.evcc_mode);
 			if (n) {
 				let r = F(t, n);
 				a.push(F(t, "evcc.mode_is", { mode: r === n ? e.evcc_mode ?? "" : r }));
 			}
 			e.connected && a.push(F(t, "evcc.car_connected"));
 		}
-		let o = jr(e).filter((e) => Date.parse(e.end) > r), s = o.map((e) => Nr(e, r, F(t, "evcc.now_word"))).join(` ${F(t, "charger.and")} `), c = A(e.plan_time), l = e.feedback?.saving_eur, u = [];
+		let o = Pr(e).filter((e) => Date.parse(e.end) > r), s = o.map((e) => Ir(e, r, F(t, "evcc.now_word"))).join(` ${F(t, "charger.and")} `), c = A(e.plan_time), l = e.feedback?.saving_eur, u = [];
 		return e.state !== "unreachable" && (e.charging || e.connected) && u.push([
 			F(t, "evcc.power_now"),
 			O(e.power_w ?? 0, n) ?? "",
@@ -7379,7 +7500,7 @@ var Q = class extends w {
         </div>
         <span class="chip ${i.tone}">${F(t, i.key)}</span>
       </div>
-      ${Mr(e).filter((e) => e.tone !== "info").map((e) => b`<div class="note ${e.tone}">${F(t, e.key)}</div>`)}
+      ${Fr(e).filter((e) => e.tone !== "info").map((e) => b`<div class="note ${e.tone}">${F(t, e.key)}</div>`)}
       ${s ? b`<div class="window">
             <span class="muted small">${F(t, "evcc.charges")}</span>
             <span class="big">${s}${e.planned_kwh == null ? "" : ` · ${k(e.planned_kwh, n)}`}</span>
@@ -7393,7 +7514,7 @@ var Q = class extends w {
 			to: A(e.end) ?? ""
 		})}
         </div>`)}
-      ${Mr(e).filter((e) => e.tone === "info").map((e) => b`<div class="note">${F(t, e.key)}</div>`)}
+      ${Fr(e).filter((e) => e.tone === "info").map((e) => b`<div class="note">${F(t, e.key)}</div>`)}
       ${e.state === "no_car" ? b`<span class="muted small">${F(t, "evcc.no_car")}</span>` : S}
       ${e.state === "unreachable" ? S : b`<span class="muted small">${F(t, "evcc.not_steered")}</span>`}
     </section>`;
@@ -7506,15 +7627,15 @@ L([T({ attribute: !1 })], Q.prototype, "hass", void 0), L([T({ attribute: !1 })]
 	reflect: !0
 })], Q.prototype, "dark", void 0), Q = L([M("zephyr-control-evcc")], Q);
 // src/logo.ts
-var Pr = "M7.49 20.82C7.49 20.80 8.19 19.78 8.72 19.03C9.95 17.30 11.04 15.73 11.20 15.46C11.22 15.42 11.16 15.41 10.83 15.43C9.35 15.51 8.52 15.56 8.36 15.56L8.18 15.56L8.30 15.41C8.41 15.27 8.92 14.62 10.90 12.10L11.51 11.31L12.59 10.73C14.08 9.94 15.54 9.18 15.58 9.18C15.62 9.18 14.06 11.25 12.81 12.85L12.24 13.59L13.96 13.60L15.69 13.62L14.68 14.58C11.88 17.25 7.47 21.07 7.49 20.82ZM20.20 20.70C19.98 20.62 19.80 20.48 19.70 20.32L19.61 20.16L17.30 20.16L14.99 20.16L14.90 20.05C14.77 19.91 14.78 19.76 14.91 19.63L15.01 19.53L17.31 19.53L19.62 19.53L19.69 19.40C19.99 18.81 20.88 18.78 21.20 19.35L21.31 19.53L22.09 19.53L22.86 19.53L22.95 19.62C23.07 19.74 23.07 19.94 22.94 20.07L22.85 20.16L22.08 20.16L21.31 20.16L21.24 20.28C21.05 20.64 20.57 20.83 20.20 20.70ZM17.01 18.71C16.81 18.65 16.63 18.51 16.51 18.31L16.40 18.14L15.65 18.14C14.91 18.14 14.91 18.14 14.82 18.05C14.66 17.89 14.67 17.66 14.85 17.53C14.94 17.46 15.01 17.46 15.69 17.45L16.43 17.43L16.52 17.28C16.78 16.88 17.32 16.75 17.76 16.98C17.91 17.06 18.10 17.25 18.14 17.37C18.16 17.44 18.18 17.44 20.51 17.45L22.87 17.46L22.97 17.57C23.11 17.73 23.11 17.90 22.97 18.03L22.87 18.14L20.53 18.14L18.20 18.14L18.15 18.24C18.00 18.61 17.44 18.85 17.01 18.71ZM20.17 16.59C19.90 16.49 19.62 16.23 19.62 16.09C19.62 16.05 19.09 16.04 17.35 16.04C15.86 16.04 15.06 16.03 15.01 16.01C14.79 15.89 14.80 15.49 15.03 15.39C15.10 15.36 15.70 15.35 17.35 15.35L19.57 15.35L19.69 15.16C19.88 14.87 20.08 14.77 20.45 14.77C20.82 14.77 21.03 14.87 21.22 15.16L21.33 15.33L22.10 15.35L22.87 15.36L22.95 15.46C23.07 15.61 23.07 15.81 22.93 15.94L22.83 16.04L22.08 16.04L21.34 16.04L21.24 16.20C21.02 16.55 20.55 16.72 20.17 16.59ZM5.90 13.92C5.38 13.87 4.80 13.71 4.34 13.48C4.07 13.34 3.72 13.14 3.72 13.11C3.72 13.10 3.87 13.12 4.06 13.14C4.60 13.22 5.80 13.18 6.44 13.07C7.36 12.91 8.45 12.58 9.32 12.21C9.54 12.11 9.74 12.04 9.75 12.05C9.79 12.10 8.86 12.96 8.55 13.17C7.69 13.76 6.84 14.00 5.90 13.92ZM18.42 13.02C17.04 12.82 16.00 11.89 15.90 10.77C15.80 9.59 16.92 8.55 18.05 8.78L18.16 8.80L17.93 9.04C17.54 9.44 17.39 9.91 17.50 10.33C17.82 11.48 19.41 11.67 20.46 10.68C21.05 10.12 21.34 9.44 21.34 8.57C21.34 6.10 18.67 4.51 15.79 5.26C14.97 5.47 14.36 5.78 11.91 7.23C10.57 8.02 9.70 8.47 8.79 8.84C6.40 9.82 4.06 9.89 2.43 9.05C2.08 8.87 1.66 8.59 1.63 8.52C1.62 8.49 1.63 8.48 1.66 8.49C1.76 8.56 2.53 8.76 2.99 8.84C5.22 9.24 7.42 8.83 9.49 7.64C10.26 7.20 10.97 6.70 12.05 5.83C14.38 3.96 15.79 3.34 17.68 3.34C20.68 3.35 22.82 5.41 22.92 8.39C23.00 10.89 21.23 12.97 18.97 13.03C18.72 13.03 18.47 13.03 18.42 13.02ZM4.64 12.24C3.78 12.15 2.85 11.89 2.10 11.51C1.65 11.29 1.04 10.90 1.08 10.86C1.09 10.85 1.22 10.88 1.38 10.92C3.11 11.36 5.30 11.19 7.55 10.44C8.91 9.99 9.99 9.49 12.63 8.11C15.63 6.53 17.13 6.13 18.56 6.55C19.86 6.92 20.62 8.03 20.33 9.12C20.22 9.57 19.80 10.06 19.46 10.17C19.39 10.19 19.39 10.18 19.48 9.99C19.92 9.11 19.36 8.17 18.22 7.86C17.90 7.78 17.03 7.78 16.62 7.86C15.57 8.09 14.35 8.64 11.81 10.03C8.25 11.98 6.71 12.45 4.64 12.24Z", Fr = 6e4, Ir = 2e3, Lr = 1e4, Rr = [1e3, 4e3], zr = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></svg>`, Br = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>`;
-function Vr(e, t) {
+var Lr = "M7.49 20.82C7.49 20.80 8.19 19.78 8.72 19.03C9.95 17.30 11.04 15.73 11.20 15.46C11.22 15.42 11.16 15.41 10.83 15.43C9.35 15.51 8.52 15.56 8.36 15.56L8.18 15.56L8.30 15.41C8.41 15.27 8.92 14.62 10.90 12.10L11.51 11.31L12.59 10.73C14.08 9.94 15.54 9.18 15.58 9.18C15.62 9.18 14.06 11.25 12.81 12.85L12.24 13.59L13.96 13.60L15.69 13.62L14.68 14.58C11.88 17.25 7.47 21.07 7.49 20.82ZM20.20 20.70C19.98 20.62 19.80 20.48 19.70 20.32L19.61 20.16L17.30 20.16L14.99 20.16L14.90 20.05C14.77 19.91 14.78 19.76 14.91 19.63L15.01 19.53L17.31 19.53L19.62 19.53L19.69 19.40C19.99 18.81 20.88 18.78 21.20 19.35L21.31 19.53L22.09 19.53L22.86 19.53L22.95 19.62C23.07 19.74 23.07 19.94 22.94 20.07L22.85 20.16L22.08 20.16L21.31 20.16L21.24 20.28C21.05 20.64 20.57 20.83 20.20 20.70ZM17.01 18.71C16.81 18.65 16.63 18.51 16.51 18.31L16.40 18.14L15.65 18.14C14.91 18.14 14.91 18.14 14.82 18.05C14.66 17.89 14.67 17.66 14.85 17.53C14.94 17.46 15.01 17.46 15.69 17.45L16.43 17.43L16.52 17.28C16.78 16.88 17.32 16.75 17.76 16.98C17.91 17.06 18.10 17.25 18.14 17.37C18.16 17.44 18.18 17.44 20.51 17.45L22.87 17.46L22.97 17.57C23.11 17.73 23.11 17.90 22.97 18.03L22.87 18.14L20.53 18.14L18.20 18.14L18.15 18.24C18.00 18.61 17.44 18.85 17.01 18.71ZM20.17 16.59C19.90 16.49 19.62 16.23 19.62 16.09C19.62 16.05 19.09 16.04 17.35 16.04C15.86 16.04 15.06 16.03 15.01 16.01C14.79 15.89 14.80 15.49 15.03 15.39C15.10 15.36 15.70 15.35 17.35 15.35L19.57 15.35L19.69 15.16C19.88 14.87 20.08 14.77 20.45 14.77C20.82 14.77 21.03 14.87 21.22 15.16L21.33 15.33L22.10 15.35L22.87 15.36L22.95 15.46C23.07 15.61 23.07 15.81 22.93 15.94L22.83 16.04L22.08 16.04L21.34 16.04L21.24 16.20C21.02 16.55 20.55 16.72 20.17 16.59ZM5.90 13.92C5.38 13.87 4.80 13.71 4.34 13.48C4.07 13.34 3.72 13.14 3.72 13.11C3.72 13.10 3.87 13.12 4.06 13.14C4.60 13.22 5.80 13.18 6.44 13.07C7.36 12.91 8.45 12.58 9.32 12.21C9.54 12.11 9.74 12.04 9.75 12.05C9.79 12.10 8.86 12.96 8.55 13.17C7.69 13.76 6.84 14.00 5.90 13.92ZM18.42 13.02C17.04 12.82 16.00 11.89 15.90 10.77C15.80 9.59 16.92 8.55 18.05 8.78L18.16 8.80L17.93 9.04C17.54 9.44 17.39 9.91 17.50 10.33C17.82 11.48 19.41 11.67 20.46 10.68C21.05 10.12 21.34 9.44 21.34 8.57C21.34 6.10 18.67 4.51 15.79 5.26C14.97 5.47 14.36 5.78 11.91 7.23C10.57 8.02 9.70 8.47 8.79 8.84C6.40 9.82 4.06 9.89 2.43 9.05C2.08 8.87 1.66 8.59 1.63 8.52C1.62 8.49 1.63 8.48 1.66 8.49C1.76 8.56 2.53 8.76 2.99 8.84C5.22 9.24 7.42 8.83 9.49 7.64C10.26 7.20 10.97 6.70 12.05 5.83C14.38 3.96 15.79 3.34 17.68 3.34C20.68 3.35 22.82 5.41 22.92 8.39C23.00 10.89 21.23 12.97 18.97 13.03C18.72 13.03 18.47 13.03 18.42 13.02ZM4.64 12.24C3.78 12.15 2.85 11.89 2.10 11.51C1.65 11.29 1.04 10.90 1.08 10.86C1.09 10.85 1.22 10.88 1.38 10.92C3.11 11.36 5.30 11.19 7.55 10.44C8.91 9.99 9.99 9.49 12.63 8.11C15.63 6.53 17.13 6.13 18.56 6.55C19.86 6.92 20.62 8.03 20.33 9.12C20.22 9.57 19.80 10.06 19.46 10.17C19.39 10.19 19.39 10.18 19.48 9.99C19.92 9.11 19.36 8.17 18.22 7.86C17.90 7.78 17.03 7.78 16.62 7.86C15.57 8.09 14.35 8.64 11.81 10.03C8.25 11.98 6.71 12.45 4.64 12.24Z", Rr = 6e4, zr = 2e3, Br = 1e4, Vr = [1e3, 4e3], Hr = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></svg>`, Ur = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>`;
+function Wr(e, t) {
 	let n = Math.floor(e / 60), r = e % 60;
 	return n ? F(t, "overview.hm", {
 		h: n,
 		m: r
 	}) : F(t, "overview.m", { m: r });
 }
-function Hr(e) {
+function Gr(e) {
 	let t = 2 * Math.PI * 26, n = Math.min(100, Math.max(0, e)) / 100;
 	return b`<svg class="ring" width="68" height="68" viewBox="0 0 68 68" role="img" aria-label="${Math.round(e)}%">
     <circle cx="34" cy="34" r=${26} fill="none" stroke="var(--z-track)" stroke-width="8" />
@@ -7523,7 +7644,7 @@ function Hr(e) {
     <text x="34" y="39" text-anchor="middle" font-size="15" font-weight="600" fill="var(--z-text)">${Math.round(e)}%</text>
   </svg>`;
 }
-function Ur(e, t, n = !1, r = !1) {
+function Kr(e, t, n = !1, r = !1) {
 	return b`<div class="stat">
     <span class="muted small">${e}</span
     ><span class="value ${n ? "muted" : ""} ${r ? "good" : ""}">${t}</span>
@@ -7532,7 +7653,7 @@ function Ur(e, t, n = !1, r = !1) {
 var $ = class extends w {
 	constructor(...e) {
 		super(...e), this.narrow = !1, this.data = null, this.status = "loading", this.busy = "", this.error = null, this.planning = null, this.tab = "appliances", this.adding = !1, this.shadowBusy = !1, this.planView = { kind: "unknown" }, this.planViewAsked = 0, this.subscribing = !1, this.since = null, this.onChanged = () => {
-			for (let e of Rr) window.setTimeout(() => void this.resubscribe(), e);
+			for (let e of Vr) window.setTimeout(() => void this.resubscribe(), e);
 		};
 	}
 	get language() {
@@ -7542,10 +7663,10 @@ var $ = class extends w {
 		return this.hass?.locale?.language ?? this.hass?.language ?? "en";
 	}
 	connectedCallback() {
-		super.connectedCallback(), this.addEventListener(ir, this.onChanged), this.hass && this.subscribe();
+		super.connectedCallback(), this.addEventListener(sr, this.onChanged), this.hass && this.subscribe();
 	}
 	disconnectedCallback() {
-		super.disconnectedCallback(), this.removeEventListener(ir, this.onChanged), window.clearTimeout(this.retry), window.clearTimeout(this.planViewTimer), this.unsub?.(), this.unsub = void 0;
+		super.disconnectedCallback(), this.removeEventListener(sr, this.onChanged), window.clearTimeout(this.retry), window.clearTimeout(this.planViewTimer), this.unsub?.(), this.unsub = void 0;
 	}
 	updated(e) {
 		this.toggleAttribute("dark", !!this.hass?.themes?.darkMode), e.has("hass") && !this.unsub && !this.subscribing && !this.retry && this.subscribe();
@@ -7579,10 +7700,10 @@ var $ = class extends w {
 			} catch (e) {
 				let t = Date.now();
 				this.since ??= t;
-				let n = t - this.since < Fr;
+				let n = t - this.since < Rr;
 				this.status = Je(e) === "not_loaded" && !n ? "not_loaded" : "reloading", this.retry = window.setTimeout(() => {
 					this.retry = void 0, this.subscribe();
-				}, n ? Ir : Lr);
+				}, n ? zr : Br);
 			} finally {
 				this.subscribing = !1;
 			}
@@ -7635,7 +7756,7 @@ var $ = class extends w {
             aria-pressed=${this.tab === "settings" ? "true" : "false"}
             @click=${() => this.tab = "settings"}
           >
-            ${zr}${F(e, "tabs.settings")}
+            ${Hr}${F(e, "tabs.settings")}
           </button>
         </nav>
         ${t === "ok" ? b`<span class="link" title=${F(e, "link.ok")}
@@ -7745,7 +7866,7 @@ var $ = class extends w {
       </div>`;
 		if (i) {
 			let t = xt(i.planned_finish, r);
-			s.push(c(F(e, "overview.now"), i.name, t === null ? F(e, "state.running") : F(e, "overview.running_left", { time: Vr(t, e) })));
+			s.push(c(F(e, "overview.now"), i.name, t === null ? F(e, "state.running") : F(e, "overview.running_left", { time: Wr(t, e) })));
 		} else o?.state === "charging" ? s.push(c(F(e, "overview.now"), o.name, `${F(e, o.shadow ? "shadow_mode.would_charge_window" : "charger.state.charging")}${o.power_w ? ", " + O(o.power_w, n) : ""}`)) : s.push(c(F(e, "overview.now"), F(e, "overview.nothing"), F(e, "overview.nothing_runs")));
 		if (a) {
 			let t = N(a.planned_start ?? null, n), r = N(a.window_start, n);
@@ -7762,7 +7883,7 @@ var $ = class extends w {
 		let t = !!this.hass?.user?.is_admin;
 		return b`<div class="empty">
       <svg width="72" height="72" viewBox="0 0 24 24" aria-hidden="true">
-        <path fill="currentColor" fill-rule="evenodd" d=${Pr} />
+        <path fill="currentColor" fill-rule="evenodd" d=${Lr} />
       </svg>
       <h2>${F(e, "empty_title")}</h2>
       <p>${F(e, "empty_text")}</p>
@@ -7772,7 +7893,7 @@ var $ = class extends w {
 			this.adding = !0, this.tab = "settings";
 		}}
           >
-            ${Br}${F(e, "settings.add")}
+            ${Ur}${F(e, "settings.add")}
           </button>` : b`<p class="muted">${F(e, "empty_ask_admin")}</p>`}
     </div>`;
 	}
@@ -7844,7 +7965,7 @@ var $ = class extends w {
         ${c === null ? this.stats(e, t, o) : b`<div class="progress">
               <div class="progress-text">
                 <span>${F(e, "overview.ready_at", { time: N(t.planned_finish, n) ?? "" })}</span>
-                ${l === null ? S : b`<span class="muted">${F(e, "overview.left", { time: Vr(l, e) })}</span>`}
+                ${l === null ? S : b`<span class="muted">${F(e, "overview.left", { time: Wr(l, e) })}</span>`}
               </div>
               <div class="track"><div class="fill" style="width:${c}%"></div></div>
             </div>`}
@@ -7865,7 +7986,7 @@ var $ = class extends w {
     </div>`;
 	}
 	evccCard(e, t, n) {
-		let r = this.locale, i = kr(t), a = Date.parse(n), o = jr(t).filter((e) => Date.parse(e.end) > a).map((t) => Nr(t, a, F(e, "evcc.now_word"))).join(` ${F(e, "charger.and")} `), s = o ? F(e, "evcc.charges_short", { plan: o }) : F(e, "evcc.steers_itself"), c = t.charging ? O(t.power_w ?? 0, r) : null;
+		let r = this.locale, i = Mr(t), a = Date.parse(n), o = Pr(t).filter((e) => Date.parse(e.end) > a).map((t) => Ir(t, a, F(e, "evcc.now_word"))).join(` ${F(e, "charger.and")} `), s = o ? F(e, "evcc.charges_short", { plan: o }) : F(e, "evcc.steers_itself"), c = t.charging ? O(t.power_w ?? 0, r) : null;
 		return b`<section class="card">
       <div class="head">
         ${j("charger")}
@@ -7896,7 +8017,7 @@ var $ = class extends w {
         <span class="chip ${Xe(t)}">${F(e, Ze(t))}</span>
       </div>
       ${a || t.soc != null ? b`<div class="ev">
-            ${t.soc == null ? S : Hr(t.soc)}
+            ${t.soc == null ? S : Gr(t.soc)}
             <div class="ev-text">
               ${a ? b`<span class="big">${a}</span>` : S}
               ${o.length ? b`<span class="muted small">${o.join(" · ")}</span>` : S}
@@ -7909,18 +8030,18 @@ var $ = class extends w {
 		let r = this.locale, i = [];
 		if (n) {
 			let n = N(t.planned_start, r);
-			if (n) i.push(Ur(F(e, t.state === "planned" ? "label.start" : "label.planned_start"), n));
+			if (n) i.push(Kr(F(e, t.state === "planned" ? "label.start" : "label.planned_start"), n));
 			else {
 				let n = N(t.window_start, r), a = N(t.window_end, r);
-				n && a && i.push(Ur(F(e, "label.window"), F(e, "label.window_value", {
+				n && a && i.push(Kr(F(e, "label.window"), F(e, "label.window_value", {
 					from: n,
 					to: a
 				})));
 			}
 			let a = N(t.planned_finish, r);
-			a && i.push(Ur(F(e, "label.finish"), a)), t.cost_eur !== null && i.push(Ur(F(e, "label.cost"), P(t.cost_eur, r)));
+			a && i.push(Kr(F(e, "label.finish"), a)), t.cost_eur !== null && i.push(Kr(F(e, "label.cost"), P(t.cost_eur, r)));
 			let o = St(t);
-			o !== null && t.state === "planned" && i.push(Ur(F(e, "overview.saved"), P(o, r), !1, !0));
+			o !== null && t.state === "planned" && i.push(Kr(F(e, "overview.saved"), P(o, r), !1, !0));
 		}
 		return i.length ? b`<div class="stats">${i}</div>` : S;
 	}
@@ -8402,4 +8523,4 @@ var $ = class extends w {
 	}
 };
 L([T({ attribute: !1 })], $.prototype, "hass", void 0), L([T({ type: Boolean })], $.prototype, "narrow", void 0), L([T({ attribute: !1 })], $.prototype, "panel", void 0), L([E()], $.prototype, "data", void 0), L([E()], $.prototype, "status", void 0), L([E()], $.prototype, "busy", void 0), L([E()], $.prototype, "error", void 0), L([E()], $.prototype, "planning", void 0), L([E()], $.prototype, "tab", void 0), L([E()], $.prototype, "adding", void 0), L([E()], $.prototype, "shadowBusy", void 0), L([E()], $.prototype, "planView", void 0), $ = L([M("zephyr-control-panel")], $);
-export { Rr as RESUBSCRIBE_AFTER_MS, $ as ZephyrControlPanel };
+export { Vr as RESUBSCRIBE_AFTER_MS, $ as ZephyrControlPanel };
