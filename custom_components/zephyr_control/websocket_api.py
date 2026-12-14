@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Any, Final
 import voluptuous as vol
 from homeassistant.components.websocket_api import async_register_command
 from homeassistant.components.websocket_api.connection import ActiveConnection
-from homeassistant.components.websocket_api.decorators import async_response, websocket_command
+from homeassistant.components.websocket_api.decorators import async_response, require_admin, websocket_command
 from homeassistant.components.websocket_api.messages import event_message
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
@@ -66,6 +66,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
         ws_shadow,
         ws_candidates,
         ws_take_over,
+        ws_diagnostics,
     ):
         async_register_command(hass, command)
 
@@ -469,3 +470,28 @@ async def ws_take_over(hass: HomeAssistant, connection: ActiveConnection, msg: d
         await _send_error(hass, connection, msg["id"], key, key)
         return
     connection.send_result(msg["id"], {"subentry_id": subentry_id})
+
+
+# --- diagnostics for the panel's button ------------------------------------------------------
+
+
+@websocket_command({vol.Required("type"): f"{DOMAIN}/diagnostics"})
+@require_admin
+@async_response
+async def ws_diagnostics(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """The diagnostics, as *Download diagnostics* gives them (no names, entities or addresses), for the button."""
+    from .diagnostics import async_get_config_entry_diagnostics
+
+    entry = _entry(hass)
+    if entry is None:
+        await _send_error(hass, connection, msg["id"], "not_loaded", "ZEPHYR Control is not loaded")
+        return
+    stamp = dt_util.now().strftime("%Y-%m-%d_%H%M")
+    connection.send_result(
+        msg["id"],
+        {
+            "filename": f"{DOMAIN}-diagnostics-{stamp}.json",
+            "download_url": f"/api/diagnostics/config_entry/{entry.entry_id}",
+            "data": await async_get_config_entry_diagnostics(hass, entry),
+        },
+    )
