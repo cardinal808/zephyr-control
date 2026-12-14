@@ -456,6 +456,7 @@ def _hvac(hass: HomeAssistant, airco: Airco) -> list[str]:
 
 
 async def test_off_at_an_expensive_moment_and_not_on_again(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    freezer.move_to("2026-12-14T20:00:00+00:00")  # midday in the test's time zone: no new day in the test
     Zephyr(hass, [*ALL, "plan_avoid"], power_w=1500)
     zephyr_avoid = Avoid(hass)
     airco = Airco(hass)
@@ -563,6 +564,7 @@ async def test_the_flow_refuses_a_counter_per_run(hass: HomeAssistant) -> None:
 
 
 async def test_down_at_an_expensive_moment_and_back(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    freezer.move_to("2026-12-14T20:00:00+00:00")  # midday in the test's time zone: no new day in the test
     Zephyr(hass, [*ALL, "plan_avoid"], power_w=1500)
     zephyr_avoid = Avoid(hass)
     airco = Airco(hass)
@@ -583,6 +585,7 @@ async def test_down_at_an_expensive_moment_and_back(hass: HomeAssistant, freezer
 
 
 async def test_down_and_someone_changes_it(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    freezer.move_to("2026-12-14T20:00:00+00:00")  # midday in the test's time zone: "today" lasts long enough
     Zephyr(hass, [*ALL, "plan_avoid"], power_w=1500)
     Avoid(hass)
     airco = Airco(hass)
@@ -606,3 +609,19 @@ async def test_off_at_expensive_moments_is_only_for_the_airco(hass: HomeAssistan
     Airco(hass)
     runner = await _setup(hass, {**AIRCO, "kind": "heat_pump"})
     assert runner.as_dict()["avoid"] is None  # H10
+
+
+async def test_zephyr_moves_the_expensive_moments(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    Zephyr(hass, [*ALL, "plan_avoid"], power_w=1500)
+    Avoid(hass, blocks=False)
+    airco = Airco(hass)
+    runner = await _setup(hass)
+    airco.register()
+    modes = _hvac(hass, airco)
+    await runner.async_set_avoid(True)
+    assert modes == [] and runner.as_dict()["avoid_blocks"] == []
+    now = dt_util.utcnow()
+    block = {"start": (now - timedelta(minutes=1)).isoformat(), "end": (now + timedelta(hours=1)).isoformat(), "saving_eur": 0.12}
+    hass.bus.async_fire("zephyr_avoid_changed", {"load": runner.load, "blocks": [block], "saving_eur": 0.12})
+    await hass.async_block_till_done()
+    assert modes == ["off"] and runner.as_dict()["avoid_saving_eur"] == 0.12

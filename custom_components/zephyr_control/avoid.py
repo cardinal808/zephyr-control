@@ -131,6 +131,12 @@ class Avoider:
             if isinstance(data.get("avoid_saving_eur"), int | float):
                 self.saving_eur = float(data["avoid_saving_eur"])
 
+    def read_answer(self, data: dict[str, Any]) -> None:
+        """The answer of ``plan_avoid``, or the event ``zephyr_avoid_changed`` (the same)."""
+        self.blocks = _blocks(data.get("blocks"))
+        saving = data.get("saving_eur")
+        self.saving_eur = float(saving) if isinstance(saving, int | float) else None
+
     async def _plan(self, now: datetime) -> None:
         c = self.runner.climate
         data = {
@@ -151,9 +157,7 @@ class Avoider:
             return
         self.planned_for = dt_util.as_utc(dt_util.start_of_local_day() + timedelta(days=1))
         if isinstance(response, dict):
-            self.blocks = _blocks(response.get("blocks"))
-            saving = response.get("saving_eur")
-            self.saving_eur = float(saving) if isinstance(saving, int | float) else None
+            self.read_answer(response)
         self.runner._persist()
 
     async def _clear(self) -> None:
