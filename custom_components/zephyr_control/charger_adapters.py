@@ -18,7 +18,7 @@ from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN, Unit
 from homeassistant.core import HomeAssistant
 
 from .chargers import Charger
-from .const import PEBLAR
+from .const import CHARGE_BY_BUTTONS, CHARGE_BY_SELECT, PEBLAR
 
 PEBLAR_CONNECTED: Final = frozenset({"charging", "suspended"})
 PEBLAR_NOT_CONNECTED: Final = frozenset({"no_ev_connected"})
@@ -84,9 +84,34 @@ class ChargerAdapter:
         unit = state.attributes.get("unit_of_measurement") if state else None
         return wh / 1000 if unit == UnitOfEnergy.WATT_HOUR else wh
 
+    solar = False
+    """The runner wants the charger's own solar mode (a select with a solar option, in *Solar only*)."""
+    _pressed: bool | None = None
+    """Start and stop buttons have no state: what Control pressed last."""
+
     def switch_on(self) -> bool | None:
-        state = self._state(self.charger.charge_switch)
-        return None if state in _GONE else state == STATE_ON
+        """Is *charge* on? A switch (inverted for a pause switch), a mode select, or the last button pressed."""
+        c = self.charger
+        if c.charge_by == CHARGE_BY_BUTTONS:
+            return self._pressed
+        state = self._state(c.charge_switch)
+        if state in _GONE:
+            return None
+        if c.charge_by == CHARGE_BY_SELECT:
+            return state in (c.select_charge, c.select_solar) and state != c.select_off
+        return (state == STATE_ON) != c.charge_inverted
+
+    def wanted_option(self, on: bool) -> str | None:
+        c = self.charger
+        if not on:
+            return c.select_off
+        return c.select_solar if self.solar and c.select_solar else c.select_charge
+
+    def needs_write(self, on: bool) -> bool:
+        """Does *charge* differ from what Control wants (for a select: also charge versus solar)?"""
+        if self.charger.charge_by == CHARGE_BY_SELECT:
+            return self._state(self.charger.charge_switch) != self.wanted_option(on)
+        return self.switch_on() != on
 
     def current_a(self) -> float | None:
         return self._number(self.charger.current_entity)
@@ -96,22 +121,58 @@ class ChargerAdapter:
         return None
 
     def single_phase(self) -> bool | None:
-        """Is the charger forced to one phase? None: no switch, or unknown."""
-        state = self._state(self.charger.phase_switch_entity)
-        return None if state in _GONE else state == STATE_ON
+        """Is the charger forced to one phase? A switch (on), a number (1) or a select (the one-phase option)."""
+        entity = self.charger.phase_switch_entity
+        state = self._state(entity)
+        if state in _GONE or entity is None:
+            return None
+        domain = entity.split(".")[0]
+        if domain in ("number", "input_number"):
+            value = self._number(entity)
+            return None if value is None else value < 2
+        if domain in ("select", "input_select"):
+            return state == self.charger.phase_one
+        return state == STATE_ON
 
     async def async_single_phase(self, on: bool) -> None:
-        if self.charger.phase_switch_entity is None:
+        entity = self.charger.phase_switch_entity
+        if entity is None:
             return
-        await self.hass.services.async_call(
-            "switch", "turn_on" if on else "turn_off", {"entity_id": self.charger.phase_switch_entity}, blocking=True
-        )
+        domain = entity.split(".")[0]
+        if domain in ("number", "input_number"):
+            await self.hass.services.async_call(domain, "set_value", {"entity_id": entity, "value": 1 if on else 3}, blocking=True)
+        elif domain in ("select", "input_select"):
+            option = self.charger.phase_one if on else self.charger.phase_three
+            await self.hass.services.async_call(domain, "select_option", {"entity_id": entity, "option": option}, blocking=True)
+        else:
+            await self.hass.services.async_call(
+                "homeassistant" if domain == "input_boolean" else "switch",
+                "turn_on" if on else "turn_off",
+                {"entity_id": entity},
+                blocking=True,
+            )
 
     async def async_switch(self, on: bool) -> None:
-        if self.charger.charge_switch is None:
+        c = self.charger
+        entity = c.charge_switch
+        if entity is None:
             return  # external: never written
+        domain = entity.split(".")[0]
+        if c.charge_by == CHARGE_BY_SELECT:
+            await self.hass.services.async_call(
+                domain, "select_option", {"entity_id": entity, "option": self.wanted_option(on)}, blocking=True
+            )
+            return
+        if c.charge_by == CHARGE_BY_BUTTONS:
+            target = entity if on else str(c.stop_entity)
+            target_domain = target.split(".")[0]
+            service = "turn_on" if target_domain == "script" else "press"
+            await self.hass.services.async_call(target_domain, service, {"entity_id": target}, blocking=True)
+            self._pressed = on
+            return
+        service = "turn_on" if on != c.charge_inverted else "turn_off"
         await self.hass.services.async_call(
-            "switch", "turn_on" if on else "turn_off", {"entity_id": self.charger.charge_switch}, blocking=True
+            "homeassistant" if domain == "input_boolean" else domain, service, {"entity_id": entity}, blocking=True
         )
 
     async def async_set_current(self, amps: int) -> None:

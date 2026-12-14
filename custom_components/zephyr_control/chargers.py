@@ -16,12 +16,17 @@ from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from .appliances import ApplianceConfigError
 from .const import (
     AUTOMATION,
+    BUTTON_DOMAINS,
+    CHARGE_BY_BUTTONS,
+    CHARGE_BY_SELECT,
+    CHARGE_BY_SWITCH,
     CHARGER_ADAPTERS,
     CONF_ADAPTER,
     CONF_ASSUMED,
     CONF_BATTERY_KWH,
     CONF_BLOCK_BATTERY,
     CONF_BLOCK_BATTERY_W,
+    CONF_CHARGE_INVERTED,
     CONF_CHARGE_SWITCH,
     CONF_CONNECTED,
     CONF_CONNECTED_STATES,
@@ -34,17 +39,23 @@ from .const import (
     CONF_MAX_A,
     CONF_MIN_A,
     CONF_PHASE_LINE,
+    CONF_PHASE_ONE,
     CONF_PHASE_SWITCH,
+    CONF_PHASE_THREE,
     CONF_PHASES,
     CONF_PLAN_END,
     CONF_PLAN_START,
     CONF_POWER,
     CONF_READY_BY,
+    CONF_SELECT_CHARGE,
+    CONF_SELECT_OFF,
+    CONF_SELECT_SOLAR,
     CONF_SELF_SOLAR,
     CONF_SESSION_ENERGY,
     CONF_SETS_BREAKER,
     CONF_SMART_MODE,
     CONF_SOC,
+    CONF_STOP,
     CONF_TARGET_KWH,
     CONF_TARGET_SOC,
     DEFAULT_EFFICIENCY,
@@ -59,6 +70,7 @@ from .const import (
     LOGGER,
     PEBLAR,
     PHASE_LINES,
+    SELECT_DOMAINS,
     SUBENTRY_CHARGER,
     VOLTAGE,
 )
@@ -104,6 +116,28 @@ class Charger:
     sets_breaker: str | None = None
     self_solar: bool = False
     """Automation: the charger follows the solar surplus itself (e.g. a Zappi on Eco+)."""
+    charge_inverted: bool = False
+    stop_entity: str | None = None
+    select_off: str | None = None
+    select_charge: str | None = None
+    select_solar: str | None = None
+    phase_one: str | None = None
+    phase_three: str | None = None
+
+    @property
+    def charge_by(self) -> str:
+        """How *charge* is set: a switch (also a pause switch), a mode select, or start and stop buttons."""
+        domain = (self.charge_switch or "").split(".")[0]
+        if domain in SELECT_DOMAINS:
+            return CHARGE_BY_SELECT
+        if domain in BUTTON_DOMAINS:
+            return CHARGE_BY_BUTTONS
+        return CHARGE_BY_SWITCH
+
+    @property
+    def follows_solar(self) -> bool:
+        """The charger follows the sun itself: Control only asks for its solar mode in *Solar only*."""
+        return (self.automation and self.self_solar) or (self.charge_by == CHARGE_BY_SELECT and bool(self.select_solar))
 
     @property
     def automation(self) -> bool:
@@ -182,6 +216,13 @@ class Charger:
             block_battery_w=int(data[CONF_BLOCK_BATTERY_W]) if data.get(CONF_BLOCK_BATTERY_W) else None,
             sets_breaker=data.get(CONF_SETS_BREAKER) or None,
             self_solar=bool(data.get(CONF_SELF_SOLAR, False)),
+            charge_inverted=bool(data.get(CONF_CHARGE_INVERTED, False)),
+            stop_entity=data.get(CONF_STOP) or None,
+            select_off=data.get(CONF_SELECT_OFF) or None,
+            select_charge=data.get(CONF_SELECT_CHARGE) or None,
+            select_solar=data.get(CONF_SELECT_SOLAR) or None,
+            phase_one=data.get(CONF_PHASE_ONE) or None,
+            phase_three=data.get(CONF_PHASE_THREE) or None,
         )
 
     def as_diagnostics(self) -> dict[str, Any]:
@@ -228,6 +269,16 @@ def validate_charger(data: dict[str, Any]) -> None:
             raise ApplianceConfigError("power_entity_required")  # Control must see whether the automation follows
     elif not data.get(CONF_CHARGE_SWITCH):
         raise ApplianceConfigError("charger_entities_required")
+    else:
+        domain = str(data[CONF_CHARGE_SWITCH]).split(".")[0]
+        if domain in SELECT_DOMAINS and not (data.get(CONF_SELECT_OFF) and data.get(CONF_SELECT_CHARGE)):
+            raise ApplianceConfigError("select_options_required")
+        if domain in BUTTON_DOMAINS and not data.get(CONF_STOP):
+            raise ApplianceConfigError("stop_required")
+    if str(data.get(CONF_PHASE_SWITCH) or "").split(".")[0] in SELECT_DOMAINS and not (
+        data.get(CONF_PHASE_ONE) and data.get(CONF_PHASE_THREE)
+    ):
+        raise ApplianceConfigError("phase_options_required")
     if not data.get(CONF_CONNECTED) and not assumed:
         raise ApplianceConfigError("charger_entities_required")
     if data.get(CONF_PHASE_LINE) and data.get(CONF_PHASE_LINE) not in PHASE_LINES:

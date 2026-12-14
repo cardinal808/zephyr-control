@@ -336,32 +336,36 @@
         "entities": {
           "title": "Entities of the charger",
           "data": {
-            "charge_switch": "Charge (switch)",
+            "charge_switch": "Charge (switch, mode select or start button)",
             "current_entity": "Charging current (A)",
             "connected_entity": "Car connected",
             "power_entity": "Power",
             "session_energy_entity": "Session energy",
             "energy_entity": "Energy counter (total)",
             "smart_mode_entity": "Smart charging",
-            "phase_switch_entity": "One phase (switch)",
+            "phase_switch_entity": "One phase (switch, number or select)",
             "assumed_connected": "A car is always there",
             "planned_start_entity": "Planned start (app)",
             "planned_end_entity": "Planned stop (app)",
-            "follows_solar_itself": "Follows the sun itself"
+            "follows_solar_itself": "Follows the sun itself",
+            "charge_inverted": "The switch pauses",
+            "stop_entity": "Stop button"
           },
           "data_description": {
-            "charge_switch": "Starts and pauses charging.",
+            "charge_switch": "Starts and pauses charging: a switch; a select with the charging modes (you pick which mode is off, charge and solar next); or a start button or script (then also choose the stop button).",
             "current_entity": "Optional: sets the current. Without it Control only switches on and off.",
             "connected_entity": "Peblar: State. Other: a binary sensor that is on while a car is plugged in, or a status sensor (the next step asks which of its states mean connected).",
             "power_entity": "For the grid room and to see that the car charges.",
             "session_energy_entity": "kWh of this session.",
             "energy_entity": "With it Control registers the charger in ZEPHYR as a large consumer.",
             "smart_mode_entity": "Control only steers while it is Default; otherwise the charger follows its own logic.",
-            "phase_switch_entity": "Optional, for a three-phase charger: a switch that forces one phase (Peblar: Force single phase). On little sun Control charges on one phase, from about 1.4 kW instead of 4.1 kW.",
+            "phase_switch_entity": "Forces one phase: a switch (on = one phase), a number (1 or 3) or a select (you pick its options next).",
             "assumed_connected": "No *car connected* entity: Control starts a session with the default goal every day; when the car stops taking power it is full or absent (no fault).",
             "planned_start_entity": "From the car's integration: the start of the charging the app planned (a time, or a date and time).",
             "planned_end_entity": "The stop of that charging.",
-            "follows_solar_itself": "The charger has its own solar mode (e.g. Zappi Eco+): with *Solar only* Control asks for *solar* and the charger follows the surplus itself."
+            "follows_solar_itself": "The charger has its own solar mode (e.g. Zappi Eco+): with *Solar only* Control asks for *solar* and the charger follows the surplus itself.",
+            "charge_inverted": "On means paused (e.g. a *pause session* switch).",
+            "stop_entity": "Only with a start button: the button or script that stops charging."
           },
           "description": "Control suggested the entities of the charger; check them."
         },
@@ -401,7 +405,7 @@
         "reconfigure": {
           "title": "Change EV charger",
           "data": {
-            "charge_switch": "Charge (switch)",
+            "charge_switch": "Charge (switch, mode select or start button)",
             "current_entity": "Charging current (A)",
             "connected_entity": "Car connected",
             "power_entity": "Power",
@@ -418,7 +422,7 @@
             "target_soc": "Charge to",
             "efficiency": "Charging efficiency",
             "connected_states": "States for car connected",
-            "phase_switch_entity": "One phase (switch)",
+            "phase_switch_entity": "One phase (switch, number or select)",
             "assumed_connected": "A car is always there",
             "planned_start_entity": "Planned start (app)",
             "planned_end_entity": "Planned stop (app)",
@@ -428,10 +432,17 @@
             "sets_breaker": "On the breaker of the home batteries",
             "block_battery": "Home batteries in its blocks",
             "block_battery_max_w": "Charging from the grid at most",
-            "follows_solar_itself": "Follows the sun itself"
+            "follows_solar_itself": "Follows the sun itself",
+            "charge_inverted": "The switch pauses",
+            "stop_entity": "Stop button",
+            "select_off": "Mode for off",
+            "select_charge": "Mode for charge",
+            "select_solar": "Mode for solar (optional)",
+            "phase_one_option": "Option for one phase",
+            "phase_three_option": "Option for three phases"
           },
           "data_description": {
-            "charge_switch": "Starts and pauses charging.",
+            "charge_switch": "Starts and pauses charging: a switch; a select with the charging modes (you pick which mode is off, charge and solar next); or a start button or script (then also choose the stop button).",
             "current_entity": "Optional: sets the current. Without it Control only switches on and off.",
             "connected_entity": "Peblar: State. Other: a binary sensor that is on while a car is plugged in, or a status sensor (the next step asks which of its states mean connected).",
             "power_entity": "For the grid room and to see that the car charges.",
@@ -444,7 +455,7 @@
             "soc_entity": "Optional: the car's state of charge, from its own integration.",
             "target_soc": "With a battery sensor: the default % per session.",
             "connected_states": "All other states count as no car.",
-            "phase_switch_entity": "Optional, for a three-phase charger: a switch that forces one phase (Peblar: Force single phase). On little sun Control charges on one phase, from about 1.4 kW instead of 4.1 kW.",
+            "phase_switch_entity": "Forces one phase: a switch (on = one phase), a number (1 or 3) or a select (you pick its options next).",
             "assumed_connected": "No *car connected* entity: Control starts a session with the default goal every day; when the car stops taking power it is full or absent (no fault).",
             "planned_start_entity": "From the car's integration: the start of the charging the app planned (a time, or a date and time).",
             "planned_end_entity": "The stop of that charging.",
@@ -454,7 +465,10 @@
             "sets_breaker": "Is this device on the same breaker as the home batteries? Then ZEPHYR gives it priority on that breaker. Needs the power sensor, and ZEPHYR 0.8.498 or later. None clears it.",
             "block_battery": "What the home batteries do while EVCC or the app charges. Hold (default): no charging from the grid and no delivering, so they never feed the car. No charging: no charging from the grid, delivering to the house may. Free: ZEPHYR chooses. Limit: charging from the grid at most the value below.",
             "block_battery_max_w": "Only with Limit: total W the batteries may charge from the grid during the blocks.",
-            "follows_solar_itself": "The charger has its own solar mode (e.g. Zappi Eco+): with *Solar only* Control asks for *solar* and the charger follows the surplus itself."
+            "follows_solar_itself": "The charger has its own solar mode (e.g. Zappi Eco+): with *Solar only* Control asks for *solar* and the charger follows the surplus itself.",
+            "charge_inverted": "On means paused (e.g. a *pause session* switch).",
+            "stop_entity": "Only with a start button: the button or script that stops charging.",
+            "select_solar": "The charger's own solar mode (e.g. Eco+). With it, *Solar only* asks for this mode and the charger follows the surplus itself."
           }
         },
         "connected_states": {
@@ -509,6 +523,20 @@
             "block_battery": "What the home batteries do while EVCC or the app charges. Hold (default): no charging from the grid and no delivering, so they never feed the car. No charging: no charging from the grid, delivering to the house may. Free: ZEPHYR chooses. Limit: charging from the grid at most the value below.",
             "block_battery_max_w": "Only with Limit: total W the batteries may charge from the grid during the blocks."
           }
+        },
+        "options": {
+          "title": "Options of the charger",
+          "description": "Which options of the select mean what.",
+          "data": {
+            "select_off": "Mode for off",
+            "select_charge": "Mode for charge",
+            "select_solar": "Mode for solar (optional)",
+            "phase_one_option": "Option for one phase",
+            "phase_three_option": "Option for three phases"
+          },
+          "data_description": {
+            "select_solar": "The charger's own solar mode (e.g. Eco+). With it, *Solar only* asks for this mode and the charger follows the surplus itself."
+          }
         }
       },
       "error": {
@@ -537,7 +565,10 @@
         "consumer_in_zephyr": "This device is already a large consumer in ZEPHYR: {consumer}, with the counter {counter}. That counter is filled in now: save to use ZEPHYR's consumer, so it is not added twice. Save again with your own choice to keep that.",
         "block_battery_w_needed": "Fill in how many W the batteries may charge from the grid.",
         "sets_breaker_needs_power": "Choose the power sensor: ZEPHYR needs it to share the breaker.",
-        "power_entity_required": "Choose the charger's power sensor: Control writes nothing to it and must see whether your automation follows."
+        "power_entity_required": "Choose the charger's power sensor: Control writes nothing to it and must see whether your automation follows.",
+        "select_options_required": "Choose which modes of the select mean off and charge.",
+        "stop_required": "Choose the button or script that stops charging.",
+        "phase_options_required": "Choose which options of the phase select mean one and three phases."
       },
       "abort": {
         "single_charger": "This version drives one EV charger; it is already set up.",

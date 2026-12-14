@@ -336,32 +336,36 @@
         "entities": {
           "title": "Entiteiten van de laadpaal",
           "data": {
-            "charge_switch": "Laden (schakelaar)",
+            "charge_switch": "Laden (schakelaar, stand-select of startknop)",
             "current_entity": "Laadstroom (A)",
             "connected_entity": "Auto aangesloten",
             "power_entity": "Vermogen",
             "session_energy_entity": "Energie deze sessie",
             "energy_entity": "Energieteller (totaal)",
             "smart_mode_entity": "Slim laden",
-            "phase_switch_entity": "Eén fase (schakelaar)",
+            "phase_switch_entity": "Eén fase (schakelaar, getal of select)",
             "assumed_connected": "Er staat altijd een auto aan",
             "planned_start_entity": "Geplande start (app)",
             "planned_end_entity": "Geplande stop (app)",
-            "follows_solar_itself": "Volgt zelf de zon"
+            "follows_solar_itself": "Volgt zelf de zon",
+            "charge_inverted": "De schakelaar pauzeert",
+            "stop_entity": "Stopknop"
           },
           "data_description": {
-            "charge_switch": "Start en pauzeert het laden.",
+            "charge_switch": "Start en pauzeert het laden: een schakelaar; een select met de laadstanden (daarna kies je welke stand uit, laden en zon is); of een startknop of script (kies dan ook de stopknop).",
             "current_entity": "Optioneel: zet de laadstroom. Zonder dit zet Control alleen aan en uit.",
             "connected_entity": "Peblar: State. Anders: een binaire sensor die aan is zolang er een auto aangesloten is, of een statussensor (de volgende stap vraagt welke standen aangesloten betekenen).",
             "power_entity": "Voor de netruimte en om te zien dat de auto laadt.",
             "session_energy_entity": "kWh van deze sessie.",
             "energy_entity": "Hiermee meldt Control de laadpaal bij ZEPHYR aan als grote verbruiker.",
             "smart_mode_entity": "Control stuurt alleen als dit op Default staat; anders volgt de laadpaal zijn eigen logica.",
-            "phase_switch_entity": "Optioneel, bij een laadpaal op drie fasen: een schakelaar die één fase afdwingt (Peblar: Force single phase). Bij weinig zon laadt Control dan op één fase, vanaf ongeveer 1,4 kW in plaats van 4,1 kW.",
+            "phase_switch_entity": "Dwingt één fase af: een schakelaar (aan = één fase), een getal (1 of 3) of een select (daarna kies je de opties).",
             "assumed_connected": "Geen entiteit *auto verbonden*: Control begint elke dag een sessie met het standaarddoel; neemt de auto geen stroom meer, dan is hij vol of afwezig (geen fout).",
             "planned_start_entity": "Uit de integratie van de auto: de start van het laden dat de app plande (een tijd, of datum en tijd).",
             "planned_end_entity": "Het einde van dat laden.",
-            "follows_solar_itself": "De laadpaal heeft een eigen zonnestand (bijv. Zappi Eco+): bij *Alleen zon* vraagt Control om *zon* en volgt de laadpaal zelf het overschot."
+            "follows_solar_itself": "De laadpaal heeft een eigen zonnestand (bijv. Zappi Eco+): bij *Alleen zon* vraagt Control om *zon* en volgt de laadpaal zelf het overschot.",
+            "charge_inverted": "Aan betekent gepauzeerd (bijv. een schakelaar *pause session*).",
+            "stop_entity": "Alleen bij een startknop: de knop of het script dat het laden stopt."
           },
           "description": "Control heeft de entiteiten van de laadpaal voorgesteld; controleer ze."
         },
@@ -401,7 +405,7 @@
         "reconfigure": {
           "title": "Laadpaal wijzigen",
           "data": {
-            "charge_switch": "Laden (schakelaar)",
+            "charge_switch": "Laden (schakelaar, stand-select of startknop)",
             "current_entity": "Laadstroom (A)",
             "connected_entity": "Auto aangesloten",
             "power_entity": "Vermogen",
@@ -418,7 +422,7 @@
             "target_soc": "Laden tot",
             "efficiency": "Laadrendement",
             "connected_states": "Standen voor auto aangesloten",
-            "phase_switch_entity": "Eén fase (schakelaar)",
+            "phase_switch_entity": "Eén fase (schakelaar, getal of select)",
             "assumed_connected": "Er staat altijd een auto aan",
             "planned_start_entity": "Geplande start (app)",
             "planned_end_entity": "Geplande stop (app)",
@@ -428,10 +432,17 @@
             "sets_breaker": "Op de groep van de thuisaccu",
             "block_battery": "Thuisaccu in de blokken",
             "block_battery_max_w": "Laden uit het net hooguit",
-            "follows_solar_itself": "Volgt zelf de zon"
+            "follows_solar_itself": "Volgt zelf de zon",
+            "charge_inverted": "De schakelaar pauzeert",
+            "stop_entity": "Stopknop",
+            "select_off": "Stand voor uit",
+            "select_charge": "Stand voor laden",
+            "select_solar": "Stand voor zon (optioneel)",
+            "phase_one_option": "Optie voor één fase",
+            "phase_three_option": "Optie voor drie fasen"
           },
           "data_description": {
-            "charge_switch": "Start en pauzeert het laden.",
+            "charge_switch": "Start en pauzeert het laden: een schakelaar; een select met de laadstanden (daarna kies je welke stand uit, laden en zon is); of een startknop of script (kies dan ook de stopknop).",
             "current_entity": "Optioneel: zet de laadstroom. Zonder dit zet Control alleen aan en uit.",
             "connected_entity": "Peblar: State. Anders: een binaire sensor die aan is zolang er een auto aangesloten is, of een statussensor (de volgende stap vraagt welke standen aangesloten betekenen).",
             "power_entity": "Voor de netruimte en om te zien dat de auto laadt.",
@@ -444,7 +455,7 @@
             "soc_entity": "Optioneel: de laadstand van de auto, uit zijn eigen integratie.",
             "target_soc": "Met een accusensor: het standaard % per sessie.",
             "connected_states": "Alle andere standen tellen als geen auto.",
-            "phase_switch_entity": "Optioneel, bij een laadpaal op drie fasen: een schakelaar die één fase afdwingt (Peblar: Force single phase). Bij weinig zon laadt Control dan op één fase, vanaf ongeveer 1,4 kW in plaats van 4,1 kW.",
+            "phase_switch_entity": "Dwingt één fase af: een schakelaar (aan = één fase), een getal (1 of 3) of een select (daarna kies je de opties).",
             "assumed_connected": "Geen entiteit *auto verbonden*: Control begint elke dag een sessie met het standaarddoel; neemt de auto geen stroom meer, dan is hij vol of afwezig (geen fout).",
             "planned_start_entity": "Uit de integratie van de auto: de start van het laden dat de app plande (een tijd, of datum en tijd).",
             "planned_end_entity": "Het einde van dat laden.",
@@ -454,7 +465,10 @@
             "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het.",
             "block_battery": "Wat de thuisaccu doet terwijl EVCC of de app laadt. Vasthouden (standaard): niet laden uit het net en niet leveren, dus nooit de auto voeden. Niet laden: niet laden uit het net, leveren aan het huis mag. Vrij: ZEPHYR kiest. Begrenzen: laden uit het net hooguit de waarde hieronder.",
             "block_battery_max_w": "Alleen bij Begrenzen: hoeveel W de accu in totaal uit het net mag laden tijdens de blokken.",
-            "follows_solar_itself": "De laadpaal heeft een eigen zonnestand (bijv. Zappi Eco+): bij *Alleen zon* vraagt Control om *zon* en volgt de laadpaal zelf het overschot."
+            "follows_solar_itself": "De laadpaal heeft een eigen zonnestand (bijv. Zappi Eco+): bij *Alleen zon* vraagt Control om *zon* en volgt de laadpaal zelf het overschot.",
+            "charge_inverted": "Aan betekent gepauzeerd (bijv. een schakelaar *pause session*).",
+            "stop_entity": "Alleen bij een startknop: de knop of het script dat het laden stopt.",
+            "select_solar": "De eigen zonnestand van de laadpaal (bijv. Eco+). Dan vraagt *Alleen zon* om deze stand en volgt de laadpaal zelf het overschot."
           }
         },
         "connected_states": {
@@ -509,6 +523,20 @@
             "block_battery": "Wat de thuisaccu doet terwijl EVCC of de app laadt. Vasthouden (standaard): niet laden uit het net en niet leveren, dus nooit de auto voeden. Niet laden: niet laden uit het net, leveren aan het huis mag. Vrij: ZEPHYR kiest. Begrenzen: laden uit het net hooguit de waarde hieronder.",
             "block_battery_max_w": "Alleen bij Begrenzen: hoeveel W de accu in totaal uit het net mag laden tijdens de blokken."
           }
+        },
+        "options": {
+          "title": "Opties van de laadpaal",
+          "description": "Welke opties van de select wat betekenen.",
+          "data": {
+            "select_off": "Stand voor uit",
+            "select_charge": "Stand voor laden",
+            "select_solar": "Stand voor zon (optioneel)",
+            "phase_one_option": "Optie voor één fase",
+            "phase_three_option": "Optie voor drie fasen"
+          },
+          "data_description": {
+            "select_solar": "De eigen zonnestand van de laadpaal (bijv. Eco+). Dan vraagt *Alleen zon* om deze stand en volgt de laadpaal zelf het overschot."
+          }
         }
       },
       "error": {
@@ -537,7 +565,10 @@
         "consumer_in_zephyr": "Dit apparaat staat al als grote verbruiker in ZEPHYR: {consumer}, met de teller {counter}. Die teller staat nu ingevuld: sla op om de verbruiker van ZEPHYR te gebruiken, dan komt hij er niet dubbel in. Sla nog een keer op met je eigen keuze om die te houden.",
         "block_battery_w_needed": "Vul in hoeveel W de accu uit het net mag laden.",
         "sets_breaker_needs_power": "Kies de vermogenssensor: ZEPHYR heeft hem nodig om de groep te delen.",
-        "power_entity_required": "Kies de vermogenssensor van de laadpaal: Control schrijft er niets naar en moet zien of je automation volgt."
+        "power_entity_required": "Kies de vermogenssensor van de laadpaal: Control schrijft er niets naar en moet zien of je automation volgt.",
+        "select_options_required": "Kies welke standen van de select uit en laden betekenen.",
+        "stop_required": "Kies de knop of het script dat het laden stopt.",
+        "phase_options_required": "Kies welke opties van de fase-select één en drie fasen betekenen."
       },
       "abort": {
         "single_charger": "Deze versie stuurt één laadpaal; die is al ingesteld.",
