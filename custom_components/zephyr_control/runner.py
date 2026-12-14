@@ -315,7 +315,7 @@ class ApplianceRunner:
             self._schedule(RETRY)
             return
         if not self.appliance.acts or (self.shadow is not None and self.shadow.on):
-            LOGGER.info("Shadow mode: an appliance (%s) would be started now", self.appliance.kind)
+            LOGGER.info("Plan only: an appliance (%s) would be started now", self.appliance.kind)
             self._set(STATE_SHADOW, reason=None, by=None)
             return
         try:

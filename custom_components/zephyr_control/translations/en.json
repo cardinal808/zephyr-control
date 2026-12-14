@@ -32,7 +32,7 @@
           "running": "Running",
           "done": "Done",
           "failed": "Failed",
-          "shadow": "Would start now (shadow)"
+          "shadow": "Would start now (plan only)"
         }
       },
       "charger_state": {
@@ -52,7 +52,7 @@
           "planned": "Planned",
           "boosting": "Boosting",
           "blocked": "Paused until tomorrow",
-          "shadow": "Shadow (would boost)",
+          "shadow": "Plan only (would boost)",
           "off": "Off",
           "avoiding": "Off: electricity is expensive"
         }
@@ -109,7 +109,7 @@
         "state": {
           "plan": "By plan",
           "solar": "Solar only",
-          "shadow": "Shadow (write nothing)",
+          "shadow": "Plan only (write nothing)",
           "off": "Off"
         }
       },
@@ -132,7 +132,7 @@
     },
     "switch": {
       "shadow": {
-        "name": "Shadow mode"
+        "name": "Plan only for everything"
       }
     }
   },
@@ -233,7 +233,7 @@
             "switch_entity": "The plug that switches the appliance on. The appliance must start by itself when it gets power.",
             "power_entity": "To confirm that the appliance really runs after a start. Optional for a brand integration.",
             "done_by": "The goal: the run must be finished by then. Empty = ZEPHYR's own window for this appliance.",
-            "mode": "Control: start at the planned moment. Shadow: only show and log what Control would do.",
+            "mode": "Control: start at the planned moment. Plan only: ZEPHYR plans and you see what it brings; Control switches nothing.",
             "running_w": "Above this power the appliance counts as running.",
             "confirm_within": "If it does not run within this time after the start, you get a notification.",
             "start_grace": "If the appliance is not ready at the planned start (door open, remote start off), Control keeps trying this long.",
@@ -266,7 +266,7 @@
             "switch_entity": "The plug that switches the appliance on. The appliance must start by itself when it gets power.",
             "power_entity": "To confirm that the appliance really runs after a start. Optional for a brand integration.",
             "done_by": "The goal: the run must be finished by then. Empty = ZEPHYR's own window for this appliance.",
-            "mode": "Control: start at the planned moment. Shadow: only show and log what Control would do.",
+            "mode": "Control: start at the planned moment. Plan only: ZEPHYR plans and you see what it brings; Control switches nothing.",
             "running_w": "Above this power the appliance counts as running.",
             "confirm_within": "If it does not run within this time after the start, you get a notification.",
             "start_grace": "If the appliance is not ready at the planned start (door open, remote start off), Control keeps trying this long.",
@@ -946,7 +946,7 @@
     "mode": {
       "options": {
         "control": "Control",
-        "shadow": "Shadow (show only)"
+        "shadow": "Plan only"
       }
     },
     "charger_adapter": {
@@ -1086,7 +1086,7 @@
       "message": "{name} has been off since {since}: Control switched it off at an expensive moment and does not switch it on again. It was: {hvac}, {setpoint} °C. Switch it on when you want, in the panel with *Turn on again*."
     },
     "taken_over": {
-      "message": "Taken over from ZEPHYR: {names}. They start in *shadow*: Control shows what it would do and switches nothing. Pick *Plan* (heating and cooling) or mode *Control* (appliances) per device to let Control steer it, or remove it in Control (it is not taken over again)."
+      "message": "Taken over from ZEPHYR: {names}. They start in *Plan only*: ZEPHYR plans and you see what it brings, Control switches nothing. Pick *Plan* (heating and cooling) or mode *Control* (appliances) per device to let Control steer it, or remove it in Control (it is not taken over again)."
     },
     "cannot_take_over": {
       "message": "Control cannot start this appliance: ZEPHYR knows no brand device or plug for it. Add it yourself."

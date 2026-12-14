@@ -32,7 +32,7 @@
           "running": "Draait",
           "done": "Klaar",
           "failed": "Mislukt",
-          "shadow": "Zou nu starten (schaduw)"
+          "shadow": "Zou nu starten (alleen plannen)"
         }
       },
       "charger_state": {
@@ -52,7 +52,7 @@
           "planned": "Gepland",
           "boosting": "Boost actief",
           "blocked": "Gepauzeerd tot morgen",
-          "shadow": "Schaduw (zou boosten)",
+          "shadow": "Alleen plannen (zou boosten)",
           "off": "Uit",
           "avoiding": "Uit: stroom duur"
         }
@@ -109,7 +109,7 @@
         "state": {
           "plan": "Volgens plan",
           "solar": "Alleen zon",
-          "shadow": "Schaduw (niets sturen)",
+          "shadow": "Alleen plannen (niets sturen)",
           "off": "Uit"
         }
       },
@@ -132,7 +132,7 @@
     },
     "switch": {
       "shadow": {
-        "name": "Schaduwmodus"
+        "name": "Alles alleen plannen"
       }
     }
   },
@@ -233,7 +233,7 @@
             "switch_entity": "De stekker die het apparaat aanzet. Het apparaat moet vanzelf starten als het stroom krijgt.",
             "power_entity": "Om te bevestigen dat het apparaat na een start echt draait. Optioneel bij een merk-integratie.",
             "done_by": "Het doel: de run moet dan klaar zijn. Leeg = het eigen venster van dit apparaat in ZEPHYR.",
-            "mode": "Sturen: starten op het geplande moment. Schaduw: alleen tonen en loggen wat Control zou doen.",
+            "mode": "Sturen: starten op het geplande moment. Alleen plannen: ZEPHYR plant en je ziet wat het oplevert; Control schakelt niets.",
             "running_w": "Boven dit vermogen telt het apparaat als draaiend.",
             "confirm_within": "Draait hij niet binnen deze tijd na de start, dan krijg je een melding.",
             "start_grace": "Is het apparaat op de geplande start niet klaar (deur open, op afstand starten uit), dan blijft Control het zo lang proberen.",
@@ -266,7 +266,7 @@
             "switch_entity": "De stekker die het apparaat aanzet. Het apparaat moet vanzelf starten als het stroom krijgt.",
             "power_entity": "Om te bevestigen dat het apparaat na een start echt draait. Optioneel bij een merk-integratie.",
             "done_by": "Het doel: de run moet dan klaar zijn. Leeg = het eigen venster van dit apparaat in ZEPHYR.",
-            "mode": "Sturen: starten op het geplande moment. Schaduw: alleen tonen en loggen wat Control zou doen.",
+            "mode": "Sturen: starten op het geplande moment. Alleen plannen: ZEPHYR plant en je ziet wat het oplevert; Control schakelt niets.",
             "running_w": "Boven dit vermogen telt het apparaat als draaiend.",
             "confirm_within": "Draait hij niet binnen deze tijd na de start, dan krijg je een melding.",
             "start_grace": "Is het apparaat op de geplande start niet klaar (deur open, op afstand starten uit), dan blijft Control het zo lang proberen.",
@@ -946,7 +946,7 @@
     "mode": {
       "options": {
         "control": "Sturen",
-        "shadow": "Schaduw (alleen tonen)"
+        "shadow": "Alleen plannen"
       }
     },
     "charger_adapter": {
@@ -1086,7 +1086,7 @@
       "message": "{name} staat sinds {since} uit: Control zette hem uit op een duur moment en zet hem niet zelf weer aan. Hij stond op: {hvac}, {setpoint} °C. Zet hem aan wanneer je wilt, in het paneel met *Weer aanzetten*."
     },
     "taken_over": {
-      "message": "Overgenomen uit ZEPHYR: {names}. Ze beginnen in *schaduw*: Control laat zien wat het zou doen en schakelt niets. Kies per apparaat *Volgens plan* (verwarmen en koelen) of de modus *Sturen* (witgoed) om Control te laten sturen, of verwijder het in Control (dan wordt het niet opnieuw overgenomen)."
+      "message": "Overgenomen uit ZEPHYR: {names}. Ze beginnen op *Alleen plannen*: ZEPHYR plant en je ziet wat het oplevert, Control schakelt niets. Kies per apparaat *Volgens plan* (verwarmen en koelen) of de modus *Sturen* (witgoed) om Control te laten sturen, of verwijder het in Control (dan wordt het niet opnieuw overgenomen)."
     },
     "cannot_take_over": {
       "message": "Control kan dit apparaat niet starten: ZEPHYR kent er geen merk-apparaat of stekker van. Voeg het zelf toe."
