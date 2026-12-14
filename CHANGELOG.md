@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 0.1.59 — Charger without a switch: via your own automation
+- New way to drive a charger, *Via my own automation* (e.g. a Zappi with only a charging mode): Control writes nothing to the charger and gives it the sensors *Charge request* (`off`, `charge`, `solar`), *Wanted current* (A) and *Wanted phases*; the user's automation follows them. The power sensor is required.
+- *Follows the sun itself*: with *Solar only* Control asks for `solar` and the charger follows the surplus.
+- Not followed (asked to charge, nothing drawn for five minutes with a car connected; or still charging two minutes after `off`): reason `automation_not_following` and a notice in *Repairs*.
+- The panel gets `control: automation`, `request`, `target_current` and `target_phases` per charger.
+
 ### 0.1.58 — Heat pump: boost the heating curve offset too
 - A heat pump with the setpoint way of control can get a *Heating curve offset* (a `number` or `input_number` of its integration). In a boost block Control raises it by *Offset boost* (default +3 K, on the entity's step, never above *Highest offset* or the entity's maximum) and puts the old offset back after; only while heating. With *Raise the setpoint too* off, only the offset. Same rules as the setpoint: one captain, the grid first, shadow, kept over a restart.
 - The panel gets `curve_offset` (`now`, `base`, `boost`, `max`) per climate, or null.
