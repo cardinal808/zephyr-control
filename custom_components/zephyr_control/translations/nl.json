@@ -882,9 +882,9 @@
     "sets_breaker": {
       "options": {
         "none": "Nee",
-        "L1": "Ja, fase L1",
-        "L2": "Ja, fase L2",
-        "L3": "Ja, fase L3",
+        "l1": "Ja, fase L1",
+        "l2": "Ja, fase L2",
+        "l3": "Ja, fase L3",
         "all": "Ja, alle drie de fasen"
       }
     }

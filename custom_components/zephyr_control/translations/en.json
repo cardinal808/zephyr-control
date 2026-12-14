@@ -882,9 +882,9 @@
     "sets_breaker": {
       "options": {
         "none": "No",
-        "L1": "Yes, phase L1",
-        "L2": "Yes, phase L2",
-        "L3": "Yes, phase L3",
+        "l1": "Yes, phase L1",
+        "l2": "Yes, phase L2",
+        "l3": "Yes, phase L3",
         "all": "Yes, all three phases"
       }
     }

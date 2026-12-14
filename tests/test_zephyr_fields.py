@@ -24,8 +24,8 @@ def test_block_battery() -> None:
 
 def test_sets_breaker() -> None:
     assert sets_breaker(None, True, _link()) == {}
-    assert sets_breaker("L2", True, _link()) == {"sets_breaker": "L2"}
+    assert sets_breaker("l2", True, _link()) == {"sets_breaker": "L2"}
     assert sets_breaker("all", False, _link()) == {}  # no power meter: ZEPHYR cannot use it
     assert sets_breaker("none", False, _link()) == {"sets_breaker": "none"}  # clearing needs no meter
-    assert sets_breaker("L1", True, _link(version="0.8.497")) == {}  # ZEPHYR does not know the field yet
-    assert sets_breaker("L1", True, _link(version=None)) == {}
+    assert sets_breaker("l1", True, _link(version="0.8.497")) == {}  # ZEPHYR does not know the field yet
+    assert sets_breaker("l1", True, _link(version=None)) == {}

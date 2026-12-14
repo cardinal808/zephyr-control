@@ -40,4 +40,4 @@ def sets_breaker(choice: str | None, has_power: bool, link: ZephyrLink) -> dict[
             return {}
     except AwesomeVersionException:
         return {}
-    return {CONF_SETS_BREAKER: choice}
+    return {CONF_SETS_BREAKER: choice.upper() if choice in ("l1", "l2", "l3") else choice}
