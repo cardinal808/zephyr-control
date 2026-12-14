@@ -560,3 +560,48 @@ async def test_the_flow_refuses_a_counter_per_run(hass: HomeAssistant) -> None:
     result = await flows.async_configure(result["flow_id"], {"kind": "airco", "control": "climate"})
     result = await flows.async_configure(result["flow_id"], {**device, "energy_entity": "sensor.test_airco_energy_usage_cycle"})
     assert result["errors"] == {"energy_entity": "energy_per_run"}
+
+
+async def test_down_at_an_expensive_moment_and_back(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    Zephyr(hass, [*ALL, "plan_avoid"], power_w=1500)
+    Avoid(hass)
+    airco = Airco(hass)
+    runner = await _setup(hass, {**AIRCO, "avoid_action": "lower", "avoid_lower": 2.0})
+    airco.register()
+    modes = _hvac(hass, airco)
+    await runner.async_set_avoid(True)
+    assert modes == [] and airco.writes == [18.0] and runner.state == "avoiding"  # on, but 2 °C down
+    data = runner.as_dict()
+    assert data["avoid_action"] == "lower" and data["lowered"] == {"setpoint": 20.0, "written": 18.0} and data["avoid_until"]
+
+    # The block ends: Control puts back its own setting; the airco was never off.
+    freezer.tick(timedelta(hours=1, minutes=1))
+    await runner._loop()
+    await hass.async_block_till_done()
+    assert airco.writes[:2] == [18.0, 20.0] and runner.as_dict()["lowered"] is None and modes == []
+
+
+async def test_down_and_someone_changes_it(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    Zephyr(hass, [*ALL, "plan_avoid"], power_w=1500)
+    Avoid(hass)
+    airco = Airco(hass)
+    runner = await _setup(hass, {**AIRCO, "avoid_action": "lower"})
+    airco.register()
+    await runner.async_set_avoid(True)
+    assert airco.writes == [18.0]
+    airco.set("heat", 21.0)  # the user
+    freezer.tick(timedelta(minutes=5))
+    await runner._loop()
+    freezer.tick(timedelta(hours=1))
+    await runner._loop()
+    await hass.async_block_till_done()
+    assert airco.writes[0] == 18.0 and 20.0 not in airco.writes  # theirs: the old setpoint is not put back
+    assert runner.as_dict()["lowered"] is None
+
+
+async def test_off_at_expensive_moments_is_only_for_the_airco(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    Zephyr(hass, [*ALL, "plan_avoid"], power_w=1500)
+    Avoid(hass)
+    Airco(hass)
+    runner = await _setup(hass, {**AIRCO, "kind": "heat_pump"})
+    assert runner.as_dict()["avoid"] is None  # H10

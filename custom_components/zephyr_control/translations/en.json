@@ -531,7 +531,9 @@
             "avoid_block_min": "Off at most in one go",
             "avoid_day_min": "Off at most per day",
             "avoid_min_temp": "Not off below (heating)",
-            "avoid_max_temp": "Not off above (cooling)"
+            "avoid_max_temp": "Not off above (cooling)",
+            "avoid_action": "At expensive moments",
+            "avoid_lower": "Turn down by"
           },
           "data_description": {
             "climate_entity": "The airco or heat pump room unit. Control only boosts while it already heats or cools; it never switches it on or off or changes its mode.",
@@ -542,7 +544,9 @@
             "power_w": "Roughly what the device draws while boosting.",
             "ready_by": "The boost of a day is done by then, before the expensive evening.",
             "avoid_block_min": "Off at expensive moments: ZEPHYR plans no longer off-block than this. Control switches the airco off, never on again.",
-            "avoid_min_temp": "Below this room temperature Control does not switch off while heating."
+            "avoid_min_temp": "Below this room temperature Control does not switch off while heating.",
+            "avoid_action": "Switch off (Control does not switch it on again; you get a notification), or turn the setpoint down and put it back after the moment (the airco stays on). Only works with ZEPHYR's expensive moments.",
+            "avoid_lower": "Only with Turn down: °C down when heating, up when cooling."
           }
         },
         "climate": {
@@ -562,7 +566,9 @@
             "avoid_block_min": "Off at most in one go",
             "avoid_day_min": "Off at most per day",
             "avoid_min_temp": "Not off below (heating)",
-            "avoid_max_temp": "Not off above (cooling)"
+            "avoid_max_temp": "Not off above (cooling)",
+            "avoid_action": "At expensive moments",
+            "avoid_lower": "Turn down by"
           },
           "data_description": {
             "climate_entity": "The airco or heat pump room unit. Control only boosts while it already heats or cools; it never switches it on or off or changes its mode.",
@@ -573,7 +579,9 @@
             "power_w": "Roughly what the device draws while boosting.",
             "ready_by": "The boost of a day is done by then, before the expensive evening.",
             "avoid_block_min": "Off at expensive moments: ZEPHYR plans no longer off-block than this. Control switches the airco off, never on again.",
-            "avoid_min_temp": "Below this room temperature Control does not switch off while heating."
+            "avoid_min_temp": "Below this room temperature Control does not switch off while heating.",
+            "avoid_action": "Switch off (Control does not switch it on again; you get a notification), or turn the setpoint down and put it back after the moment (the airco stays on). Only works with ZEPHYR's expensive moments.",
+            "avoid_lower": "Only with Turn down: °C down when heating, up when cooling."
           }
         },
         "water_heater": {
@@ -825,6 +833,12 @@
         "water_heater": "Water temperature (water heater)",
         "sg_ready": "SG-ready (two relays)",
         "switch": "Switch"
+      }
+    },
+    "avoid_action": {
+      "options": {
+        "off": "Switch off",
+        "lower": "Turn the setpoint down, and back after"
       }
     }
   },

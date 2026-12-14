@@ -531,7 +531,9 @@
             "avoid_block_min": "Hoogstens aaneen uit",
             "avoid_day_min": "Hoogstens per dag uit",
             "avoid_min_temp": "Niet uit onder (verwarmen)",
-            "avoid_max_temp": "Niet uit boven (koelen)"
+            "avoid_max_temp": "Niet uit boven (koelen)",
+            "avoid_action": "Op dure momenten",
+            "avoid_lower": "Omlaag met"
           },
           "data_description": {
             "climate_entity": "De airco of de kamerunit van de warmtepomp. Control boost alleen als hij al verwarmt of koelt; hij zet hem nooit aan of uit en verandert de modus niet.",
@@ -542,7 +544,9 @@
             "power_w": "Ongeveer wat het apparaat trekt tijdens een boost.",
             "ready_by": "De boost van een dag is dan klaar, voor de dure avond.",
             "avoid_block_min": "Uit op dure momenten: ZEPHYR plant geen langer uit-blok dan dit. Control zet de airco uit, nooit weer aan.",
-            "avoid_min_temp": "Onder deze kamertemperatuur zet Control hem bij verwarmen niet uit."
+            "avoid_min_temp": "Onder deze kamertemperatuur zet Control hem bij verwarmen niet uit.",
+            "avoid_action": "Uitzetten (Control zet hem niet weer aan; je krijgt een melding), of het setpoint omlaag en na het moment terug (de airco blijft aan). Werkt alleen met de dure momenten van ZEPHYR.",
+            "avoid_lower": "Alleen bij Omlaag: °C omlaag bij verwarmen, omhoog bij koelen."
           }
         },
         "climate": {
@@ -562,7 +566,9 @@
             "avoid_block_min": "Hoogstens aaneen uit",
             "avoid_day_min": "Hoogstens per dag uit",
             "avoid_min_temp": "Niet uit onder (verwarmen)",
-            "avoid_max_temp": "Niet uit boven (koelen)"
+            "avoid_max_temp": "Niet uit boven (koelen)",
+            "avoid_action": "Op dure momenten",
+            "avoid_lower": "Omlaag met"
           },
           "data_description": {
             "climate_entity": "De airco of de kamerunit van de warmtepomp. Control boost alleen als hij al verwarmt of koelt; hij zet hem nooit aan of uit en verandert de modus niet.",
@@ -573,7 +579,9 @@
             "power_w": "Ongeveer wat het apparaat trekt tijdens een boost.",
             "ready_by": "De boost van een dag is dan klaar, voor de dure avond.",
             "avoid_block_min": "Uit op dure momenten: ZEPHYR plant geen langer uit-blok dan dit. Control zet de airco uit, nooit weer aan.",
-            "avoid_min_temp": "Onder deze kamertemperatuur zet Control hem bij verwarmen niet uit."
+            "avoid_min_temp": "Onder deze kamertemperatuur zet Control hem bij verwarmen niet uit.",
+            "avoid_action": "Uitzetten (Control zet hem niet weer aan; je krijgt een melding), of het setpoint omlaag en na het moment terug (de airco blijft aan). Werkt alleen met de dure momenten van ZEPHYR.",
+            "avoid_lower": "Alleen bij Omlaag: °C omlaag bij verwarmen, omhoog bij koelen."
           }
         },
         "water_heater": {
@@ -825,6 +833,12 @@
         "water_heater": "Watertemperatuur (boiler)",
         "sg_ready": "SG-ready (twee relais)",
         "switch": "Schakelaar"
+      }
+    },
+    "avoid_action": {
+      "options": {
+        "off": "Uitzetten",
+        "lower": "Setpoint omlaag, daarna terug"
       }
     }
   },

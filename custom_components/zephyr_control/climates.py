@@ -11,9 +11,13 @@ from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 
 from .appliances import ApplianceConfigError
 from .const import (
+    AVOID_ACTIONS,
+    AVOID_OFF,
     CLIMATE_KINDS,
+    CONF_AVOID_ACTION,
     CONF_AVOID_BLOCK,
     CONF_AVOID_DAY,
+    CONF_AVOID_LOWER,
     CONF_AVOID_MAX_TEMP,
     CONF_AVOID_MIN_TEMP,
     CONF_BOOST_KWH,
@@ -37,6 +41,7 @@ from .const import (
     CONTROLS,
     DEFAULT_AVOID_BLOCK,
     DEFAULT_AVOID_DAY,
+    DEFAULT_AVOID_LOWER,
     DEFAULT_AVOID_MAX_TEMP,
     DEFAULT_AVOID_MIN_TEMP,
     DEFAULT_BOOST_KWH,
@@ -77,6 +82,9 @@ class Climate:
     avoid_day_min: int = DEFAULT_AVOID_DAY
     avoid_min_temp: float = DEFAULT_AVOID_MIN_TEMP
     avoid_max_temp: float = DEFAULT_AVOID_MAX_TEMP
+    avoid_action: str = AVOID_OFF
+    """At an expensive moment: switch off, or turn the setpoint down by ``avoid_lower`` and back after."""
+    avoid_lower: float = DEFAULT_AVOID_LOWER
     """The boost of a day must be done by then (the evening, before the expensive hours)."""
     zephyr_consumer: str | None = None
     """Taken over from this ZEPHYR consumer (importer.py): starts in boost mode *shadow*."""
@@ -107,6 +115,8 @@ class Climate:
             avoid_day_min=int(data.get(CONF_AVOID_DAY, DEFAULT_AVOID_DAY)),
             avoid_min_temp=float(data.get(CONF_AVOID_MIN_TEMP, DEFAULT_AVOID_MIN_TEMP)),
             avoid_max_temp=float(data.get(CONF_AVOID_MAX_TEMP, DEFAULT_AVOID_MAX_TEMP)),
+            avoid_action=str(data[CONF_AVOID_ACTION]) if data.get(CONF_AVOID_ACTION) in AVOID_ACTIONS else AVOID_OFF,
+            avoid_lower=float(data.get(CONF_AVOID_LOWER, DEFAULT_AVOID_LOWER)),
         )
 
     def as_diagnostics(self) -> dict[str, Any]:

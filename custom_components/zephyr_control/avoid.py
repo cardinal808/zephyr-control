@@ -8,7 +8,11 @@
   (``left_off``) with a notification; the user switches it on, in the panel with *Turn on again*
   (Control then puts back the mode and setpoint from before; that is the user's act).
 - **One captain**: switched on by someone else during a block: no more off today. Already off:
-  nothing. Only ``climate`` devices (H10, proposal).
+  nothing. Only an airco with a ``climate`` entity (H10).
+- **Or down** (H6, a choice per airco): the setpoint ``avoid_lower`` °C down (heating) or up
+  (cooling) in the block, and back after it. The airco stays on; Control only puts back its own
+  setting, and only when nobody changed the setpoint in between (then it leaves it and stops for
+  today). The room limits apply: past them the setpoint goes back early.
 """
 
 from __future__ import annotations
@@ -22,7 +26,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
-from .const import CL_AVOIDING, CL_IDLE, CONTROL_CLIMATE, DOMAIN, LOGGER, ZEPHYR
+from .const import AIRCO, AVOID_LOWER, CL_AVOIDING, CL_IDLE, CONTROL_CLIMATE, DOMAIN, LOGGER, ZEPHYR
 
 if TYPE_CHECKING:
     from .boosters import Reading
@@ -68,10 +72,14 @@ class Avoider:
         self.paused_until: datetime | None = _parse(stored.get("avoid_paused_until"))
         self.notified: bool = bool(stored.get("avoid_notified"))
         self.planned_for: datetime | None = None
+        lowered = stored.get("avoid_lowered")
+        self.lowered: dict[str, Any] | None = lowered if isinstance(lowered, dict) else None
+        """While turned down: ``{setpoint, written, until}`` (the setpoint from before, Control's, the block end)."""
 
     @property
     def applies(self) -> bool:
-        return self.runner.climate.control == CONTROL_CLIMATE
+        c = self.runner.climate
+        return c.control == CONTROL_CLIMATE and c.kind == AIRCO  # H10: only the airco for now
 
     def store(self) -> dict[str, Any]:
         return {
@@ -83,6 +91,7 @@ class Avoider:
             "avoid_done": sorted(self.done),
             "avoid_paused_until": self.paused_until.isoformat() if self.paused_until else None,
             "avoid_notified": self.notified,
+            "avoid_lowered": self.lowered,
         }
 
     # --- the user --------------------------------------------------------------------------
@@ -91,6 +100,7 @@ class Avoider:
         self.on = on
         if not on:
             await self._clear()
+            await self._raise_again()
         self.planned_for = None
         self.runner._persist()
 
@@ -178,6 +188,8 @@ class Avoider:
         self.done = {d for d in self.done if (_parse(d) or now) > now - timedelta(days=2)}
 
         block = self.current(now)
+        if self.runner.climate.avoid_action == AVOID_LOWER or self.lowered is not None:
+            return await self._step_lower(now, block, hvac, room, reading)
         if block is None:
             return self._show_left_off(now)
         key = block[0].isoformat()
@@ -216,6 +228,81 @@ class Avoider:
         await self.hass.services.async_call(
             "climate", "set_hvac_mode", {"entity_id": r.climate.climate_entity, "hvac_mode": OFF}, blocking=True
         )
+        r._persist()
+        r._set_reason_state(EXPENSIVE, CL_AVOIDING)
+        return True
+
+    # --- or down --------------------------------------------------------------------------------
+
+    def _setpoint(self) -> float | None:
+        state = self.hass.states.get(self.runner.climate.climate_entity)
+        value = state.attributes.get(ATTR_TEMPERATURE) if state is not None else None
+        return float(value) if isinstance(value, int | float) else None
+
+    async def _write(self, setpoint: float) -> None:
+        await self.hass.services.async_call(
+            "climate", "set_temperature", {"entity_id": self.runner.climate.climate_entity, ATTR_TEMPERATURE: setpoint}, blocking=True
+        )
+
+    async def _raise_again(self) -> None:
+        """Put back the setpoint from before, only when it is still Control's (one captain)."""
+        lowered, self.lowered = self.lowered, None
+        if lowered is None:
+            return
+        now_sp = self._setpoint()
+        if now_sp is not None and abs(now_sp - float(lowered["written"])) < 0.05:
+            await self._write(float(lowered["setpoint"]))
+        self.runner._persist()
+
+    async def _step_lower(
+        self, now: datetime, block: tuple[datetime, datetime] | None, hvac: str | None, room: float | None, reading: Reading
+    ) -> bool:
+        r, c = self.runner, self.runner.climate
+        if self.lowered is not None:
+            until = _parse(self.lowered.get("until"))
+            now_sp = self._setpoint()
+            changed = now_sp is None or abs(now_sp - float(self.lowered["written"])) >= 0.05 or hvac not in (HEAT, COOL)
+            if changed:
+                # Someone else set it (or switched mode or off): theirs now; no more today, nothing put back.
+                self.lowered = None
+                self.paused_until = dt_util.as_utc(dt_util.start_of_local_day() + timedelta(days=1))
+                r._persist()
+                return False
+            too_far = (hvac == HEAT and room is not None and room < c.avoid_min_temp) or (
+                hvac == COOL and room is not None and room > c.avoid_max_temp
+            )
+            if until is None or now >= until or block is None or c.avoid_action != AVOID_LOWER or too_far:
+                await self._raise_again()
+                r.reason = (TOO_COLD if hvac == HEAT else TOO_WARM) if too_far else None
+                return False
+            r._set_reason_state(EXPENSIVE, CL_AVOIDING)
+            return True
+        if block is None or c.avoid_action != AVOID_LOWER:
+            return False
+        key = block[0].isoformat()
+        if key in self.done or (self.paused_until is not None and now < self.paused_until):
+            return False
+        if hvac not in (HEAT, COOL):
+            return False
+        if hvac == HEAT and room is not None and room < c.avoid_min_temp:
+            r.reason = TOO_COLD
+            return False
+        if hvac == COOL and room is not None and room > c.avoid_max_temp:
+            r.reason = TOO_WARM
+            return False
+        await r._end(reading)  # the boost back first
+        setpoint = self._setpoint()
+        self.done.add(key)
+        if setpoint is None:
+            r._persist()
+            return False
+        if r.in_shadow:
+            r._persist()
+            r._set_reason_state(EXPENSIVE, CL_AVOIDING)
+            return True
+        written = setpoint - c.avoid_lower if hvac == HEAT else setpoint + c.avoid_lower
+        self.lowered = {"setpoint": setpoint, "written": written, "until": block[1].isoformat()}
+        await self._write(written)
         r._persist()
         r._set_reason_state(EXPENSIVE, CL_AVOIDING)
         return True
@@ -261,7 +348,10 @@ class Avoider:
         return {
             "avoid": self.on,
             "avoid_blocks": [{"start": iso(s), "end": iso(e)} for s, e in self.blocks if e > now - timedelta(hours=12)],
-            "avoid_until": iso(block[1]) if block and self.left_off_since is not None else None,
+            "avoid_until": iso(block[1]) if block and (self.left_off_since is not None or self.lowered is not None) else None,
+            "avoid_action": c.avoid_action,
+            "avoid_lower": c.avoid_lower,
+            "lowered": {"setpoint": self.lowered["setpoint"], "written": self.lowered["written"]} if self.lowered else None,
             "avoid_saving_eur": self.saving_eur,
             "left_off_since": iso(self.left_off_since),
             "before_off": self.before_off,
