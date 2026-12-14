@@ -306,3 +306,10 @@ CONF_SETS_BREAKER: Final = "sets_breaker"
 SETS_BREAKERS: Final = ("none", "l1", "l2", "l3", "all")
 """Lower case in Control (translation keys); ZEPHYR wants L1, L2, L3."""
 SETS_BREAKER_SINCE: Final = "0.8.498"
+
+# Heat pump: boost the heating curve offset too (issue #59).
+CONF_CURVE: Final = "curve_offset_entity"
+CONF_CURVE_BOOST: Final = "curve_offset_boost"
+CONF_CURVE_MAX: Final = "curve_offset_max"
+CONF_CURVE_SETPOINT: Final = "curve_with_setpoint"
+DEFAULT_CURVE_BOOST: Final = 3.0

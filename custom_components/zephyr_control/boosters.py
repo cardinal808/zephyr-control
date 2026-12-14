@@ -5,6 +5,8 @@ boost. The runner (climate_runner.py) does the rest the same for all: the plan, 
 captain and the grid.
 
 - climate (C6a): ``(hvac, setpoint)``; boost the setpoint up while heating, down while cooling;
+  with a heating curve offset (#59): ``(hvac, setpoint, offset)``, the offset up while heating,
+  the setpoint too unless the user turned that off;
 - water_heater (C6b): ``(operation, target)``; boost the target up;
 - sg_ready (C6c): ``(contact 1, contact 2)``; only from state 2 (normal: off, off) to state 3
   (recommended on: off, on). State 1 (the grid operator's block) or 4 is someone else's: left alone;
@@ -108,6 +110,77 @@ class Booster:
         return _float(value[1]) if value is not None else None
 
 
+class CurveBooster(Booster):
+    """A heat pump with a heating curve offset: the water gets warmer, so the house warms faster.
+
+    The setpoint often only decides on or off; the offset makes it work harder. Only up and only
+    while heating (H1); Control puts back the offset it found, like the setpoint.
+    """
+
+    @property
+    def entities(self) -> list[str]:
+        return [self.device.climate_entity, str(self.device.curve_entity)]
+
+    def _offset_state(self) -> tuple[float | None, float, float | None]:
+        """(offset now, step, max) of the offset entity."""
+        state = self.hass.states.get(str(self.device.curve_entity))
+        if state is None:
+            return None, 0.5, self.device.curve_max
+        top = self.device.curve_max if self.device.curve_max is not None else _float(state.attributes.get("max"))
+        return _float(state.state), _float(state.attributes.get("step")) or 0.5, top
+
+    def read(self) -> Reading:
+        reading = super().read()
+        if reading.value is None:
+            return reading
+        offset = self._offset_state()[0]
+        curve = self.hass.states.get(str(self.device.curve_entity))
+        updated = reading.last_updated
+        if curve is not None and (updated is None or curve.last_updated > updated):
+            updated = curve.last_updated  # a change of the offset counts like one of the setpoint (one captain)
+        return Reading((*reading.value, offset), ready=reading.ready, reason=reading.reason, last_updated=updated)
+
+    def boost(self, value: Value) -> Value | None:
+        mode, setpoint, offset = value[0], value[1], _offset(value)
+        if self.device.curve_setpoint:
+            boosted = super().boost((mode, setpoint))
+            target_sp = boosted[1] if boosted is not None else setpoint
+        else:
+            target_sp = setpoint
+        target_off = offset
+        if mode == HEAT and offset is not None:
+            _, step, top = self._offset_state()
+            wanted = offset + self.device.curve_boost
+            if top is not None:
+                wanted = min(wanted, top)
+            wanted = round(round(wanted / step) * step, 2)
+            target_off = wanted if wanted > offset else offset
+        if abs(target_sp - setpoint) < 0.05 and (offset is None or target_off is None or abs(target_off - offset) < 0.001):
+            return None
+        return (mode, target_sp, target_off)
+
+    def same(self, a: Value, b: Value) -> bool:
+        oa, ob = _offset(a), _offset(b)
+        offsets = (oa is None and ob is None) or (oa is not None and ob is not None and abs(oa - ob) < 0.001)
+        return super().same(a, b) and offsets
+
+    async def write(self, value: Value) -> None:
+        now = self.read().value
+        if now is None or abs(float(now[1]) - float(value[1])) >= 0.05:
+            await super().write(value)
+        offset = _offset(value)
+        if offset is not None and (now is None or _offset(now) is None or abs(float(_offset(now) or 0) - offset) >= 0.001):
+            entity = str(self.device.curve_entity)
+            await self.hass.services.async_call(entity.split(".")[0], "set_value", {"entity_id": entity, "value": offset}, blocking=True)
+
+    def offset(self, value: Value | None) -> float | None:
+        return _offset(value) if value is not None else None
+
+
+def _offset(value: Value) -> float | None:
+    return _float(value[2]) if len(value) > 2 else None
+
+
 class WaterBooster(Booster):
     """Hot water: the target temperature of a water_heater entity, only up."""
 
@@ -167,7 +240,7 @@ class RelayBooster(Booster):
 
 def booster_for(hass: HomeAssistant, device: Climate) -> Booster:
     if device.control == CONTROL_CLIMATE:
-        return Booster(hass, device)
+        return CurveBooster(hass, device) if device.curve_entity else Booster(hass, device)
     if device.control == CONTROL_WATER:
         return WaterBooster(hass, device)
     if device.control == CONTROL_SG_READY:
