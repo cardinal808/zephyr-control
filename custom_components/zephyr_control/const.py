@@ -322,3 +322,21 @@ CONF_CURVE_BOOST: Final = "curve_offset_boost"
 CONF_CURVE_MAX: Final = "curve_offset_max"
 CONF_CURVE_SETPOINT: Final = "curve_with_setpoint"
 DEFAULT_CURVE_BOOST: Final = 3.0
+
+# More shapes of a generic charger (plan L1, L2, L4): what *charge* is, besides a switch.
+CONF_CHARGE_INVERTED: Final = "charge_inverted"
+"""The switch pauses: on = paused (e.g. *pause session*)."""
+CONF_STOP: Final = "stop_entity"
+"""With a start button as *charge*: the button (or script) that stops."""
+CONF_SELECT_OFF: Final = "select_off"
+CONF_SELECT_CHARGE: Final = "select_charge"
+CONF_SELECT_SOLAR: Final = "select_solar"
+"""With a mode select as *charge*: its options for off, charge and (optionally) the charger's own solar mode."""
+CONF_PHASE_ONE: Final = "phase_one_option"
+CONF_PHASE_THREE: Final = "phase_three_option"
+"""With a select as the phase switch: its options for one and three phases."""
+CHARGE_BY_SWITCH: Final = "switch"
+CHARGE_BY_SELECT: Final = "select"
+CHARGE_BY_BUTTONS: Final = "buttons"
+SELECT_DOMAINS: Final = ("select", "input_select")
+BUTTON_DOMAINS: Final = ("button", "input_button", "script")

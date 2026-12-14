@@ -25,6 +25,7 @@ from .const import (
     BLOCK_BATTERY_HOLD,
     BLOCK_BATTERY_LIMIT,
     BRAND_ADAPTERS,
+    BUTTON_DOMAINS,
     CHARGER_ADAPTERS,
     CLIMATE_KINDS,
     CONF_ADAPTER,
@@ -39,6 +40,7 @@ from .const import (
     CONF_BLOCK_BATTERY,
     CONF_BLOCK_BATTERY_W,
     CONF_BOOST_KWH,
+    CONF_CHARGE_INVERTED,
     CONF_CHARGE_POWER,
     CONF_CHARGE_SWITCH,
     CONF_CLIMATE,
@@ -72,7 +74,9 @@ from .const import (
     CONF_NAME,
     CONF_OFFSET,
     CONF_PHASE_LINE,
+    CONF_PHASE_ONE,
     CONF_PHASE_SWITCH,
+    CONF_PHASE_THREE,
     CONF_PHASES,
     CONF_PLAN_END,
     CONF_PLAN_START,
@@ -82,6 +86,9 @@ from .const import (
     CONF_READY_BY,
     CONF_RELAY_2,
     CONF_RUNNING_W,
+    CONF_SELECT_CHARGE,
+    CONF_SELECT_OFF,
+    CONF_SELECT_SOLAR,
     CONF_SELF_SOLAR,
     CONF_SESSION_ENERGY,
     CONF_SETS_BREAKER,
@@ -89,6 +96,7 @@ from .const import (
     CONF_SOC,
     CONF_START,
     CONF_STATUS,
+    CONF_STOP,
     CONF_SWITCH,
     CONF_TARGET_KWH,
     CONF_TARGET_SOC,
@@ -140,6 +148,7 @@ from .const import (
     PEBLAR,
     PHASE_LINES,
     PLUG,
+    SELECT_DOMAINS,
     SETS_BREAKERS,
     SUBENTRY_APPLIANCE,
     SUBENTRY_CAR,
@@ -588,15 +597,46 @@ def _charger_entity_fields(hass: HomeAssistant, adapter: str, values: dict[str, 
             vol.Optional(CONF_SELF_SOLAR, default=bool(values.get(CONF_SELF_SOLAR, False))): selector.BooleanSelector(),
         }
     return {
-        _req(CONF_CHARGE_SWITCH, values): _entity(["switch"]),
+        _req(CONF_CHARGE_SWITCH, values): _entity(["switch", "input_boolean", *SELECT_DOMAINS, *BUTTON_DOMAINS]),
+        vol.Optional(CONF_CHARGE_INVERTED, default=bool(values.get(CONF_CHARGE_INVERTED, False))): selector.BooleanSelector(),
+        _opt(CONF_STOP, values): _entity(list(BUTTON_DOMAINS)),
         _opt(CONF_CURRENT, values): _entity(["number", "input_number"]),
         _opt(CONF_CONNECTED, values): _entity(["binary_sensor", "sensor"]),
         vol.Optional(CONF_ASSUMED, default=bool(values.get(CONF_ASSUMED, False))): selector.BooleanSelector(),
         _opt(CONF_POWER, values): _entity(["sensor"], "power"),
         _opt(CONF_SESSION_ENERGY, values): _entity(["sensor"], "energy"),
         _opt(CONF_ENERGY, values): _entity(["sensor"], "energy"),
-        _opt(CONF_PHASE_SWITCH, values): _entity(["switch"]),
+        _opt(CONF_PHASE_SWITCH, values): _entity(["switch", "input_boolean", "number", "input_number", *SELECT_DOMAINS]),
     }
+
+
+def _option_select(hass: HomeAssistant, entity_id: str | None, chosen: str | None) -> selector.SelectSelector:
+    return selector.SelectSelector(
+        selector.SelectSelectorConfig(
+            options=_state_options(hass, entity_id, [chosen] if chosen else []),
+            custom_value=True,
+            mode=selector.SelectSelectorMode.DROPDOWN,
+        )
+    )
+
+
+def _needs_options(values: dict[str, Any]) -> bool:
+    """A mode select as *charge*, or a select as the phase switch: which options mean what."""
+    return any(str(values.get(key) or "").split(".")[0] in SELECT_DOMAINS for key in (CONF_CHARGE_SWITCH, CONF_PHASE_SWITCH))
+
+
+def _option_fields(hass: HomeAssistant, values: dict[str, Any]) -> dict[Any, Any]:
+    fields: dict[Any, Any] = {}
+    charge = values.get(CONF_CHARGE_SWITCH)
+    if str(charge or "").split(".")[0] in SELECT_DOMAINS:
+        for key in (CONF_SELECT_OFF, CONF_SELECT_CHARGE):
+            fields[_req(key, values)] = _option_select(hass, charge, values.get(key))
+        fields[_opt(CONF_SELECT_SOLAR, values)] = _option_select(hass, charge, values.get(CONF_SELECT_SOLAR))
+    phase = values.get(CONF_PHASE_SWITCH)
+    if str(phase or "").split(".")[0] in SELECT_DOMAINS:
+        for key in (CONF_PHASE_ONE, CONF_PHASE_THREE):
+            fields[_req(key, values)] = _option_select(hass, phase, values.get(key))
+    return fields
 
 
 def _state_options(hass: HomeAssistant, entity_id: str | None, chosen: list[str]) -> list[str]:
@@ -682,6 +722,15 @@ def _clean_charger(base: dict[str, Any], user_input: dict[str, Any]) -> dict[str
         data.pop(CONF_CONNECTED_STATES, None)
     if data.get(CONF_ASSUMED):
         data.pop(CONF_CONNECTED_STATES, None)
+    domain = str(data.get(CONF_CHARGE_SWITCH) or "").split(".")[0]
+    if domain not in SELECT_DOMAINS:
+        for key in (CONF_SELECT_OFF, CONF_SELECT_CHARGE, CONF_SELECT_SOLAR):
+            data.pop(key, None)
+    if domain not in BUTTON_DOMAINS:
+        data.pop(CONF_STOP, None)
+    if str(data.get(CONF_PHASE_SWITCH) or "").split(".")[0] not in SELECT_DOMAINS:
+        data.pop(CONF_PHASE_ONE, None)
+        data.pop(CONF_PHASE_THREE, None)
     for key in (CONF_PHASES, CONF_MIN_A, CONF_MAX_A, CONF_TARGET_SOC, CONF_FIXED_W, CONF_BLOCK_BATTERY_W):
         if key in data:
             data[key] = int(data[key])
@@ -815,6 +864,8 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
             errors = _counter_errors(self.hass, user_input) or await self._known.check(self.hass, self._get_entry(), user_input)
         if user_input is not None and not errors:
             self._base = _clean_charger(self._base, user_input)
+            if _needs_options(self._base):
+                return await self.async_step_options()
             if _uses_states(adapter, self._base):
                 return await self.async_step_connected_states()
             self._base.pop(CONF_CONNECTED_STATES, None)
@@ -825,6 +876,16 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
             errors=errors,
             description_placeholders={"adapter": adapter, **self._known.placeholders},
         )
+
+    async def async_step_options(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """A mode select as *charge* or a select for the phases: which of its options mean what."""
+        if user_input is not None:
+            self._base = _clean_charger(self._base, user_input)
+            if _uses_states(self._base[CONF_ADAPTER], self._base):
+                return await self.async_step_connected_states()
+            self._base.pop(CONF_CONNECTED_STATES, None)
+            return await self.async_step_settings()
+        return self.async_show_form(step_id="options", data_schema=vol.Schema(_option_fields(self.hass, self._base)))
 
     async def async_step_connected_states(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """*Car connected* is a status sensor: which of its states mean a car is plugged in."""
@@ -889,7 +950,7 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
                     self.hass, values
                 )[next(iter(_connected_states_field(self.hass, values)))],
             }
-        fields = {**fields, **_charger_settings_fields(values, _car_choices(entry))}
+        fields = {**fields, **_option_fields(self.hass, values), **_charger_settings_fields(values, _car_choices(entry))}
         return self.async_show_form(
             step_id="reconfigure", data_schema=vol.Schema(fields), errors=errors, description_placeholders=self._known.placeholders
         )

@@ -68,6 +68,7 @@ from .charger_adapters import CHARGING_W, ChargerAdapter, charger_adapter_for
 from .chargers import Charger
 from .const import (
     AUTOMATION_NOT_FOLLOWING,
+    CHARGE_BY_BUTTONS,
     CHARGE_MODES,
     CHARGE_NOW,
     CHARGE_OFF,
@@ -253,6 +254,7 @@ class ChargerRunner:
         self.target_w = 0
         self._save = save
         self._written_on: bool | None = None
+        self._written_solar = False
         self._written_amps: int | None = None
         self._written_at: datetime | None = None
         self._off_at: datetime | None = None
@@ -539,7 +541,8 @@ class ChargerRunner:
             elif self._replan_due(now, remaining):
                 await self._plan(remaining)
         wanted = self._wanted_w(now, remaining)
-        if self.charger.automation and self.charger.self_solar and self.mode == CHARGE_SOLAR and remaining > 0.05:
+        self.adapter.solar = self.mode == CHARGE_SOLAR and self.charger.follows_solar
+        if self.adapter.solar and remaining > 0.05:
             wanted = self._min_w()  # the charger follows the sun itself: Control only asks for *solar*
         await self._phases(now)
         allowed = self._allowed_w(wanted)
@@ -857,10 +860,11 @@ class ChargerRunner:
             if self.adapter.current_a() != amps:
                 await self.adapter.async_set_current(amps)
             self._written_amps, self._written_at = amps, now
-        if on != self._written_on:
-            if self.adapter.switch_on() != on:
+        solar = on and self.adapter.solar
+        if on != self._written_on or solar != self._written_solar:
+            if self.adapter.needs_write(on):
                 await self.adapter.async_switch(on)
-            self._written_on, self._written_at = on, now
+            self._written_on, self._written_solar, self._written_at = on, solar, now
             if on:
                 self._on_since = now
             else:
@@ -870,13 +874,14 @@ class ChargerRunner:
         """The switch or the current differs from what Control set, changed well after its write."""
         if self._written_at is None:
             return None
-        for entity_id, mine in ((self.charger.charge_switch, self._written_on), (self.charger.current_entity, self._written_amps)):
+        switch = self.charger.charge_switch if self.charger.charge_by != CHARGE_BY_BUTTONS else None  # buttons have no state
+        for entity_id, mine in ((switch, self._written_on), (self.charger.current_entity, self._written_amps)):
             if entity_id is None or mine is None:
                 continue
             state = self.hass.states.get(entity_id)
             if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
                 continue
-            value: Any = state.state == "on" if isinstance(mine, bool) else _float(state.state)
+            value: Any = self.adapter.switch_on() if isinstance(mine, bool) else _float(state.state)
             if value != mine and state.last_changed > self._written_at + FOREIGN_AFTER:
                 return OTHER_CAPTAIN
         return None

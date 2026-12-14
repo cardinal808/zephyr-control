@@ -56,6 +56,15 @@ Each appliance gets a sensor *State* (idle, planned, waiting, starting, running,
 
 **Other integrations** (Wallbox, Easee, Zaptec, Alfen, go-e, OCPP, …): *car connected* can be a binary sensor that is on while a car is plugged in, or any **status sensor**: the next step lists its states and you pick the ones that mean connected (charging, paused, waiting, …); all others count as no car. A charger whose integration works through the **cloud** (Wallbox, for example, updates every 90 s) gets a warning in *Repairs*: Control cannot follow the grid within seconds then.
 
+
+**What *charge* is** — not every charger has a switch:
+- a **switch** (also a switch that *pauses*: turn on *The switch pauses*, as with a *pause session* switch);
+- a **mode select** (Ohme, Silla Prism, a Zappi, OpenEVSE's override, …): the next step asks which mode means *off*, *charge* and, optionally, the charger's own **solar** mode. With a solar mode, *Solar only* asks for that mode and the charger follows the surplus itself;
+- a **start button** or script, with a **stop button** (Lektrico, …): buttons have no state, so Control cannot see someone else's hand there;
+- the charger's mode or action set by **your own automation** (*Via my own automation*, see below), for chargers that only have actions.
+
+**One phase** can be a switch (on = one phase), a number (1 or 3, e.g. NRGkick) or a select (you pick its options for one and three phases, e.g. V2C).
+
 | Setting | |
 |---|---|
 | Phases, minimum and maximum current | what the installation allows; the power is current × 230 V × phases |
