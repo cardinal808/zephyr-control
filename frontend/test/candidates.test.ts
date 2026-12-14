@@ -21,3 +21,16 @@ describe("found in ZEPHYR", () => {
     expect(candidateKey({ ...c, reason: "no_entities" })).toBe("found.reason.no_entities");
   });
 });
+
+describe("only washers, dryers and dishwashers", () => {
+  it("leaves out a fridge, a router and a TV", async () => {
+    const list = [
+      { appliance_id: "a", name: "Wasmachine", kind: "washer", adapter: "miele", reason: null },
+      { appliance_id: "b", name: "Koelkast", kind: "other", adapter: null, reason: "no_brand_or_plug" },
+      { appliance_id: "c", name: "TV", kind: "tv", adapter: null, reason: "no_brand_or_plug" },
+      { appliance_id: "d", name: "Vaatwasser", kind: "dishwasher", adapter: null, reason: "no_brand_or_plug" },
+    ];
+    const hass = { callWS: () => Promise.resolve({ appliances: list }) } as unknown as Hass;
+    expect((await loadCandidates(hass))?.map((c) => c.name)).toEqual(["Wasmachine", "Vaatwasser"]);
+  });
+});

@@ -13,11 +13,14 @@ export interface Candidate {
 }
 
 /** The candidates, or null when this Control cannot list them (then the card is not shown). */
+/** For now only washers, dryers and dishwashers: Control cannot start a fridge, a router or a TV. */
+export const APPLIANCE_KINDS = new Set(["washer", "dryer", "dishwasher"]);
+
 export async function loadCandidates(hass: Hass): Promise<Candidate[] | null> {
   if (!hass.callWS) return null;
   try {
     const r = await hass.callWS<{ appliances?: Candidate[] }>({ type: "zephyr_control/candidates" });
-    return Array.isArray(r?.appliances) ? r.appliances : [];
+    return Array.isArray(r?.appliances) ? r.appliances.filter((c) => APPLIANCE_KINDS.has(c.kind)) : [];
   } catch (err) {
     if (errorCode(err) === "unknown_command") return null;
     throw err;
