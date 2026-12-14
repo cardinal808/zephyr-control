@@ -148,5 +148,40 @@ class PeblarAdapter(ChargerAdapter):
         return None if str(mode).lower() == "default" else FOREIGN_SMART_MODE
 
 
+class AutomationAdapter(ChargerAdapter):
+    """The user's automation drives the charger (#58): Control writes nothing to it.
+
+    What Control would switch, set or force is kept here and shown as the sensors *Charge request*,
+    *Wanted current* and *Wanted phases*; the automation follows them. Control reads only the
+    charger's power (and *car connected*) to see whether it does.
+    """
+
+    def __init__(self, hass: HomeAssistant, charger: Charger) -> None:
+        super().__init__(hass, charger)
+        self.on = False
+        self.amps: int | None = None
+        self.single = False
+
+    def switch_on(self) -> bool | None:
+        return self.on
+
+    def current_a(self) -> float | None:
+        return self.amps
+
+    def single_phase(self) -> bool | None:
+        return self.single
+
+    async def async_single_phase(self, on: bool) -> None:
+        self.single = on
+
+    async def async_switch(self, on: bool) -> None:
+        self.on = on
+
+    async def async_set_current(self, amps: int) -> None:
+        self.amps = amps
+
+
 def charger_adapter_for(hass: HomeAssistant, charger: Charger) -> ChargerAdapter:
+    if charger.automation:
+        return AutomationAdapter(hass, charger)
     return PeblarAdapter(hass, charger) if charger.adapter == PEBLAR else ChargerAdapter(hass, charger)

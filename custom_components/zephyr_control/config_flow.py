@@ -18,6 +18,7 @@ from .climates import validate_climate
 from .const import (
     ADAPTERS,
     AIRCO,
+    AUTOMATION,
     AVOID_ACTIONS,
     AVOID_OFF,
     BLOCK_BATTERIES,
@@ -81,6 +82,7 @@ from .const import (
     CONF_READY_BY,
     CONF_RELAY_2,
     CONF_RUNNING_W,
+    CONF_SELF_SOLAR,
     CONF_SESSION_ENERGY,
     CONF_SETS_BREAKER,
     CONF_SMART_MODE,
@@ -575,6 +577,15 @@ def _charger_entity_fields(hass: HomeAssistant, adapter: str, values: dict[str, 
             vol.Optional(CONF_ASSUMED, default=bool(values.get(CONF_ASSUMED, False))): selector.BooleanSelector(),
             _opt(CONF_POWER, values): _entity(["sensor"], "power"),
             _opt(CONF_ENERGY, values): _entity(["sensor"], "energy"),
+        }
+    if adapter == AUTOMATION:  # Control writes nothing: only what it needs to see whether the automation follows
+        return {
+            _req(CONF_POWER, values): _entity(["sensor"], "power"),
+            _opt(CONF_CONNECTED, values): _entity(["binary_sensor", "sensor"]),
+            vol.Optional(CONF_ASSUMED, default=bool(values.get(CONF_ASSUMED, False))): selector.BooleanSelector(),
+            _opt(CONF_SESSION_ENERGY, values): _entity(["sensor"], "energy"),
+            _opt(CONF_ENERGY, values): _entity(["sensor"], "energy"),
+            vol.Optional(CONF_SELF_SOLAR, default=bool(values.get(CONF_SELF_SOLAR, False))): selector.BooleanSelector(),
         }
     return {
         _req(CONF_CHARGE_SWITCH, values): _entity(["switch"]),

@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
-from homeassistant.const import EntityCategory
+from homeassistant.const import EntityCategory, UnitOfElectricCurrent
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -13,7 +13,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from . import ZephyrControlConfigEntry
 from .charger_runner import ChargerRunner
 from .climate_runner import ClimateRunner
-from .const import APPLIANCE_STATES, CLIMATE_STATES, DOMAIN, EV_STATES, EVCC_STATES
+from .const import APPLIANCE_STATES, CLIMATE_STATES, DOMAIN, EV_STATES, EVCC_STATES, REQUESTS
 from .entity import ApplianceEntity, ChargerEntity, ClimateBoostEntity, EvccEntity
 from .evcc_runner import EvccRunner
 from .link import STATES
@@ -28,6 +28,10 @@ async def async_setup_entry(
         async_add_entities([ApplianceStateSensor(runner)], config_subentry_id=subentry_id)
     for subentry_id, charger in entry.runtime_data.chargers.items():
         async_add_entities([ChargerStateSensor(charger)], config_subentry_id=subentry_id)
+        if charger.charger.automation:  # what the user's automation follows (#58)
+            async_add_entities(
+                [ChargeRequestSensor(charger), WantedCurrentSensor(charger), WantedPhasesSensor(charger)], config_subentry_id=subentry_id
+            )
     for subentry_id, evcc in entry.runtime_data.evcc.items():
         async_add_entities([EvccStateSensor(evcc)], config_subentry_id=subentry_id)
     for subentry_id, climate in entry.runtime_data.climates.items():
@@ -103,6 +107,47 @@ class ChargerStateSensor(ChargerEntity, SensorEntity):
         data = self.runner.as_dict()
         data.pop("state")
         return data
+
+
+class ChargeRequestSensor(ChargerEntity, SensorEntity):
+    """What Control asks of the user's automation: off, charge (from the grid or the plan) or solar."""
+
+    _attr_device_class = SensorDeviceClass.ENUM
+
+    def __init__(self, runner: ChargerRunner) -> None:
+        super().__init__(runner, "charge_request")
+        self._attr_options = list(REQUESTS)
+
+    @property
+    def native_value(self) -> str | None:
+        return self.runner.request()
+
+
+class WantedCurrentSensor(ChargerEntity, SensorEntity):
+    """The current per phase Control wants (A); 0 when it asks for nothing."""
+
+    _attr_device_class = SensorDeviceClass.CURRENT
+    _attr_native_unit_of_measurement = UnitOfElectricCurrent.AMPERE
+
+    def __init__(self, runner: ChargerRunner) -> None:
+        super().__init__(runner, "target_current")
+
+    @property
+    def native_value(self) -> float | None:
+        value = self.runner.as_dict()["target_current"]
+        return float(value) if value is not None else None
+
+
+class WantedPhasesSensor(ChargerEntity, SensorEntity):
+    """1 when Control wants one phase (little sun, or the grid), else the charger's phases."""
+
+    def __init__(self, runner: ChargerRunner) -> None:
+        super().__init__(runner, "target_phases")
+
+    @property
+    def native_value(self) -> int | None:
+        value = self.runner.as_dict()["target_phases"]
+        return int(value) if value is not None else None
 
 
 class ClimateStateSensor(ClimateBoostEntity, SensorEntity):

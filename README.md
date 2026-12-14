@@ -72,6 +72,30 @@ Each appliance gets a sensor *State* (idle, planned, waiting, starting, running,
 
 The sensor *Charger* shows no car / connected / charging / done / steered by another, with the goal, what is charged and still needed, the planned blocks, the costs and why.
 
+### Charger without a switch (e.g. Zappi)
+Some chargers have no switch to charge, only a charging mode (a Zappi: *Off*, *Eco+*, *Eco*, *Fast*). Choose *Via my own automation*: Control then writes **nothing** to the charger. It gives the charger's device three sensors, and your own automation sets the charger to follow them:
+- *Charge request*: `off`, `charge` (charge now: in a plan block or with *Charge now*) or `solar` (*Solar only* with *Follows the sun itself*: the charger follows the surplus on its own);
+- *Wanted current* (A per phase, 0 when off), for chargers that can set it;
+- *Wanted phases* (1 or 3).
+
+Choose the charger's power sensor: Control uses it to see whether the automation follows. Asked to charge but drawing nothing for five minutes with a car connected, or still charging two minutes after *off*: a notice in *Repairs* (*does not follow your automation*). The grid is only guarded as fast as your automation acts. Without *Follows the sun itself*, *Solar only* is decided by Control: it switches *charge* on and off with the wanted current.
+
+An example (fill in your own entities; the mode names are those of your charger's integration):
+```yaml
+automation:
+  - alias: Charger follows ZEPHYR Control
+    triggers:
+      - trigger: state
+        entity_id: sensor.CHARGER_charge_request
+    actions:
+      - action: select.select_option
+        target:
+          entity_id: select.CHARGER_charge_mode
+        data:
+          option: >-
+            {{ {'charge': 'Fast', 'solar': 'Eco+', 'off': 'Off'}[trigger.to_state.state] }}
+```
+
 ## EVCC
 Does **EVCC** plan and drive your charger? Then add the charger with *EVCC (read only)*: the address of EVCC (for example `http://evcc.local:7070`), the loadpoint (1 for the first), and the charger's energy counter and power sensor. Control **never sends EVCC anything**: it reads EVCC's `/api/state` every 30 s and tells ZEPHYR when the car will charge, so ZEPHYR plans the batteries around it. Needs a ZEPHYR with *fixed blocks*; an older one hears nothing.
 

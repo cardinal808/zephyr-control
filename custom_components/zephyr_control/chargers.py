@@ -15,6 +15,7 @@ from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 
 from .appliances import ApplianceConfigError
 from .const import (
+    AUTOMATION,
     CHARGER_ADAPTERS,
     CONF_ADAPTER,
     CONF_ASSUMED,
@@ -39,6 +40,7 @@ from .const import (
     CONF_PLAN_START,
     CONF_POWER,
     CONF_READY_BY,
+    CONF_SELF_SOLAR,
     CONF_SESSION_ENERGY,
     CONF_SETS_BREAKER,
     CONF_SMART_MODE,
@@ -100,6 +102,18 @@ class Charger:
     """What the home batteries do in the app's blocks (zephyr_fields.py); None: hold."""
     block_battery_w: int | None = None
     sets_breaker: str | None = None
+    self_solar: bool = False
+    """Automation: the charger follows the solar surplus itself (e.g. a Zappi on Eco+)."""
+
+    @property
+    def automation(self) -> bool:
+        """Driven by the user's automation: Control only sets its request sensors (#58)."""
+        return self.adapter == AUTOMATION
+
+    @property
+    def sets_current(self) -> bool:
+        """Control decides a current: with a current number, or as the wanted current of an automation."""
+        return self.current_entity is not None or self.automation
 
     @property
     def external(self) -> bool:
@@ -121,7 +135,7 @@ class Charger:
     @property
     def can_switch_phases(self) -> bool:
         """Three phases and a switch to force one: Control may charge on one phase on little sun."""
-        return self.phases == 3 and self.phase_switch_entity is not None
+        return self.phases == 3 and (self.phase_switch_entity is not None or self.automation)
 
     @property
     def uses_soc(self) -> bool:
@@ -167,6 +181,7 @@ class Charger:
             block_battery=data.get(CONF_BLOCK_BATTERY) or None,
             block_battery_w=int(data[CONF_BLOCK_BATTERY_W]) if data.get(CONF_BLOCK_BATTERY_W) else None,
             sets_breaker=data.get(CONF_SETS_BREAKER) or None,
+            self_solar=bool(data.get(CONF_SELF_SOLAR, False)),
         )
 
     def as_diagnostics(self) -> dict[str, Any]:
@@ -208,6 +223,9 @@ def validate_charger(data: dict[str, Any]) -> None:
     if adapter == EXTERNAL:
         if not data.get(CONF_PLAN_START) or not data.get(CONF_PLAN_END):
             raise ApplianceConfigError("planned_window_required")
+    elif adapter == AUTOMATION:
+        if not data.get(CONF_POWER):
+            raise ApplianceConfigError("power_entity_required")  # Control must see whether the automation follows
     elif not data.get(CONF_CHARGE_SWITCH):
         raise ApplianceConfigError("charger_entities_required")
     if not data.get(CONF_CONNECTED) and not assumed:
