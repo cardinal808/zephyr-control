@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.1.65 — Panel: boost limit, infrared and chargers that follow the sun themselves
+- Climate card: "Boosts 2 of 4 today" with a daily limit; "Boosted enough" when the cloud's quota is used; an infrared air conditioner is explained and has no controls.
+- Charger card: "The charger follows the sun itself" instead of the surplus, when Control says so.
+- Settings: an optional choice can be cleared again by tapping it once more.
+
 ### 0.1.64 — The charging current through a script, and which devices work
 - The current of a generic charger can be a script: Control runs it with the variable `amps`, for chargers that set the current with an action (for example a dynamic current limit).
 - The README lists which chargers, heat pumps and aircos work and how to set them up, including steering the car instead of a read-only charger.
