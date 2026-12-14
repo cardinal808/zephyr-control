@@ -986,7 +986,7 @@
       "message": "{name} staat sinds {since} uit: Control zette hem uit op een duur moment en zet hem niet zelf weer aan. Hij stond op: {hvac}, {setpoint} °C. Zet hem aan wanneer je wilt, in het paneel met *Weer aanzetten*."
     },
     "taken_over": {
-      "message": "Overgenomen uit ZEPHYR: {names}. Ze beginnen in de boostmodus *Schaduw*: Control laat zien wat het zou doen en schakelt niets. Kies per apparaat *Volgens plan* om Control te laten sturen, of verwijder het in Control (dan wordt het niet opnieuw overgenomen)."
+      "message": "Overgenomen uit ZEPHYR: {names}. Ze beginnen in *schaduw*: Control laat zien wat het zou doen en schakelt niets. Kies per apparaat *Volgens plan* (verwarmen en koelen) of de modus *Sturen* (witgoed) om Control te laten sturen, of verwijder het in Control (dan wordt het niet opnieuw overgenomen)."
     }
   }
 }

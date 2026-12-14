@@ -986,7 +986,7 @@
       "message": "{name} has been off since {since}: Control switched it off at an expensive moment and does not switch it on again. It was: {hvac}, {setpoint} °C. Switch it on when you want, in the panel with *Turn on again*."
     },
     "taken_over": {
-      "message": "Taken over from ZEPHYR: {names}. They start in boost mode *Shadow*: Control shows what it would do and switches nothing. Pick *Plan* per device to let Control steer it, or remove it in Control (it is not taken over again)."
+      "message": "Taken over from ZEPHYR: {names}. They start in *shadow*: Control shows what it would do and switches nothing. Pick *Plan* (heating and cooling) or mode *Control* (appliances) per device to let Control steer it, or remove it in Control (it is not taken over again)."
     }
   }
 }

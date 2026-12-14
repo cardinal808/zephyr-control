@@ -101,3 +101,71 @@ async def test_not_without_the_feature_or_when_already_there(hass: HomeAssistant
     entry.add_to_hass(hass)
     await _start(hass, entry)
     assert _climates(entry) == {}
+
+
+async def test_take_over_planned_appliances(hass: HomeAssistant) -> None:
+    from homeassistant.helpers import device_registry as dr
+
+    zephyr = Zephyr(hass, [*ALL, "list_appliances"])
+    zephyr.consumers = []
+    brand = MockConfigEntry(domain="home_connect", title="Home Connect")
+    brand.add_to_hass(hass)
+    plug_entry = MockConfigEntry(domain="shelly", title="Shelly")
+    plug_entry.add_to_hass(hass)
+    dishwasher = dr.async_get(hass).async_get_or_create(config_entry_id=brand.entry_id, identifiers={("home_connect", "test-dw")})
+    plug = dr.async_get(hass).async_get_or_create(config_entry_id=plug_entry.entry_id, identifiers={("shelly", "test-plug")})
+    zephyr_appliances = [
+        {
+            "appliance_id": "01TESTDW",
+            "name": "Vaatwasser",
+            "kind": "dishwasher",
+            "power_entity": None,
+            "switch_entity": None,
+            "device_id": dishwasher.id,
+        },
+        {
+            "appliance_id": "01TESTWM",
+            "name": "Wasmachine",
+            "kind": "washer",
+            "power_entity": "sensor.test_plug_power",
+            "switch_entity": "switch.test_plug",
+            "device_id": plug.id,
+        },
+        {
+            "appliance_id": "01TESTDR",
+            "name": "Droger",
+            "kind": "dryer",
+            "power_entity": "sensor.test_dryer_power",
+            "switch_entity": None,
+            "device_id": None,
+        },
+    ]
+
+    async def get_appliances(call: Any) -> dict[str, Any]:
+        return {"appliances": zephyr_appliances}
+
+    from homeassistant.core import SupportsResponse
+
+    hass.services.async_register("zephyr", "get_appliances", get_appliances, supports_response=SupportsResponse.ONLY)
+    entry = MockConfigEntry(domain=DOMAIN, title="ZEPHYR Control")
+    entry.add_to_hass(hass)
+    await _start(hass, entry)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    taken = {s.title: dict(s.data) for s in entry.subentries.values() if s.subentry_type == "appliance"}
+    assert set(taken) == {"Vaatwasser", "Wasmachine"}  # the dryer: no brand and no plug, nothing to start it with
+    assert taken["Vaatwasser"] == {
+        "kind": "dishwasher",
+        "zephyr_appliance": "01TESTDW",
+        "mode": "shadow",
+        "adapter": "home_connect",
+        "device_id": dishwasher.id,
+    }
+    assert taken["Wasmachine"] == {
+        "kind": "washer",
+        "zephyr_appliance": "01TESTWM",
+        "mode": "shadow",
+        "power_entity": "sensor.test_plug_power",
+        "adapter": "plug",
+        "switch_entity": "switch.test_plug",
+    }

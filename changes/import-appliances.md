@@ -1,0 +1,2 @@
+### Take over ZEPHYR's planned appliances
+- With the entities ZEPHYR now gives for its planned appliances, Control adds at start each washer, dryer and dishwasher it can start: with its brand adapter when the appliance's device belongs to Home Connect, Miele, Electrolux or LG ThinQ, else as a plug (switch and power sensor). They start in mode *Shadow* and are listed in the notification. One removed in Control is not taken over again.
