@@ -24,7 +24,7 @@
     "running": "Draait",
     "done": "Klaar",
     "failed": "Mislukt",
-    "shadow": "Zou nu starten (schaduw)"
+    "shadow": "Zou nu starten (alleen plannen)"
   },
   "sub": {
     "done_by": "Klaar om {time}",
@@ -47,7 +47,7 @@
     "start_now": "Nu starten",
     "cancel": "Annuleren"
   },
-  "shadow": "Schaduw: toont alleen, start niets.",
+  "shadow": "Alleen plannen: ZEPHYR plant, Control start niets.",
   "left": "Nog {minutes} min, daarna wordt de start overgeslagen.",
   "reason": {
     "remote_start_off": "Op afstand starten staat uit. Zet het aan op het apparaat; Control start hem dan meteen.",
@@ -92,7 +92,7 @@
     "remove_ask": "{name} verwijderen? Control start hem dan niet meer.",
     "remove_yes": "Verwijderen",
     "remove_no": "Niet verwijderen",
-    "shadow": "Schaduw",
+    "shadow": "Alleen plannen",
     "ready_by": "klaar om {time}",
     "link": "Verbinding met ZEPHYR",
     "link_state": "Stand",
@@ -164,7 +164,7 @@
       "adapter": "De integratie van het merk in Home Assistant, of een slimme stekker.",
       "zephyr_appliance": "De naam van het geplande apparaat in ZEPHYR dat Control start.",
       "done_by": "Leeg = het venster van dit apparaat in ZEPHYR.",
-      "mode": "Schaduw: alleen tonen wat Control zou doen."
+      "mode": "Alleen plannen: ZEPHYR plant en je ziet wat het oplevert; Control schakelt niets."
     },
     "option": {
       "kind": {
@@ -182,7 +182,7 @@
       },
       "mode": {
         "control": "Sturen",
-        "shadow": "Schaduw"
+        "shadow": "Alleen plannen"
       }
     },
     "error": {
@@ -211,7 +211,7 @@
       "external": "Via de app",
       "full_or_absent": "Vol of geen auto",
       "wait_sun": "Wacht op zon",
-      "shadow": "Schaduw",
+      "shadow": "Alleen plannen",
       "not_following": "Volgt niet"
     },
     "mode": {
@@ -384,7 +384,7 @@
     "mode": {
       "plan": "Volgens plan",
       "solar": "Alleen zon",
-      "shadow": "Schaduw",
+      "shadow": "Alleen plannen",
       "off": "Uit"
     },
     "chip": {
@@ -396,7 +396,7 @@
       "other_captain": "Iemand anders stuurt",
       "off": "Uit",
       "device_off": "Staat uit",
-      "shadow": "Schaduw",
+      "shadow": "Alleen plannen",
       "planned": "Gepland",
       "wait_sun": "Wacht op zon",
       "idle": "Niets gepland",
@@ -466,11 +466,11 @@
     "avoid_raise": "Op dure momenten {deg} °C omhoog"
   },
   "shadow_mode": {
-    "title": "Schaduwmodus",
-    "on": "Schaduwmodus staat aan",
+    "title": "Alles alleen plannen",
+    "on": "Alles alleen plannen staat aan",
     "explain": "Control plant alles bij ZEPHYR en laat het hier zien, maar schakelt niets: geen apparaat, laadpaal of airco.",
-    "turn_off": "Schaduwmodus uit",
-    "switch": "Plannen en tonen, niets schakelen",
+    "turn_off": "Uitzetten",
+    "switch": "Voor alle apparaten: plannen en tonen, niets schakelen",
     "switch_hint": "Om te zien wat Control zou doen, voordat het echt mag schakelen. Blijft aan na een herstart.",
     "would": "Zou nu:",
     "would_later": "Zou:",
@@ -482,7 +482,7 @@
     "would_boost_at": "boosten om {time}",
     "would_off": "uitzetten tot {time} (stroom duur)",
     "would_off_at": "uitzetten {from} – {to}",
-    "external": "Schaduwmodus verandert hier niets: Control stuurt dit laadpunt toch niet."
+    "external": "Alleen plannen verandert hier niets: Control stuurt dit laadpunt toch niet."
   },
   "evcc": {
     "state": {
@@ -527,7 +527,7 @@
   "found": {
     "title": "Gevonden in ZEPHYR",
     "count": "{n} nog niet in Control",
-    "explain": "Deze apparaten staan in ZEPHYR, maar nog niet hier. Overnemen zet ze in Control in schaduw: je ziet eerst wat Control zou doen.",
+    "explain": "Deze apparaten staan in ZEPHYR, maar nog niet hier. Overnemen zet ze in Control op Alleen plannen: je ziet eerst wat Control zou doen.",
     "brand": "{brand} gevonden: Control kan hem starten",
     "plug": "Slimme stekker gevonden: Control kan hem aanzetten",
     "reason": {
@@ -538,6 +538,8 @@
     "take": "Overnemen",
     "taking": "Bezig…",
     "take_all": "Alles overnemen ({n})",
-    "add_self": "Zelf toevoegen…"
+    "add_self": "Zelf toevoegen…",
+    "other": "Overige apparaten in ZEPHYR ({n})",
+    "other_hint": "Die kan Control meestal niet starten (een koelkast, een pc). Wil je er toch een laten sturen, voeg hem dan zelf toe."
   }
 }
