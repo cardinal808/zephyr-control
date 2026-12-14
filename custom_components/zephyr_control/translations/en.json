@@ -357,7 +357,7 @@
           },
           "data_description": {
             "charge_switch": "Starts and pauses charging: a switch; a select with the charging modes (you pick which mode is off, charge and solar next); or a start button or script (then also choose the stop button).",
-            "current_entity": "Optional: sets the current. Without it Control only switches on and off.",
+            "current_entity": "The charging current in A: a number, or a script that gets the variable `amps` (for chargers that set the current with an action, e.g. a dynamic current limit).",
             "connected_entity": "Peblar: State. Other: a binary sensor that is on while a car is plugged in, or a status sensor (the next step asks which of its states mean connected).",
             "power_entity": "For the grid room and to see that the car charges.",
             "session_energy_entity": "kWh of this session.",
@@ -447,7 +447,7 @@
           },
           "data_description": {
             "charge_switch": "Starts and pauses charging: a switch; a select with the charging modes (you pick which mode is off, charge and solar next); or a start button or script (then also choose the stop button).",
-            "current_entity": "Optional: sets the current. Without it Control only switches on and off.",
+            "current_entity": "The charging current in A: a number, or a script that gets the variable `amps` (for chargers that set the current with an action, e.g. a dynamic current limit).",
             "connected_entity": "Peblar: State. Other: a binary sensor that is on while a car is plugged in, or a status sensor (the next step asks which of its states mean connected).",
             "power_entity": "For the grid room and to see that the car charges.",
             "session_energy_entity": "kWh of this session.",

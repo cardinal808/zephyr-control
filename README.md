@@ -105,6 +105,24 @@ automation:
             {{ {'charge': 'Fast', 'solar': 'Eco+', 'off': 'Off'}[trigger.to_state.state] }}
 ```
 
+### Which chargers work, and how
+From each integration's own documentation; *?* = not yet seen with a real user. Local chargers follow the grid within seconds; cloud ones (30–90 s) cannot.
+
+| Integration | Set up as | Local / cloud |
+|---|---|---|
+| Peblar | **Peblar** | local |
+| OpenEVSE, NRGkick, Besen, TechnoVE, Greencell | generic: a switch (+ current number) | local |
+| Wallbox, NexBlue | generic: a switch + current number | cloud |
+| V2C Trydan | generic: *pause session* with *The switch pauses*; phases as a select | local |
+| Ohme, Silla Prism, myenergi Zappi | generic: the charging-mode **select** | cloud / local / cloud |
+| Lektrico | generic: **start and stop buttons**; *force single phase* switch | local |
+| KEBA, Easee | generic: the current as a **script** with the brand's action (`amps`); KEBA's start and stop as scripts | local / cloud |
+| OCPP, Zaptec, go-e, Alfen, Wattpilot | ? generic (switch or select + current) | varies |
+| Tesla Wall Connector | read-only: steer **the car** instead (below) | local |
+| EVCC | **EVCC** (read-only, EVCC steers) | local |
+
+**Through the car:** when the car's integration has a charge switch and a charging-current number, set up a generic charger with those and *car connected* from the car (or *a car is always there*). Control then steers the car instead of the charger; usually through the car's cloud, so the grid is followed more slowly.
+
 ## EVCC
 Does **EVCC** plan and drive your charger? Then add the charger with *EVCC (read only)*: the address of EVCC (for example `http://evcc.local:7070`), the loadpoint (1 for the first), and the charger's energy counter and power sensor. Control **never sends EVCC anything**: it reads EVCC's `/api/state` every 30 s and tells ZEPHYR when the car will charge, so ZEPHYR plans the batteries around it. Needs a ZEPHYR with *fixed blocks*; an older one hears nothing.
 
@@ -129,6 +147,8 @@ A block EVCC does not charge in (stopped early, car full, EVCC unreachable) is c
 SG-ready state 1 (the grid operator's block) or 4, and a switch someone else switched on, are left alone. With an energy counter Control registers the device in ZEPHYR as a large consumer (an airco not from the battery).
 
 **Heat pump with a heating curve** (optional, *Heating curve offset*): many heat pumps work by their heating curve, the water temperature at an outdoor temperature. There the setpoint mostly decides on or off, and raising it only makes the pump run longer. Choose the offset of the curve if your heat pump's integration has one: a `number` or `input_number` (often *heating curve offset*), a number with the **target flow temperature**, or a **climate entity whose setpoint is the offset** (some integrations show the *leaving water offset* that way): in a boost block Control raises it by *Offset boost* (default +3 K, rounded to the entity's step, never above *Highest offset* or the entity's own maximum) and puts the old offset back after the block. The water gets warmer, so the house warms faster, at some cost of efficiency. With *Raise the setpoint too* off, Control boosts only by the offset (for pumps where the setpoint steers the room compensation). The same rules as for the setpoint: only up and only while heating, someone else changing it ends the boost for that day, the grid comes first, *Shadow* only shows it.
+
+**Which heat pumps and aircos work:** any integration with a **climate entity that shows the real state** works for the boost and for *off or down at expensive moments* (for example Daikin AC, Midea, Gree, MELCloud, LG ThinQ, SmartThings, Panasonic, Mitsubishi WF-RAC, Airzone). Heat pumps with a heating curve offset: Viessmann (*heating curve shift*), Luxtronik (*heating temperature correction*), myUplink (if the model has an offset), Daikin (*leaving water offset*, a climate entity), MELCloud (target flow temperature, in *Flow* mode). Without a setpoint (e.g. STIEBEL ELTRON) or without control (e.g. Weheat) only SG-ready relays or a switch remain.
 
 **Infrared aircos are not supported for now:** an infrared integration (the *… Infrared* integrations, SmartIR, …) only assumes the airco's state from the last command it sent. Control cannot see whether the airco is on or whether someone used the remote, and *off at expensive moments* could leave it off unseen. The flow refuses such an entity, the take-over from ZEPHYR skips it, and one set up earlier does nothing (a notice in *Repairs*). Bridges that track the state (Sensibo, tado, Cielo) are allowed; the remote may not always be seen there.
 

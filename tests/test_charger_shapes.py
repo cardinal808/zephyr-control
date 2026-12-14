@@ -149,3 +149,25 @@ async def test_the_flow_asks_the_modes(hass: HomeAssistant) -> None:
     assert [o["value"] if isinstance(o, dict) else o for o in options] == MODES
     result = await flows.async_configure(result["flow_id"], {"select_off": "Paused", "select_charge": "Max charge"})
     assert result["step_id"] == "settings"
+
+
+async def test_the_current_by_a_script(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    Zephyr(hass, ALL)
+    _car(hass)
+    hass.states.async_set("switch.test_enabled", "off")
+    hass.states.async_set("script.test_set_limit", "off")
+    data = {**BASE, "charge_switch": "switch.test_enabled", "current_entity": "script.test_set_limit"}
+    data.pop("fixed_power_w")
+    runner = await _setup(hass, data)
+    calls = _record(hass)
+    variables: list[Any] = []
+
+    async def script_on(call: ServiceCall) -> None:
+        variables.append(call.data.get("variables"))
+
+    hass.services.async_register("script", "turn_on", script_on)
+    await _tick(hass, freezer)
+    assert variables == [{"amps": 16}] and calls == [("turn_on", "switch.test_enabled", None)]
+    assert runner.target_w == 3680
+    await _tick(hass, freezer, 180)
+    assert runner.blocked is None  # a script has no value: no *other captain* from it
