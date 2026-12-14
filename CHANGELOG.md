@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 0.1.56 — Off at expensive moments: turn the setpoint down instead, only for the airco
+- New choice *At expensive moments*: switch off (as before) or turn the setpoint down (heating) or up (cooling) by *Turn down by* (default 2 °C), and put it back after the moment. Control puts back only its own setting; changed by someone in between, it leaves it and stops for that day.
+- Off at expensive moments is now only for an airco (not a heat pump).
+- The panel gets `avoid_action`, `avoid_lower` and `lowered` per climate.
+- Follows ZEPHYR's event `zephyr_avoid_changed`: when ZEPHYR moves the expensive moments, Control acts on the new blocks at once.
+
 ### 0.1.55 — Home batteries in another planner's blocks, and the batteries' breaker
 - EVCC chargers and chargers the car's app steers get *Home batteries in its blocks*: hold (default), no charging from the grid, free, or limit charging from the grid (W). Sent as `battery` with the reported blocks (ZEPHYR feature `fixed_block_battery`).
 - Chargers, EVCC chargers and heating devices get *On the breaker of the home batteries* (L1, L2, L3, all or no), sent as `sets_breaker` with `register_load` (ZEPHYR 0.8.498 or later, with a power sensor).
