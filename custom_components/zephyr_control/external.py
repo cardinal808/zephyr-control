@@ -23,6 +23,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, LOGGER, ZEPHYR
 from .feedback import PlanFeedback
+from .zephyr_fields import block_battery
 
 if TYPE_CHECKING:
     from .charger_runner import ChargerRunner
@@ -113,7 +114,14 @@ class ExternalCharger:
         if wanted == self.reported:
             return
         if wanted:
-            data = {"load": r.load, "fixed_blocks": wanted, "origin": "app", "consumer": r.load}
+            c = r.charger
+            data = {
+                "load": r.load,
+                "fixed_blocks": wanted,
+                "origin": "app",
+                "consumer": r.load,
+                **block_battery(c.block_battery, c.block_battery_w, r.link),
+            }
             ok = await self._call("plan_flexible", data, response=True)
         else:
             ok = await self._call("clear_flexible", {"load": r.load})

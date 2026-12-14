@@ -19,6 +19,8 @@ from .const import (
     CONF_ADAPTER,
     CONF_ASSUMED,
     CONF_BATTERY_KWH,
+    CONF_BLOCK_BATTERY,
+    CONF_BLOCK_BATTERY_W,
     CONF_CHARGE_SWITCH,
     CONF_CONNECTED,
     CONF_CONNECTED_STATES,
@@ -38,6 +40,7 @@ from .const import (
     CONF_POWER,
     CONF_READY_BY,
     CONF_SESSION_ENERGY,
+    CONF_SETS_BREAKER,
     CONF_SMART_MODE,
     CONF_SOC,
     CONF_TARGET_KWH,
@@ -93,6 +96,10 @@ class Charger:
     phase_line: str | None = None
     planned_start_entity: str | None = None
     planned_end_entity: str | None = None
+    block_battery: str | None = None
+    """What the home batteries do in the app's blocks (zephyr_fields.py); None: hold."""
+    block_battery_w: int | None = None
+    sets_breaker: str | None = None
 
     @property
     def external(self) -> bool:
@@ -157,6 +164,9 @@ class Charger:
             phase_line=data.get(CONF_PHASE_LINE) or None,
             planned_start_entity=data.get(CONF_PLAN_START) or None,
             planned_end_entity=data.get(CONF_PLAN_END) or None,
+            block_battery=data.get(CONF_BLOCK_BATTERY) or None,
+            block_battery_w=int(data[CONF_BLOCK_BATTERY_W]) if data.get(CONF_BLOCK_BATTERY_W) else None,
+            sets_breaker=data.get(CONF_SETS_BREAKER) or None,
         )
 
     def as_diagnostics(self) -> dict[str, Any]:

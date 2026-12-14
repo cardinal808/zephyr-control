@@ -17,7 +17,20 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util import dt as dt_util
 
 from .appliances import ApplianceConfigError
-from .const import CONF_ADAPTER, CONF_ENERGY, CONF_EVCC_URL, CONF_LOADPOINT, CONF_POWER, EVCC, LOGGER, SUBENTRY_CHARGER, VOLTAGE
+from .const import (
+    CONF_ADAPTER,
+    CONF_BLOCK_BATTERY,
+    CONF_BLOCK_BATTERY_W,
+    CONF_ENERGY,
+    CONF_EVCC_URL,
+    CONF_LOADPOINT,
+    CONF_POWER,
+    CONF_SETS_BREAKER,
+    EVCC,
+    LOGGER,
+    SUBENTRY_CHARGER,
+    VOLTAGE,
+)
 
 TIMEOUT = aiohttp.ClientTimeout(total=10)
 
@@ -37,6 +50,10 @@ class EvccSource:
     """1 for the first loadpoint (as in EVCC's API)."""
     energy_entity: str | None = None
     power_entity: str | None = None
+    block_battery: str | None = None
+    """What the home batteries do in EVCC's blocks (zephyr_fields.py); None: hold."""
+    block_battery_w: int | None = None
+    sets_breaker: str | None = None
 
     @classmethod
     def from_subentry(cls, subentry: ConfigSubentry) -> EvccSource:
@@ -49,6 +66,9 @@ class EvccSource:
             loadpoint=int(data[CONF_LOADPOINT]),
             energy_entity=data.get(CONF_ENERGY) or None,
             power_entity=data.get(CONF_POWER) or None,
+            block_battery=data.get(CONF_BLOCK_BATTERY) or None,
+            block_battery_w=int(data[CONF_BLOCK_BATTERY_W]) if data.get(CONF_BLOCK_BATTERY_W) else None,
+            sets_breaker=data.get(CONF_SETS_BREAKER) or None,
         )
 
     def as_diagnostics(self) -> dict[str, Any]:

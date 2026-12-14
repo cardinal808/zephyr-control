@@ -98,6 +98,7 @@ from .link import ZephyrLink
 from .overview import Overview
 from .registered import Registrations
 from .shadow import Shadow
+from .zephyr_fields import sets_breaker
 
 LOOP: Final = timedelta(seconds=10)
 REPLAN: Final = timedelta(minutes=15)
@@ -340,6 +341,7 @@ class ChargerRunner:
         }
         if self.charger.power_entity:
             data["power_entity"] = self.charger.power_entity
+        data.update(sets_breaker(self.charger.sets_breaker, bool(self.charger.power_entity), self.link))
         try:
             response = await self.hass.services.async_call(ZEPHYR, "register_load", data, blocking=True, return_response=True)
         except HomeAssistantError as err:

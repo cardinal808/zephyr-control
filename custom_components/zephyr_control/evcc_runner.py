@@ -48,6 +48,7 @@ from .feedback import PlanFeedback
 from .link import ZephyrLink
 from .overview import Overview
 from .registered import Registrations
+from .zephyr_fields import block_battery, sets_breaker
 
 ZEPHYR: Final = "zephyr"
 LOOP: Final = timedelta(seconds=30)
@@ -160,6 +161,7 @@ class EvccRunner:
         }
         if self.source.power_entity:
             data["power_entity"] = self.source.power_entity
+        data.update(sets_breaker(self.source.sets_breaker, bool(self.source.power_entity), self.link))
         try:
             response = await self.hass.services.async_call(ZEPHYR, "register_load", data, blocking=True, return_response=True)
         except HomeAssistantError as err:
@@ -296,6 +298,7 @@ class EvccRunner:
             "fixed_blocks": [b.as_contract() for b in wanted],
             "origin": "evcc",
             "consumer": self.load,
+            **block_battery(self.source.block_battery, self.source.block_battery_w, self.link),
         }
         if await self._call("plan_flexible", data, response=True):
             self.reported, self._reported_at = wanted, now

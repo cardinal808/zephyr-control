@@ -33,12 +33,17 @@ class Zephyr:
     """ZEPHYR by its contract, with fixed blocks (Z8)."""
 
     def __init__(
-        self, hass: HomeAssistant, fixed_blocks: bool = True, known: bool = False, consumer: dict[str, bool] | None = None
+        self,
+        hass: HomeAssistant,
+        fixed_blocks: bool = True,
+        known: bool = False,
+        consumer: dict[str, bool] | None = None,
+        extra: tuple[str, ...] = (),
     ) -> None:
         self.requests: list[dict[str, Any]] = []
         self.cleared: list[str] = []
         self.registered: list[dict[str, Any]] = []
-        features = [*FEATURES, "register_load", "plan_feedback", *(["fixed_blocks"] if fixed_blocks else [])]
+        features = [*FEATURES, "register_load", "plan_feedback", *(["fixed_blocks"] if fixed_blocks else []), *extra]
 
         async def get_api(call: ServiceCall) -> ServiceResponse:
             return {"api_version": 1, "zephyr_version": "0.8.470", "features": features}
@@ -49,7 +54,17 @@ class Zephyr:
         async def plan_flexible(call: ServiceCall) -> ServiceResponse:
             # As ZEPHYR's schema: source is only any or solar_only; who planned fixed blocks is origin.
             assert call.data.get("source", "any") in ("any", "solar_only")
-            assert set(call.data) <= {"load", "fixed_blocks", "origin", "consumer", "energy_kwh", "deadline", "max_w"}
+            assert set(call.data) <= {
+                "load",
+                "fixed_blocks",
+                "origin",
+                "consumer",
+                "energy_kwh",
+                "deadline",
+                "max_w",
+                "battery",
+                "battery_max_charge_w",
+            }
             self.requests.append(dict(call.data))
             return {"load": call.data["load"], "blocks": call.data.get("fixed_blocks", [])}
 
@@ -266,7 +281,13 @@ async def test_the_flow_adds_evcc(hass: HomeAssistant, aioclient_mock: AiohttpCl
     assert result["errors"] == {"loadpoint": "loadpoint_not_found"}
     result = await flows.async_configure(result["flow_id"], {**data, "loadpoint": 1})
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["data"] == {"adapter": "evcc", "url": URL, "loadpoint": 1, "energy_entity": "sensor.test_charger_energy"}
+    assert result["data"] == {
+        "adapter": "evcc",
+        "url": URL,
+        "loadpoint": 1,
+        "energy_entity": "sensor.test_charger_energy",
+        "block_battery": "hold",
+    }
     await hass.async_block_till_done()
     assert entry.runtime_data.chargers == {} and len(entry.runtime_data.evcc) == 1
 
@@ -358,3 +379,15 @@ async def test_zephyrs_cheaper_plan_shows_when_it_holds(
     feedback(0.2)
     await hass.async_block_till_done()
     assert runner.as_dict()["feedback"]["saving_eur"] is None  # below € 0.25
+
+
+async def test_the_batteries_hold_in_evccs_blocks(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, aioclient_mock: AiohttpClientMocker
+) -> None:
+    zephyr = Zephyr(hass, extra=("fixed_block_battery",))
+    evcc = Evcc(aioclient_mock)
+    await _setup(hass)
+    evcc.plan((1, 4))
+    await _tick(hass, freezer)
+    (request,) = zephyr.requests
+    assert request["battery"] == "hold"  # by default the home batteries never feed the car

@@ -20,6 +20,9 @@ from .const import (
     AIRCO,
     AVOID_ACTIONS,
     AVOID_OFF,
+    BLOCK_BATTERIES,
+    BLOCK_BATTERY_HOLD,
+    BLOCK_BATTERY_LIMIT,
     BRAND_ADAPTERS,
     CHARGER_ADAPTERS,
     CLIMATE_KINDS,
@@ -32,6 +35,8 @@ from .const import (
     CONF_AVOID_MAX_TEMP,
     CONF_AVOID_MIN_TEMP,
     CONF_BATTERY_KWH,
+    CONF_BLOCK_BATTERY,
+    CONF_BLOCK_BATTERY_W,
     CONF_BOOST_KWH,
     CONF_CHARGE_POWER,
     CONF_CHARGE_SWITCH,
@@ -73,6 +78,7 @@ from .const import (
     CONF_RELAY_2,
     CONF_RUNNING_W,
     CONF_SESSION_ENERGY,
+    CONF_SETS_BREAKER,
     CONF_SMART_MODE,
     CONF_SOC,
     CONF_START,
@@ -126,6 +132,7 @@ from .const import (
     PEBLAR,
     PHASE_LINES,
     PLUG,
+    SETS_BREAKERS,
     SUBENTRY_APPLIANCE,
     SUBENTRY_CAR,
     SUBENTRY_CHARGER,
@@ -205,9 +212,31 @@ def _req(key: str, values: dict[str, Any]) -> vol.Required:
 
 
 def _counter_errors(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, str]:
-    """A kWh counter that starts again per run or day is no meter for ZEPHYR (counters.py)."""
+    """A kWh counter that starts again per run or day is no meter for ZEPHYR (counters.py); and the ZEPHYR fields."""
     problem = counter_problem(hass, data.get(CONF_ENERGY))
-    return {CONF_ENERGY: problem} if problem else {}
+    if problem:
+        return {CONF_ENERGY: problem}
+    return _zephyr_field_errors(data)
+
+
+def _zephyr_field_errors(data: dict[str, Any]) -> dict[str, str]:
+    if data.get(CONF_BLOCK_BATTERY) == BLOCK_BATTERY_LIMIT and not data.get(CONF_BLOCK_BATTERY_W):
+        return {CONF_BLOCK_BATTERY_W: "block_battery_w_needed"}
+    if data.get(CONF_SETS_BREAKER) not in (None, "none") and not data.get(CONF_POWER):
+        return {CONF_SETS_BREAKER: "sets_breaker_needs_power"}
+    return {}
+
+
+def _zephyr_fields(values: dict[str, Any], blocks: bool) -> dict[Any, Any]:
+    """The sets' breaker (all devices ZEPHYR counts); with ``blocks`` also the batteries in another planner's blocks."""
+    fields: dict[Any, Any] = {}
+    if blocks:
+        fields[vol.Required(CONF_BLOCK_BATTERY, default=values.get(CONF_BLOCK_BATTERY, BLOCK_BATTERY_HOLD))] = _select(
+            BLOCK_BATTERIES, "block_battery"
+        )
+        fields[_opt(CONF_BLOCK_BATTERY_W, values)] = _box(100, 20000, 100, "W")
+    fields[_opt(CONF_SETS_BREAKER, values)] = _select(SETS_BREAKERS, "sets_breaker")
+    return fields
 
 
 class _ZephyrKnows:
@@ -594,6 +623,8 @@ def _amps() -> selector.NumberSelector:
 
 
 def _charger_settings_fields(values: dict[str, Any], cars: list[selector.SelectOptionDict] | None = None) -> dict[Any, Any]:
+    external = values.get(CONF_ADAPTER) == EXTERNAL
+
     def box(minimum: float, maximum: float, step: float, unit: str) -> selector.NumberSelector:
         return selector.NumberSelector(
             selector.NumberSelectorConfig(
@@ -624,6 +655,7 @@ def _charger_settings_fields(values: dict[str, Any], cars: list[selector.SelectO
         _opt(CONF_PHASE_LINE, values): selector.SelectSelector(
             selector.SelectSelectorConfig(options=list(PHASE_LINES), mode=selector.SelectSelectorMode.DROPDOWN)
         ),
+        **_zephyr_fields(values, blocks=external),
     }
 
 
@@ -633,7 +665,7 @@ def _clean_charger(base: dict[str, Any], user_input: dict[str, Any]) -> dict[str
         data.pop(CONF_CONNECTED_STATES, None)
     if data.get(CONF_ASSUMED):
         data.pop(CONF_CONNECTED_STATES, None)
-    for key in (CONF_PHASES, CONF_MIN_A, CONF_MAX_A, CONF_TARGET_SOC, CONF_FIXED_W):
+    for key in (CONF_PHASES, CONF_MIN_A, CONF_MAX_A, CONF_TARGET_SOC, CONF_FIXED_W, CONF_BLOCK_BATTERY_W):
         if key in data:
             data[key] = int(data[key])
     for key in (CONF_TARGET_KWH, CONF_BATTERY_KWH, CONF_EFFICIENCY):
@@ -650,6 +682,7 @@ def _evcc_fields(values: dict[str, Any]) -> dict[Any, Any]:
         ),
         _req(CONF_ENERGY, values): _entity(["sensor"], "energy"),
         _opt(CONF_POWER, values): _entity(["sensor"], "power"),
+        **_zephyr_fields(values, blocks=True),
     }
 
 
@@ -658,6 +691,8 @@ def _clean_evcc(user_input: dict[str, Any]) -> dict[str, Any]:
     data[CONF_ADAPTER] = EVCC
     data[CONF_EVCC_URL] = normalize_url(str(data.get(CONF_EVCC_URL, "")))
     data[CONF_LOADPOINT] = int(data.get(CONF_LOADPOINT, 1))
+    if CONF_BLOCK_BATTERY_W in data:
+        data[CONF_BLOCK_BATTERY_W] = int(data[CONF_BLOCK_BATTERY_W])
     return data
 
 
@@ -802,6 +837,8 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
             except ApplianceConfigError as err:
                 errors = {"base": str(err.args[0])}
             else:
+                errors = _zephyr_field_errors(data)
+            if not errors:
                 return self.async_create_entry(title=self._name, data=data)
         return self.async_show_form(
             step_id="settings", data_schema=vol.Schema(_charger_settings_fields(values, _car_choices(self._get_entry()))), errors=errors
@@ -864,6 +901,7 @@ def _climate_fields(values: dict[str, Any]) -> dict[Any, Any]:
     meters = {
         _opt(CONF_POWER, values): _entity(["sensor"], "power"),
         _opt(CONF_ENERGY, values): _entity(["sensor"], "energy"),
+        **_zephyr_fields(values, blocks=False),
     }
     boost: dict[Any, Any] = {}
     if control == CONTROL_CLIMATE:
