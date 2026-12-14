@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.1.55 — Home batteries in another planner's blocks, and the batteries' breaker
+- EVCC chargers and chargers the car's app steers get *Home batteries in its blocks*: hold (default), no charging from the grid, free, or limit charging from the grid (W). Sent as `battery` with the reported blocks (ZEPHYR feature `fixed_block_battery`).
+- Chargers, EVCC chargers and heating devices get *On the breaker of the home batteries* (L1, L2, L3, all or no), sent as `sets_breaker` with `register_load` (ZEPHYR 0.8.498 or later, with a power sensor).
+
 ### 0.1.54 — Take over ZEPHYR's aircos, heat pumps and boilers
 - With ZEPHYR's list of large consumers (feature `list_consumers`), Control adds at start the user's own aircos and heat pumps (with a `climate` entity) and boilers (with a `water_heater` entity) as heating and cooling devices, with ZEPHYR's counter and power meter. They start in boost mode *Shadow*; a notification lists them. One removed in Control is not taken over again.
 
