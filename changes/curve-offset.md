@@ -1,0 +1,3 @@
+### Heat pump: boost the heating curve offset too
+- A heat pump with the setpoint way of control can get a *Heating curve offset* (a `number` or `input_number` of its integration). In a boost block Control raises it by *Offset boost* (default +3 K, on the entity's step, never above *Highest offset* or the entity's maximum) and puts the old offset back after; only while heating. With *Raise the setpoint too* off, only the offset. Same rules as the setpoint: one captain, the grid first, shadow, kept over a restart.
+- The panel gets `curve_offset` (`now`, `base`, `boost`, `max`) per climate, or null.
