@@ -287,3 +287,15 @@ REGISTERED_STORAGE_KEY: Final = f"{DOMAIN}.registered"
 CONF_ZEPHYR_CONSUMER: Final = "zephyr_consumer"
 """The id of the ZEPHYR consumer a device was taken over from."""
 IMPORTED_STORAGE_KEY: Final = f"{DOMAIN}.imported"
+
+# The home batteries in the blocks of EVCC or the car's app (feature fixed_block_battery).
+CONF_BLOCK_BATTERY: Final = "block_battery"
+CONF_BLOCK_BATTERY_W: Final = "block_battery_max_w"
+BLOCK_BATTERY_HOLD: Final = "hold"
+BLOCK_BATTERY_LIMIT: Final = "limit"
+BLOCK_BATTERIES: Final = (BLOCK_BATTERY_HOLD, "no_charge", "free", BLOCK_BATTERY_LIMIT)
+# The device is on the same breaker as the home batteries (register_load, ZEPHYR 0.8.498).
+CONF_SETS_BREAKER: Final = "sets_breaker"
+SETS_BREAKERS: Final = ("none", "l1", "l2", "l3", "all")
+"""Lower case in Control (translation keys); ZEPHYR wants L1, L2, L3."""
+SETS_BREAKER_SINCE: Final = "0.8.498"

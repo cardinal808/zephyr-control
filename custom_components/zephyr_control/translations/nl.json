@@ -359,7 +359,10 @@
             "efficiency": "Laadrendement",
             "default_car": "Auto die hier meestal staat",
             "fixed_power_w": "Vermogen zonder stroominstelling",
-            "phase_line": "Fase (1-fase-laadpunt)"
+            "phase_line": "Fase (1-fase-laadpunt)",
+            "sets_breaker": "Op de groep van de thuisaccu",
+            "block_battery": "Thuisaccu in de blokken",
+            "block_battery_max_w": "Laden uit het net hooguit"
           },
           "data_description": {
             "max_current": "Wat de installatie toestaat (zekering, kabel, laadpaal).",
@@ -369,7 +372,10 @@
             "target_soc": "Met een accusensor: het standaard % per sessie.",
             "default_car": "De auto van een nieuwe sessie; per sessie te wisselen in het paneel.",
             "fixed_power_w": "Een laadpunt met alleen een schakelaar trekt wat de auto trekt; het vermogen van de auto gaat voor. Een stopcontact: ongeveer 2300 W.",
-            "phase_line": "Met een P1-meter per fase: de ruimte op deze fase telt."
+            "phase_line": "Met een P1-meter per fase: de ruimte op deze fase telt.",
+            "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het.",
+            "block_battery": "Wat de thuisaccu doet terwijl EVCC of de app laadt. Vasthouden (standaard): niet laden uit het net en niet leveren, dus nooit de auto voeden. Niet laden: niet laden uit het net, leveren aan het huis mag. Vrij: ZEPHYR kiest. Begrenzen: laden uit het net hooguit de waarde hieronder.",
+            "block_battery_max_w": "Alleen bij Begrenzen: hoeveel W de accu in totaal uit het net mag laden tijdens de blokken."
           }
         },
         "reconfigure": {
@@ -398,7 +404,10 @@
             "planned_end_entity": "Geplande stop (app)",
             "default_car": "Auto die hier meestal staat",
             "fixed_power_w": "Vermogen zonder stroominstelling",
-            "phase_line": "Fase (1-fase-laadpunt)"
+            "phase_line": "Fase (1-fase-laadpunt)",
+            "sets_breaker": "Op de groep van de thuisaccu",
+            "block_battery": "Thuisaccu in de blokken",
+            "block_battery_max_w": "Laden uit het net hooguit"
           },
           "data_description": {
             "charge_switch": "Start en pauzeert het laden.",
@@ -420,7 +429,10 @@
             "planned_end_entity": "Het einde van dat laden.",
             "default_car": "De auto van een nieuwe sessie; per sessie te wisselen in het paneel.",
             "fixed_power_w": "Een laadpunt met alleen een schakelaar trekt wat de auto trekt; het vermogen van de auto gaat voor. Een stopcontact: ongeveer 2300 W.",
-            "phase_line": "Met een P1-meter per fase: de ruimte op deze fase telt."
+            "phase_line": "Met een P1-meter per fase: de ruimte op deze fase telt.",
+            "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het.",
+            "block_battery": "Wat de thuisaccu doet terwijl EVCC of de app laadt. Vasthouden (standaard): niet laden uit het net en niet leveren, dus nooit de auto voeden. Niet laden: niet laden uit het net, leveren aan het huis mag. Vrij: ZEPHYR kiest. Begrenzen: laden uit het net hooguit de waarde hieronder.",
+            "block_battery_max_w": "Alleen bij Begrenzen: hoeveel W de accu in totaal uit het net mag laden tijdens de blokken."
           }
         },
         "connected_states": {
@@ -440,13 +452,19 @@
             "url": "EVCC-adres",
             "loadpoint": "Laadpunt",
             "energy_entity": "Energiemeter (totaal)",
-            "power_entity": "Vermogen"
+            "power_entity": "Vermogen",
+            "sets_breaker": "Op de groep van de thuisaccu",
+            "block_battery": "Thuisaccu in de blokken",
+            "block_battery_max_w": "Laden uit het net hooguit"
           },
           "data_description": {
             "url": "Bijvoorbeeld {example}. Control leest alleen /api/state; het wijzigt nooit iets in EVCC.",
             "loadpoint": "1 voor het eerste laadpunt in EVCC.",
             "energy_entity": "De kWh-teller van de laadpaal: Control meldt de laadpaal bij ZEPHYR aan als grootverbruiker die niet uit de accu laadt.",
-            "power_entity": "Het vermogen van de laadpaal. Zonder dit kan ZEPHYR niet live voorkomen dat de accu de auto voedt."
+            "power_entity": "Het vermogen van de laadpaal. Zonder dit kan ZEPHYR niet live voorkomen dat de accu de auto voedt.",
+            "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het.",
+            "block_battery": "Wat de thuisaccu doet terwijl EVCC of de app laadt. Vasthouden (standaard): niet laden uit het net en niet leveren, dus nooit de auto voeden. Niet laden: niet laden uit het net, leveren aan het huis mag. Vrij: ZEPHYR kiest. Begrenzen: laden uit het net hooguit de waarde hieronder.",
+            "block_battery_max_w": "Alleen bij Begrenzen: hoeveel W de accu in totaal uit het net mag laden tijdens de blokken."
           }
         },
         "reconfigure_evcc": {
@@ -455,13 +473,19 @@
             "url": "EVCC-adres",
             "loadpoint": "Laadpunt",
             "energy_entity": "Energiemeter (totaal)",
-            "power_entity": "Vermogen"
+            "power_entity": "Vermogen",
+            "sets_breaker": "Op de groep van de thuisaccu",
+            "block_battery": "Thuisaccu in de blokken",
+            "block_battery_max_w": "Laden uit het net hooguit"
           },
           "data_description": {
             "url": "Bijvoorbeeld {example}. Control leest alleen /api/state; het wijzigt nooit iets in EVCC.",
             "loadpoint": "1 voor het eerste laadpunt in EVCC.",
             "energy_entity": "De kWh-teller van de laadpaal: Control meldt de laadpaal bij ZEPHYR aan als grootverbruiker die niet uit de accu laadt.",
-            "power_entity": "Het vermogen van de laadpaal. Zonder dit kan ZEPHYR niet live voorkomen dat de accu de auto voedt."
+            "power_entity": "Het vermogen van de laadpaal. Zonder dit kan ZEPHYR niet live voorkomen dat de accu de auto voedt.",
+            "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het.",
+            "block_battery": "Wat de thuisaccu doet terwijl EVCC of de app laadt. Vasthouden (standaard): niet laden uit het net en niet leveren, dus nooit de auto voeden. Niet laden: niet laden uit het net, leveren aan het huis mag. Vrij: ZEPHYR kiest. Begrenzen: laden uit het net hooguit de waarde hieronder.",
+            "block_battery_max_w": "Alleen bij Begrenzen: hoeveel W de accu in totaal uit het net mag laden tijdens de blokken."
           }
         }
       },
@@ -488,7 +512,9 @@
         "phase_line_unknown": "Kies L1, L2 of L3.",
         "energy_per_run": "Deze teller begint per beurt, sessie of dag weer bij 0. ZEPHYR heeft een teller nodig die blijft oplopen (een totaal, bijvoorbeeld `…_total` of *lifetime*).",
         "energy_not_total": "Deze sensor is geen kWh-totaal (de state class is niet *total* of *total increasing*). Kies een teller die blijft oplopen.",
-        "consumer_in_zephyr": "Dit apparaat staat al als grote verbruiker in ZEPHYR: {consumer}, met de teller {counter}. Die teller staat nu ingevuld: sla op om de verbruiker van ZEPHYR te gebruiken, dan komt hij er niet dubbel in. Sla nog een keer op met je eigen keuze om die te houden."
+        "consumer_in_zephyr": "Dit apparaat staat al als grote verbruiker in ZEPHYR: {consumer}, met de teller {counter}. Die teller staat nu ingevuld: sla op om de verbruiker van ZEPHYR te gebruiken, dan komt hij er niet dubbel in. Sla nog een keer op met je eigen keuze om die te houden.",
+        "block_battery_w_needed": "Vul in hoeveel W de accu uit het net mag laden.",
+        "sets_breaker_needs_power": "Kies de vermogenssensor: ZEPHYR heeft hem nodig om de groep te delen."
       },
       "abort": {
         "single_charger": "Deze versie stuurt één laadpaal; die is al ingesteld.",
@@ -531,7 +557,8 @@
             "avoid_block_min": "Hoogstens aaneen uit",
             "avoid_day_min": "Hoogstens per dag uit",
             "avoid_min_temp": "Niet uit onder (verwarmen)",
-            "avoid_max_temp": "Niet uit boven (koelen)"
+            "avoid_max_temp": "Niet uit boven (koelen)",
+            "sets_breaker": "Op de groep van de thuisaccu"
           },
           "data_description": {
             "climate_entity": "De airco of de kamerunit van de warmtepomp. Control boost alleen als hij al verwarmt of koelt; hij zet hem nooit aan of uit en verandert de modus niet.",
@@ -542,7 +569,8 @@
             "power_w": "Ongeveer wat het apparaat trekt tijdens een boost.",
             "ready_by": "De boost van een dag is dan klaar, voor de dure avond.",
             "avoid_block_min": "Uit op dure momenten: ZEPHYR plant geen langer uit-blok dan dit. Control zet de airco uit, nooit weer aan.",
-            "avoid_min_temp": "Onder deze kamertemperatuur zet Control hem bij verwarmen niet uit."
+            "avoid_min_temp": "Onder deze kamertemperatuur zet Control hem bij verwarmen niet uit.",
+            "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het."
           }
         },
         "climate": {
@@ -562,7 +590,8 @@
             "avoid_block_min": "Hoogstens aaneen uit",
             "avoid_day_min": "Hoogstens per dag uit",
             "avoid_min_temp": "Niet uit onder (verwarmen)",
-            "avoid_max_temp": "Niet uit boven (koelen)"
+            "avoid_max_temp": "Niet uit boven (koelen)",
+            "sets_breaker": "Op de groep van de thuisaccu"
           },
           "data_description": {
             "climate_entity": "De airco of de kamerunit van de warmtepomp. Control boost alleen als hij al verwarmt of koelt; hij zet hem nooit aan of uit en verandert de modus niet.",
@@ -573,7 +602,8 @@
             "power_w": "Ongeveer wat het apparaat trekt tijdens een boost.",
             "ready_by": "De boost van een dag is dan klaar, voor de dure avond.",
             "avoid_block_min": "Uit op dure momenten: ZEPHYR plant geen langer uit-blok dan dit. Control zet de airco uit, nooit weer aan.",
-            "avoid_min_temp": "Onder deze kamertemperatuur zet Control hem bij verwarmen niet uit."
+            "avoid_min_temp": "Onder deze kamertemperatuur zet Control hem bij verwarmen niet uit.",
+            "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het."
           }
         },
         "water_heater": {
@@ -588,7 +618,8 @@
             "boost_kwh": "Boost-energie per dag",
             "power_w": "Vermogen tijdens boost",
             "earliest": "Niet voor",
-            "ready_by": "Klaar om"
+            "ready_by": "Klaar om",
+            "sets_breaker": "Op de groep van de thuisaccu"
           },
           "data_description": {
             "climate_entity": "Een water_heater-entiteit. Control boost alleen als hij aan staat, en verandert nooit de stand.",
@@ -597,7 +628,8 @@
             "offset": "Graden bij de doeltemperatuur tijdens een boost.",
             "boost_kwh": "Energie die ZEPHYR per dag in de goedkoopste of zonnigste uren mag zetten.",
             "power_w": "Ongeveer wat het apparaat trekt tijdens een boost.",
-            "ready_by": "De boost van een dag is dan klaar, voor de dure avond."
+            "ready_by": "De boost van een dag is dan klaar, voor de dure avond.",
+            "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het."
           }
         },
         "sg_ready": {
@@ -611,7 +643,8 @@
             "boost_kwh": "Boost-energie per dag",
             "power_w": "Vermogen tijdens boost",
             "earliest": "Niet voor",
-            "ready_by": "Klaar om"
+            "ready_by": "Klaar om",
+            "sets_breaker": "Op de groep van de thuisaccu"
           },
           "data_description": {
             "climate_entity": "Het relais op SG-ready-ingang 1 (een schakelaar).",
@@ -620,7 +653,8 @@
             "energy_entity": "Optioneel: hiermee meldt Control het apparaat bij ZEPHYR aan als grootverbruiker.",
             "boost_kwh": "Energie die ZEPHYR per dag in de goedkoopste of zonnigste uren mag zetten.",
             "power_w": "Ongeveer wat het apparaat trekt tijdens een boost.",
-            "ready_by": "De boost van een dag is dan klaar, voor de dure avond."
+            "ready_by": "De boost van een dag is dan klaar, voor de dure avond.",
+            "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het."
           }
         },
         "switch": {
@@ -633,7 +667,8 @@
             "boost_kwh": "Boost-energie per dag",
             "power_w": "Vermogen tijdens boost",
             "earliest": "Niet voor",
-            "ready_by": "Klaar om"
+            "ready_by": "Klaar om",
+            "sets_breaker": "Op de groep van de thuisaccu"
           },
           "data_description": {
             "climate_entity": "Een schakelaar die boost: een boost-ingang van de warmtepomp, of een verwarmingselement.",
@@ -641,7 +676,8 @@
             "energy_entity": "Optioneel: hiermee meldt Control het apparaat bij ZEPHYR aan als grootverbruiker.",
             "boost_kwh": "Energie die ZEPHYR per dag in de goedkoopste of zonnigste uren mag zetten.",
             "power_w": "Ongeveer wat het apparaat trekt tijdens een boost.",
-            "ready_by": "De boost van een dag is dan klaar, voor de dure avond."
+            "ready_by": "De boost van een dag is dan klaar, voor de dure avond.",
+            "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het."
           }
         },
         "reconfigure_water_heater": {
@@ -655,7 +691,8 @@
             "boost_kwh": "Boost-energie per dag",
             "power_w": "Vermogen tijdens boost",
             "earliest": "Niet voor",
-            "ready_by": "Klaar om"
+            "ready_by": "Klaar om",
+            "sets_breaker": "Op de groep van de thuisaccu"
           },
           "data_description": {
             "climate_entity": "Een water_heater-entiteit. Control boost alleen als hij aan staat, en verandert nooit de stand.",
@@ -664,7 +701,8 @@
             "offset": "Graden bij de doeltemperatuur tijdens een boost.",
             "boost_kwh": "Energie die ZEPHYR per dag in de goedkoopste of zonnigste uren mag zetten.",
             "power_w": "Ongeveer wat het apparaat trekt tijdens een boost.",
-            "ready_by": "De boost van een dag is dan klaar, voor de dure avond."
+            "ready_by": "De boost van een dag is dan klaar, voor de dure avond.",
+            "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het."
           }
         },
         "reconfigure_sg_ready": {
@@ -677,7 +715,8 @@
             "boost_kwh": "Boost-energie per dag",
             "power_w": "Vermogen tijdens boost",
             "earliest": "Niet voor",
-            "ready_by": "Klaar om"
+            "ready_by": "Klaar om",
+            "sets_breaker": "Op de groep van de thuisaccu"
           },
           "data_description": {
             "climate_entity": "Het relais op SG-ready-ingang 1 (een schakelaar).",
@@ -686,7 +725,8 @@
             "energy_entity": "Optioneel: hiermee meldt Control het apparaat bij ZEPHYR aan als grootverbruiker.",
             "boost_kwh": "Energie die ZEPHYR per dag in de goedkoopste of zonnigste uren mag zetten.",
             "power_w": "Ongeveer wat het apparaat trekt tijdens een boost.",
-            "ready_by": "De boost van een dag is dan klaar, voor de dure avond."
+            "ready_by": "De boost van een dag is dan klaar, voor de dure avond.",
+            "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het."
           }
         },
         "reconfigure_switch": {
@@ -698,7 +738,8 @@
             "boost_kwh": "Boost-energie per dag",
             "power_w": "Vermogen tijdens boost",
             "earliest": "Niet voor",
-            "ready_by": "Klaar om"
+            "ready_by": "Klaar om",
+            "sets_breaker": "Op de groep van de thuisaccu"
           },
           "data_description": {
             "climate_entity": "Een schakelaar die boost: een boost-ingang van de warmtepomp, of een verwarmingselement.",
@@ -706,7 +747,8 @@
             "energy_entity": "Optioneel: hiermee meldt Control het apparaat bij ZEPHYR aan als grootverbruiker.",
             "boost_kwh": "Energie die ZEPHYR per dag in de goedkoopste of zonnigste uren mag zetten.",
             "power_w": "Ongeveer wat het apparaat trekt tijdens een boost.",
-            "ready_by": "De boost van een dag is dan klaar, voor de dure avond."
+            "ready_by": "De boost van een dag is dan klaar, voor de dure avond.",
+            "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het."
           }
         }
       },
@@ -722,7 +764,9 @@
         "unknown_control": "Onbekende manier van sturen.",
         "energy_per_run": "Deze teller begint per beurt, sessie of dag weer bij 0. ZEPHYR heeft een teller nodig die blijft oplopen (een totaal, bijvoorbeeld `…_total` of *lifetime*).",
         "energy_not_total": "Deze sensor is geen kWh-totaal (de state class is niet *total* of *total increasing*). Kies een teller die blijft oplopen.",
-        "consumer_in_zephyr": "Dit apparaat staat al als grote verbruiker in ZEPHYR: {consumer}, met de teller {counter}. Die teller staat nu ingevuld: sla op om de verbruiker van ZEPHYR te gebruiken, dan komt hij er niet dubbel in. Sla nog een keer op met je eigen keuze om die te houden."
+        "consumer_in_zephyr": "Dit apparaat staat al als grote verbruiker in ZEPHYR: {consumer}, met de teller {counter}. Die teller staat nu ingevuld: sla op om de verbruiker van ZEPHYR te gebruiken, dan komt hij er niet dubbel in. Sla nog een keer op met je eigen keuze om die te houden.",
+        "block_battery_w_needed": "Vul in hoeveel W de accu uit het net mag laden.",
+        "sets_breaker_needs_power": "Kies de vermogenssensor: ZEPHYR heeft hem nodig om de groep te delen."
       },
       "abort": {
         "reconfigure_successful": "Opgeslagen."
@@ -825,6 +869,23 @@
         "water_heater": "Watertemperatuur (boiler)",
         "sg_ready": "SG-ready (twee relais)",
         "switch": "Schakelaar"
+      }
+    },
+    "block_battery": {
+      "options": {
+        "hold": "Vasthouden (nooit de auto voeden)",
+        "no_charge": "Niet laden uit het net",
+        "free": "Vrij (ZEPHYR kiest)",
+        "limit": "Laden uit het net begrenzen"
+      }
+    },
+    "sets_breaker": {
+      "options": {
+        "none": "Nee",
+        "l1": "Ja, fase L1",
+        "l2": "Ja, fase L2",
+        "l3": "Ja, fase L3",
+        "all": "Ja, alle drie de fasen"
       }
     }
   },

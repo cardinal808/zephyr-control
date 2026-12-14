@@ -359,7 +359,10 @@
             "efficiency": "Charging efficiency",
             "default_car": "Car usually here",
             "fixed_power_w": "Power without a current setting",
-            "phase_line": "Phase (one-phase charger)"
+            "phase_line": "Phase (one-phase charger)",
+            "sets_breaker": "On the breaker of the home batteries",
+            "block_battery": "Home batteries in its blocks",
+            "block_battery_max_w": "Charging from the grid at most"
           },
           "data_description": {
             "max_current": "What the installation allows (fuse, cable, charger).",
@@ -369,7 +372,10 @@
             "target_soc": "With a battery sensor: the default % per session.",
             "default_car": "The car of a new session; to change per session in the panel.",
             "fixed_power_w": "A charger with only a switch draws what the car draws; a car's own power comes first. A socket: about 2300 W.",
-            "phase_line": "With a P1 meter per phase: the room on this phase counts."
+            "phase_line": "With a P1 meter per phase: the room on this phase counts.",
+            "sets_breaker": "Is this device on the same breaker as the home batteries? Then ZEPHYR gives it priority on that breaker. Needs the power sensor, and ZEPHYR 0.8.498 or later. None clears it.",
+            "block_battery": "What the home batteries do while EVCC or the app charges. Hold (default): no charging from the grid and no delivering, so they never feed the car. No charging: no charging from the grid, delivering to the house may. Free: ZEPHYR chooses. Limit: charging from the grid at most the value below.",
+            "block_battery_max_w": "Only with Limit: total W the batteries may charge from the grid during the blocks."
           }
         },
         "reconfigure": {
@@ -398,7 +404,10 @@
             "planned_end_entity": "Planned stop (app)",
             "default_car": "Car usually here",
             "fixed_power_w": "Power without a current setting",
-            "phase_line": "Phase (one-phase charger)"
+            "phase_line": "Phase (one-phase charger)",
+            "sets_breaker": "On the breaker of the home batteries",
+            "block_battery": "Home batteries in its blocks",
+            "block_battery_max_w": "Charging from the grid at most"
           },
           "data_description": {
             "charge_switch": "Starts and pauses charging.",
@@ -420,7 +429,10 @@
             "planned_end_entity": "The stop of that charging.",
             "default_car": "The car of a new session; to change per session in the panel.",
             "fixed_power_w": "A charger with only a switch draws what the car draws; a car's own power comes first. A socket: about 2300 W.",
-            "phase_line": "With a P1 meter per phase: the room on this phase counts."
+            "phase_line": "With a P1 meter per phase: the room on this phase counts.",
+            "sets_breaker": "Is this device on the same breaker as the home batteries? Then ZEPHYR gives it priority on that breaker. Needs the power sensor, and ZEPHYR 0.8.498 or later. None clears it.",
+            "block_battery": "What the home batteries do while EVCC or the app charges. Hold (default): no charging from the grid and no delivering, so they never feed the car. No charging: no charging from the grid, delivering to the house may. Free: ZEPHYR chooses. Limit: charging from the grid at most the value below.",
+            "block_battery_max_w": "Only with Limit: total W the batteries may charge from the grid during the blocks."
           }
         },
         "connected_states": {
@@ -440,13 +452,19 @@
             "url": "EVCC address",
             "loadpoint": "Loadpoint",
             "energy_entity": "Energy counter (total)",
-            "power_entity": "Power"
+            "power_entity": "Power",
+            "sets_breaker": "On the breaker of the home batteries",
+            "block_battery": "Home batteries in its blocks",
+            "block_battery_max_w": "Charging from the grid at most"
           },
           "data_description": {
             "url": "For example {example}. Control only reads /api/state; it never changes anything in EVCC.",
             "loadpoint": "1 for the first loadpoint in EVCC.",
             "energy_entity": "The charger's kWh counter: Control registers the charger in ZEPHYR as a large consumer, not fed by the battery.",
-            "power_entity": "The charger's power. Without it ZEPHYR cannot keep the battery from feeding the car live."
+            "power_entity": "The charger's power. Without it ZEPHYR cannot keep the battery from feeding the car live.",
+            "sets_breaker": "Is this device on the same breaker as the home batteries? Then ZEPHYR gives it priority on that breaker. Needs the power sensor, and ZEPHYR 0.8.498 or later. None clears it.",
+            "block_battery": "What the home batteries do while EVCC or the app charges. Hold (default): no charging from the grid and no delivering, so they never feed the car. No charging: no charging from the grid, delivering to the house may. Free: ZEPHYR chooses. Limit: charging from the grid at most the value below.",
+            "block_battery_max_w": "Only with Limit: total W the batteries may charge from the grid during the blocks."
           }
         },
         "reconfigure_evcc": {
@@ -455,13 +473,19 @@
             "url": "EVCC address",
             "loadpoint": "Loadpoint",
             "energy_entity": "Energy counter (total)",
-            "power_entity": "Power"
+            "power_entity": "Power",
+            "sets_breaker": "On the breaker of the home batteries",
+            "block_battery": "Home batteries in its blocks",
+            "block_battery_max_w": "Charging from the grid at most"
           },
           "data_description": {
             "url": "For example {example}. Control only reads /api/state; it never changes anything in EVCC.",
             "loadpoint": "1 for the first loadpoint in EVCC.",
             "energy_entity": "The charger's kWh counter: Control registers the charger in ZEPHYR as a large consumer, not fed by the battery.",
-            "power_entity": "The charger's power. Without it ZEPHYR cannot keep the battery from feeding the car live."
+            "power_entity": "The charger's power. Without it ZEPHYR cannot keep the battery from feeding the car live.",
+            "sets_breaker": "Is this device on the same breaker as the home batteries? Then ZEPHYR gives it priority on that breaker. Needs the power sensor, and ZEPHYR 0.8.498 or later. None clears it.",
+            "block_battery": "What the home batteries do while EVCC or the app charges. Hold (default): no charging from the grid and no delivering, so they never feed the car. No charging: no charging from the grid, delivering to the house may. Free: ZEPHYR chooses. Limit: charging from the grid at most the value below.",
+            "block_battery_max_w": "Only with Limit: total W the batteries may charge from the grid during the blocks."
           }
         }
       },
@@ -488,7 +512,9 @@
         "phase_line_unknown": "Pick L1, L2 or L3.",
         "energy_per_run": "This counter starts again at 0 for each run, session or day. ZEPHYR needs a counter that keeps rising (a total, for example `…_total` or *lifetime*).",
         "energy_not_total": "This sensor is not a kWh total (its state class is not *total* or *total increasing*). Choose a counter that keeps rising.",
-        "consumer_in_zephyr": "This device is already a large consumer in ZEPHYR: {consumer}, with the counter {counter}. That counter is filled in now: save to use ZEPHYR's consumer, so it is not added twice. Save again with your own choice to keep that."
+        "consumer_in_zephyr": "This device is already a large consumer in ZEPHYR: {consumer}, with the counter {counter}. That counter is filled in now: save to use ZEPHYR's consumer, so it is not added twice. Save again with your own choice to keep that.",
+        "block_battery_w_needed": "Fill in how many W the batteries may charge from the grid.",
+        "sets_breaker_needs_power": "Choose the power sensor: ZEPHYR needs it to share the breaker."
       },
       "abort": {
         "single_charger": "This version drives one EV charger; it is already set up.",
@@ -531,7 +557,8 @@
             "avoid_block_min": "Off at most in one go",
             "avoid_day_min": "Off at most per day",
             "avoid_min_temp": "Not off below (heating)",
-            "avoid_max_temp": "Not off above (cooling)"
+            "avoid_max_temp": "Not off above (cooling)",
+            "sets_breaker": "On the breaker of the home batteries"
           },
           "data_description": {
             "climate_entity": "The airco or heat pump room unit. Control only boosts while it already heats or cools; it never switches it on or off or changes its mode.",
@@ -542,7 +569,8 @@
             "power_w": "Roughly what the device draws while boosting.",
             "ready_by": "The boost of a day is done by then, before the expensive evening.",
             "avoid_block_min": "Off at expensive moments: ZEPHYR plans no longer off-block than this. Control switches the airco off, never on again.",
-            "avoid_min_temp": "Below this room temperature Control does not switch off while heating."
+            "avoid_min_temp": "Below this room temperature Control does not switch off while heating.",
+            "sets_breaker": "Is this device on the same breaker as the home batteries? Then ZEPHYR gives it priority on that breaker. Needs the power sensor, and ZEPHYR 0.8.498 or later. None clears it."
           }
         },
         "climate": {
@@ -562,7 +590,8 @@
             "avoid_block_min": "Off at most in one go",
             "avoid_day_min": "Off at most per day",
             "avoid_min_temp": "Not off below (heating)",
-            "avoid_max_temp": "Not off above (cooling)"
+            "avoid_max_temp": "Not off above (cooling)",
+            "sets_breaker": "On the breaker of the home batteries"
           },
           "data_description": {
             "climate_entity": "The airco or heat pump room unit. Control only boosts while it already heats or cools; it never switches it on or off or changes its mode.",
@@ -573,7 +602,8 @@
             "power_w": "Roughly what the device draws while boosting.",
             "ready_by": "The boost of a day is done by then, before the expensive evening.",
             "avoid_block_min": "Off at expensive moments: ZEPHYR plans no longer off-block than this. Control switches the airco off, never on again.",
-            "avoid_min_temp": "Below this room temperature Control does not switch off while heating."
+            "avoid_min_temp": "Below this room temperature Control does not switch off while heating.",
+            "sets_breaker": "Is this device on the same breaker as the home batteries? Then ZEPHYR gives it priority on that breaker. Needs the power sensor, and ZEPHYR 0.8.498 or later. None clears it."
           }
         },
         "water_heater": {
@@ -588,7 +618,8 @@
             "boost_kwh": "Boost energy per day",
             "power_w": "Power while boosting",
             "earliest": "Not before",
-            "ready_by": "Done by"
+            "ready_by": "Done by",
+            "sets_breaker": "On the breaker of the home batteries"
           },
           "data_description": {
             "climate_entity": "A water_heater entity. Control only boosts while it is on, and never changes its mode.",
@@ -597,7 +628,8 @@
             "offset": "Degrees added to the target temperature in a boost.",
             "boost_kwh": "Energy ZEPHYR may place in the cheapest or sunniest hours each day.",
             "power_w": "Roughly what the device draws while boosting.",
-            "ready_by": "The boost of a day is done by then, before the expensive evening."
+            "ready_by": "The boost of a day is done by then, before the expensive evening.",
+            "sets_breaker": "Is this device on the same breaker as the home batteries? Then ZEPHYR gives it priority on that breaker. Needs the power sensor, and ZEPHYR 0.8.498 or later. None clears it."
           }
         },
         "sg_ready": {
@@ -611,7 +643,8 @@
             "boost_kwh": "Boost energy per day",
             "power_w": "Power while boosting",
             "earliest": "Not before",
-            "ready_by": "Done by"
+            "ready_by": "Done by",
+            "sets_breaker": "On the breaker of the home batteries"
           },
           "data_description": {
             "climate_entity": "The relay on SG-ready input 1 (a switch).",
@@ -620,7 +653,8 @@
             "energy_entity": "Optional: with it Control registers the device in ZEPHYR as a large consumer.",
             "boost_kwh": "Energy ZEPHYR may place in the cheapest or sunniest hours each day.",
             "power_w": "Roughly what the device draws while boosting.",
-            "ready_by": "The boost of a day is done by then, before the expensive evening."
+            "ready_by": "The boost of a day is done by then, before the expensive evening.",
+            "sets_breaker": "Is this device on the same breaker as the home batteries? Then ZEPHYR gives it priority on that breaker. Needs the power sensor, and ZEPHYR 0.8.498 or later. None clears it."
           }
         },
         "switch": {
@@ -633,7 +667,8 @@
             "boost_kwh": "Boost energy per day",
             "power_w": "Power while boosting",
             "earliest": "Not before",
-            "ready_by": "Done by"
+            "ready_by": "Done by",
+            "sets_breaker": "On the breaker of the home batteries"
           },
           "data_description": {
             "climate_entity": "A switch that boosts: a boost input of the heat pump, or a heating element.",
@@ -641,7 +676,8 @@
             "energy_entity": "Optional: with it Control registers the device in ZEPHYR as a large consumer.",
             "boost_kwh": "Energy ZEPHYR may place in the cheapest or sunniest hours each day.",
             "power_w": "Roughly what the device draws while boosting.",
-            "ready_by": "The boost of a day is done by then, before the expensive evening."
+            "ready_by": "The boost of a day is done by then, before the expensive evening.",
+            "sets_breaker": "Is this device on the same breaker as the home batteries? Then ZEPHYR gives it priority on that breaker. Needs the power sensor, and ZEPHYR 0.8.498 or later. None clears it."
           }
         },
         "reconfigure_water_heater": {
@@ -655,7 +691,8 @@
             "boost_kwh": "Boost energy per day",
             "power_w": "Power while boosting",
             "earliest": "Not before",
-            "ready_by": "Done by"
+            "ready_by": "Done by",
+            "sets_breaker": "On the breaker of the home batteries"
           },
           "data_description": {
             "climate_entity": "A water_heater entity. Control only boosts while it is on, and never changes its mode.",
@@ -664,7 +701,8 @@
             "offset": "Degrees added to the target temperature in a boost.",
             "boost_kwh": "Energy ZEPHYR may place in the cheapest or sunniest hours each day.",
             "power_w": "Roughly what the device draws while boosting.",
-            "ready_by": "The boost of a day is done by then, before the expensive evening."
+            "ready_by": "The boost of a day is done by then, before the expensive evening.",
+            "sets_breaker": "Is this device on the same breaker as the home batteries? Then ZEPHYR gives it priority on that breaker. Needs the power sensor, and ZEPHYR 0.8.498 or later. None clears it."
           }
         },
         "reconfigure_sg_ready": {
@@ -677,7 +715,8 @@
             "boost_kwh": "Boost energy per day",
             "power_w": "Power while boosting",
             "earliest": "Not before",
-            "ready_by": "Done by"
+            "ready_by": "Done by",
+            "sets_breaker": "On the breaker of the home batteries"
           },
           "data_description": {
             "climate_entity": "The relay on SG-ready input 1 (a switch).",
@@ -686,7 +725,8 @@
             "energy_entity": "Optional: with it Control registers the device in ZEPHYR as a large consumer.",
             "boost_kwh": "Energy ZEPHYR may place in the cheapest or sunniest hours each day.",
             "power_w": "Roughly what the device draws while boosting.",
-            "ready_by": "The boost of a day is done by then, before the expensive evening."
+            "ready_by": "The boost of a day is done by then, before the expensive evening.",
+            "sets_breaker": "Is this device on the same breaker as the home batteries? Then ZEPHYR gives it priority on that breaker. Needs the power sensor, and ZEPHYR 0.8.498 or later. None clears it."
           }
         },
         "reconfigure_switch": {
@@ -698,7 +738,8 @@
             "boost_kwh": "Boost energy per day",
             "power_w": "Power while boosting",
             "earliest": "Not before",
-            "ready_by": "Done by"
+            "ready_by": "Done by",
+            "sets_breaker": "On the breaker of the home batteries"
           },
           "data_description": {
             "climate_entity": "A switch that boosts: a boost input of the heat pump, or a heating element.",
@@ -706,7 +747,8 @@
             "energy_entity": "Optional: with it Control registers the device in ZEPHYR as a large consumer.",
             "boost_kwh": "Energy ZEPHYR may place in the cheapest or sunniest hours each day.",
             "power_w": "Roughly what the device draws while boosting.",
-            "ready_by": "The boost of a day is done by then, before the expensive evening."
+            "ready_by": "The boost of a day is done by then, before the expensive evening.",
+            "sets_breaker": "Is this device on the same breaker as the home batteries? Then ZEPHYR gives it priority on that breaker. Needs the power sensor, and ZEPHYR 0.8.498 or later. None clears it."
           }
         }
       },
@@ -722,7 +764,9 @@
         "unknown_control": "Unknown way of control.",
         "energy_per_run": "This counter starts again at 0 for each run, session or day. ZEPHYR needs a counter that keeps rising (a total, for example `…_total` or *lifetime*).",
         "energy_not_total": "This sensor is not a kWh total (its state class is not *total* or *total increasing*). Choose a counter that keeps rising.",
-        "consumer_in_zephyr": "This device is already a large consumer in ZEPHYR: {consumer}, with the counter {counter}. That counter is filled in now: save to use ZEPHYR's consumer, so it is not added twice. Save again with your own choice to keep that."
+        "consumer_in_zephyr": "This device is already a large consumer in ZEPHYR: {consumer}, with the counter {counter}. That counter is filled in now: save to use ZEPHYR's consumer, so it is not added twice. Save again with your own choice to keep that.",
+        "block_battery_w_needed": "Fill in how many W the batteries may charge from the grid.",
+        "sets_breaker_needs_power": "Choose the power sensor: ZEPHYR needs it to share the breaker."
       },
       "abort": {
         "reconfigure_successful": "Saved."
@@ -825,6 +869,23 @@
         "water_heater": "Water temperature (water heater)",
         "sg_ready": "SG-ready (two relays)",
         "switch": "Switch"
+      }
+    },
+    "block_battery": {
+      "options": {
+        "hold": "Hold (never feed the car)",
+        "no_charge": "No charging from the grid",
+        "free": "Free (ZEPHYR chooses)",
+        "limit": "Limit charging from the grid"
+      }
+    },
+    "sets_breaker": {
+      "options": {
+        "none": "No",
+        "l1": "Yes, phase L1",
+        "l2": "Yes, phase L2",
+        "l3": "Yes, phase L3",
+        "all": "Yes, all three phases"
       }
     }
   },

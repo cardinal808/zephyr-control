@@ -54,6 +54,7 @@ from .counters import check_counter
 from .link import ZephyrLink
 from .registered import Registrations
 from .shadow import Shadow
+from .zephyr_fields import sets_breaker
 
 LOOP: Final = timedelta(seconds=30)
 FOREIGN_AFTER: Final = timedelta(minutes=2)
@@ -176,6 +177,7 @@ class ClimateRunner:
         }
         if c.power_entity:
             data["power_entity"] = c.power_entity
+        data.update(sets_breaker(c.sets_breaker, bool(c.power_entity), self.link))
         try:
             response = await self.hass.services.async_call(ZEPHYR, "register_load", data, blocking=True, return_response=True)
         except HomeAssistantError as err:
