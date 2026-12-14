@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### 0.1.63 — Infrared aircos are refused for now
+- A climate entity whose state Home Assistant only assumes (infrared integrations, SmartIR) is refused when adding heating or cooling, skipped when taking over from ZEPHYR, and does nothing when set up earlier (reason `assumed_state`, a notice in *Repairs*). Control cannot see whether such an airco is on.
+
+### 0.1.62 — Heat pump: the offset as a climate entity, and boosts per day for a cloud quota
+- *Heating curve offset* can now also be a climate entity whose setpoint is the offset (as some integrations show the leaving water offset), or a number with the target flow temperature.
+- *Boosts per day at most* for heating and cooling devices. Integrations whose cloud counts every call in a daily quota (Viessmann, tado) default to four boosts a day; then the reason is `boost_limit`. The panel gets `boosts_today` and `max_boosts`.
+
 ### 0.1.61 — Chargers without a plain switch: a mode select, a pause switch, start and stop buttons
 - *Charge* of a generic charger can now be a switch, a switch that pauses (*The switch pauses*), a **mode select** or a **start button or script with a stop button**. For a select the next step asks which modes mean off, charge and, optionally, the charger's own solar mode; with a solar mode *Solar only* asks for it and the charger follows the surplus itself.
 - *One phase* can be a switch, a number (1 or 3) or a select (with its options for one and three phases).
