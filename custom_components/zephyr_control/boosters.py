@@ -121,11 +121,20 @@ class CurveBooster(Booster):
     def entities(self) -> list[str]:
         return [self.device.climate_entity, str(self.device.curve_entity)]
 
+    @property
+    def _offset_is_climate(self) -> bool:
+        """Some integrations show the offset as a climate entity whose setpoint is the offset (e.g. *leaving water offset*)."""
+        return str(self.device.curve_entity).startswith("climate.")
+
     def _offset_state(self) -> tuple[float | None, float, float | None]:
-        """(offset now, step, max) of the offset entity."""
+        """(offset now, step, max) of the offset entity: a number, or a climate entity whose setpoint is the offset."""
         state = self.hass.states.get(str(self.device.curve_entity))
         if state is None:
             return None, 0.5, self.device.curve_max
+        if self._offset_is_climate:
+            top = self.device.curve_max if self.device.curve_max is not None else _float(state.attributes.get("max_temp"))
+            step = _float(state.attributes.get("target_temp_step")) or 1.0
+            return _float(state.attributes.get(ATTR_TEMPERATURE)), step, top
         top = self.device.curve_max if self.device.curve_max is not None else _float(state.attributes.get("max"))
         return _float(state.state), _float(state.attributes.get("step")) or 0.5, top
 
@@ -171,7 +180,14 @@ class CurveBooster(Booster):
         offset = _offset(value)
         if offset is not None and (now is None or _offset(now) is None or abs(float(_offset(now) or 0) - offset) >= 0.001):
             entity = str(self.device.curve_entity)
-            await self.hass.services.async_call(entity.split(".")[0], "set_value", {"entity_id": entity, "value": offset}, blocking=True)
+            if self._offset_is_climate:
+                await self.hass.services.async_call(
+                    "climate", "set_temperature", {"entity_id": entity, ATTR_TEMPERATURE: offset}, blocking=True
+                )
+            else:
+                await self.hass.services.async_call(
+                    entity.split(".")[0], "set_value", {"entity_id": entity, "value": offset}, blocking=True
+                )
 
     def offset(self, value: Value | None) -> float | None:
         return _offset(value) if value is not None else None

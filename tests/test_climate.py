@@ -625,3 +625,41 @@ async def test_zephyr_moves_the_expensive_moments(hass: HomeAssistant, freezer: 
     hass.bus.async_fire("zephyr_avoid_changed", {"load": runner.load, "blocks": [block], "saving_eur": 0.12})
     await hass.async_block_till_done()
     assert modes == ["off"] and runner.as_dict()["avoid_saving_eur"] == 0.12
+
+
+async def test_boosts_per_day_for_a_cloud_quota(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    from homeassistant.helpers import entity_registry as er
+
+    Zephyr(hass, ALL, power_w=1500)
+    airco = Airco(hass)
+    hass.states.async_set("sensor.zephyr_grid_headroom", "5000")
+    runner = await _setup(hass, {**AIRCO, "max_boosts_per_day": 1})
+    airco.register()
+    await _tick(hass, freezer)
+    assert airco.writes == [21.5]
+    blocks = runner.blocks
+    runner.blocks = []
+    await _tick(hass, freezer)
+    runner.blocks = blocks  # a second block the same day
+    await _tick(hass, freezer)
+    assert airco.writes == [21.5, 20.0] and runner.reason == "boost_limit"
+    assert runner.as_dict()["boosts_today"] == 1
+
+    registry = er.async_get(hass)
+    registry.async_get_or_create("climate", "vicare", "heating-1", suggested_object_id="test_vicare")
+    other = await _setup_other(hass, {**AIRCO, "climate_entity": "climate.test_vicare"})
+    assert other.max_boosts == 4  # Viessmann counts every call: four boosts a day by default
+
+
+async def _setup_other(hass: HomeAssistant, data: dict[str, Any]) -> ClimateRunner:
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Other",
+        subentries_data=[
+            ConfigSubentryData(data=data, subentry_type=SUBENTRY_CLIMATE, title="Pomp", unique_id=None, subentry_id="01OTHER")
+        ],
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry.runtime_data.climates["01OTHER"]

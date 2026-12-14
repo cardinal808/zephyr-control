@@ -30,6 +30,7 @@ from .const import (
     CONF_EARLIEST,
     CONF_ENERGY,
     CONF_KIND,
+    CONF_MAX_BOOSTS,
     CONF_MAX_HEAT,
     CONF_MIN_COOL,
     CONF_OFFSET,
@@ -99,6 +100,8 @@ class Climate:
     curve_max: float | None = None
     """None: the entity's own ``max``."""
     curve_setpoint: bool = True
+    max_boosts: int | None = None
+    """At most this many boosts a day (each one writes twice); None: the default for the integration (W2), 0: no limit."""
     """Also raise the setpoint; off: boost only by the offset."""
     sets_breaker: str | None = None
     """Taken over from this ZEPHYR consumer (importer.py): starts in boost mode *shadow*."""
@@ -128,6 +131,7 @@ class Climate:
             curve_boost=float(data.get(CONF_CURVE_BOOST, DEFAULT_CURVE_BOOST)),
             curve_max=float(data[CONF_CURVE_MAX]) if data.get(CONF_CURVE_MAX) is not None else None,
             curve_setpoint=bool(data.get(CONF_CURVE_SETPOINT, True)),
+            max_boosts=int(data[CONF_MAX_BOOSTS]) if data.get(CONF_MAX_BOOSTS) is not None else None,
             sets_breaker=data.get(CONF_SETS_BREAKER) or None,
             ready_by=time.fromisoformat(data.get(CONF_READY_BY) or DEFAULT_CLIMATE_READY_BY),
             avoid_block_min=int(data.get(CONF_AVOID_BLOCK, DEFAULT_AVOID_BLOCK)),
