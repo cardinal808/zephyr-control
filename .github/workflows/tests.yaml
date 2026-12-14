@@ -20,8 +20,9 @@ jobs:
       - name: The version and the CHANGELOG are left to the release
         run: |
           base="origin/${{ github.base_ref }}"
-          if ! git diff --quiet "$base"...HEAD -- CHANGELOG.md; then
-            echo "::error::Do not edit CHANGELOG.md in a pull request; add changes/<branch>.md (see changes/README.md)."
+          # Only removing lines from CHANGELOG.md is allowed (cleaning up); new notes go in changes/<branch>.md.
+          if git diff "$base"...HEAD -- CHANGELOG.md | grep -qE '^\+[^+]'; then
+            echo "::error::Do not add to CHANGELOG.md in a pull request; add changes/<branch>.md (see changes/README.md)."
             exit 1
           fi
           if git cat-file -e "$base":custom_components/zephyr_control/manifest.json 2>/dev/null; then
@@ -32,6 +33,8 @@ jobs:
               exit 1
             fi
           fi
+      - name: Release notes are public, in English, without internal names
+        run: python3 tools/check_change_notes.py CHANGELOG.md $(ls changes/*.md | grep -v README.md)
 
   homeassistant:
     name: Integration (Home Assistant)
