@@ -80,16 +80,27 @@ _KINDS: dict[str, tuple[str, str, str]] = {
 """ZEPHYR kind → (kind in Control, how it is steered, the entity it needs)."""
 
 
+def climate_skip(hass: HomeAssistant, consumer: dict[str, Any]) -> str | None:
+    """Why Control does not take a ZEPHYR consumer over (for the diagnostics), or None when it can."""
+    if consumer.get("registered"):
+        return "registered"  # made by an integration (Control itself, or another one): not the user's device here
+    kind = _KINDS.get(str(consumer.get("kind")))
+    if kind is None:
+        return "not_steerable"  # a charger, a Quooker, other
+    entity = consumer.get("climate_entity")
+    if not isinstance(entity, str) or not entity.startswith(kind[2]) or hass.states.get(entity) is None:
+        return "no_entity"
+    if is_assumed(hass, entity):
+        return "assumed_state"  # infrared: refused for now (assumed.py)
+    return None
+
+
 def climate_data(hass: HomeAssistant, consumer: dict[str, Any]) -> dict[str, Any] | None:
     """The subentry data for a ZEPHYR consumer, or None when Control cannot drive it."""
-    if consumer.get("registered"):
-        return None  # made by an integration (Control itself, or another one): not the user's device here
-    kind = _KINDS.get(str(consumer.get("kind")))
-    entity = consumer.get("climate_entity")
-    if kind is None or not isinstance(entity, str) or not entity.startswith(kind[2]) or hass.states.get(entity) is None:
+    if climate_skip(hass, consumer) is not None:
         return None
-    if is_assumed(hass, entity):
-        return None  # infrared: refused for now (assumed.py)
+    kind = _KINDS[str(consumer.get("kind"))]
+    entity = consumer["climate_entity"]
     data: dict[str, Any] = {CONF_KIND: kind[0], CONF_CONTROL: kind[1], CONF_CLIMATE: entity, CONF_ZEPHYR_CONSUMER: consumer["id"]}
     energy = consumer.get("energy_entity")
     if isinstance(energy, str) and counter_problem(hass, energy) is None:
