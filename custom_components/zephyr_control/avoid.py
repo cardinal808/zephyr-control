@@ -141,8 +141,9 @@ class Avoider:
             "min_gap_min": MIN_GAP_MIN,
             "min_saving_eur": MIN_SAVING_EUR,
             "action": c.avoid_action,  # off, or lower: the airco stays on and uses less, not nothing
-            "lower_c": c.avoid_lower if c.avoid_action == AVOID_LOWER else None,
         }
+        if c.avoid_action == AVOID_LOWER:
+            data["lower_c"] = c.avoid_lower
         try:
             response = await self.hass.services.async_call(ZEPHYR, "plan_avoid", data, blocking=True, return_response=True)
         except HomeAssistantError as err:
