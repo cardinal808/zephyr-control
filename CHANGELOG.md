@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.1.70 — Panel: "Plan only" instead of "Shadow"
+- The mode that plans and shows but switches nothing is now called "Plan only" in the panel, for every device and for all devices at once.
+- Found in ZEPHYR: only appliances Control can start are listed up front; others (a fridge, a PC) are folded under "Other appliances in ZEPHYR".
+
 ### 0.1.69 — Diagnostics show what each device looks like
 - The diagnostics now show, for each device, which integration it uses, its make, model and firmware, and what it offers: the modes and temperature limits of a heat pump or airco, the range of a charge current, the options of a mode select. They still hold no names, entity ids, serial numbers or addresses.
 - The diagnostics also list the devices in ZEPHYR that were not taken over, with the reason (for example an infrared airco, or a device without a brand integration or plug), and the open repairs.
