@@ -81,6 +81,9 @@
       },
       "target_phases": {
         "name": "Gewenste fasen"
+      },
+      "solar_start_power": {
+        "name": "Startvermogen zonneladen"
       }
     },
     "button": {
@@ -133,6 +136,27 @@
     "switch": {
       "shadow": {
         "name": "Alles alleen plannen"
+      }
+    },
+    "binary_sensor": {
+      "wants_solar": {
+        "name": "Wil zonneladen",
+        "state_attributes": {
+          "reason": {
+            "name": "Reden",
+            "state": {
+              "solar": "Laadpaal op zon, auto verbonden",
+              "not_solar": "Laadpaal niet op zon",
+              "no_car": "Geen auto",
+              "unknown": "Onbekend",
+              "target_reached": "Doel bereikt",
+              "external": "Gestuurd door de app van de auto"
+            }
+          },
+          "start_power": {
+            "name": "Startvermogen"
+          }
+        }
       }
     }
   },

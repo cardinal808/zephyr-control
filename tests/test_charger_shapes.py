@@ -6,6 +6,7 @@ from typing import Any
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from test_charger import ALL, Zephyr, _setup, _tick
 
@@ -171,3 +172,47 @@ async def test_the_current_by_a_script(hass: HomeAssistant, freezer: FrozenDateT
     assert runner.target_w == 3680
     await _tick(hass, freezer, 180)
     assert runner.blocked is None  # a script has no value: no *other captain* from it
+
+
+async def test_wants_solar_for_zephyrs_battery(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """The charger on its own solar mode with a car: *Wants solar* on, with the power it needs to start."""
+
+    Zephyr(hass, ALL)
+    _car(hass)
+    hass.states.async_set("select.test_mode", "Paused", {"options": MODES})
+    data = {**BASE, "charge_switch": "select.test_mode", "select_off": "Paused", "select_charge": "Max charge", "select_solar": "Solar"}
+    data.pop("fixed_power_w")
+    runner = await _setup(hass, data)
+    _record(hass)
+    await runner.async_set_mode("off")
+    registry = er.async_get(hass)
+    wants = registry.async_get_entity_id("binary_sensor", DOMAIN, f"{runner.charger.id}_wants_solar")
+    start = registry.async_get_entity_id("sensor", DOMAIN, f"{runner.charger.id}_solar_start_power")
+    assert wants and start
+    assert hass.states.get(start).state == "1380"  # 6 A on one phase
+
+    def state() -> tuple[str, str]:
+        s = hass.states.get(wants)
+        return s.state, s.attributes["reason"]
+
+    assert state() == ("off", "not_solar")
+    hass.states.async_set("select.test_mode", "Solar", {"options": MODES})  # the user puts the charger on the sun
+    await hass.async_block_till_done()
+    assert state() == ("on", "solar")
+    assert hass.states.get(wants).attributes["start_power"] == 1380
+    hass.states.async_set("binary_sensor.test_car", "off")
+    await hass.async_block_till_done()
+    assert state() == ("off", "no_car")
+    hass.states.async_set("binary_sensor.test_car", "on")
+    hass.states.async_set("select.test_mode", "Max charge", {"options": MODES})
+    await hass.async_block_till_done()
+    assert state() == ("off", "not_solar")
+
+
+async def test_no_wants_solar_without_a_solar_mode(hass: HomeAssistant) -> None:
+    Zephyr(hass, ALL)
+    _car(hass)
+    hass.states.async_set("switch.test_charge", "off")
+    runner = await _setup(hass, {**BASE, "charge_switch": "switch.test_charge"})
+
+    assert er.async_get(hass).async_get_entity_id("binary_sensor", DOMAIN, f"{runner.charger.id}_wants_solar") is None
