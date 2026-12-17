@@ -6,7 +6,8 @@ import { property, state } from "lit/decorators.js";
 
 import { errorText, type ChargerView } from "./api";
 import { setGoal } from "./charger-control";
-import { hhmmOf, nextDateOf, ymd, ymdOf } from "./charger-rules";
+import { hhmmOf } from "./charger-rules";
+import { nextDateOf, ymd, ymdOf } from "./ready-by";
 import { element } from "./define";
 import { t, type Lang } from "./i18n";
 import { theme } from "./theme";

@@ -12,7 +12,6 @@ import {
   chargerTone,
   chipKey,
   hhmmOf,
-  readyByText,
   kw,
   kwh,
   markOf,
@@ -25,6 +24,7 @@ import {
   windowsText,
 } from "./charger-rules";
 import { element } from "./define";
+import { readyByText } from "./ready-by";
 import { clock, euro, hhmm } from "./format";
 import { t, type Lang } from "./i18n";
 import { theme } from "./theme";
@@ -111,7 +111,8 @@ export class ChargerCard extends LitElement {
     const adviceSpans =
       c.control === "external" && c.advice && (c.advice.saving_eur ?? 0) > 0 ? ext(c.advice) : [];
     const goalMark = markOf(d.now, d.horizon_end, c.ready_by);
-    const ready = readyByText(lang, c, loc);
+    const readyText = readyByText(c, loc);
+    const ready = readyText ? t(lang, readyText.key, readyText.params) : null;
     const external = c.control === "external";
     const about = [c.car ? c.name : null];
     if (c.control === "switch") about.push(t(lang, "charger.by_switch"));
