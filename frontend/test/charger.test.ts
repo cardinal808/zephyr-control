@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { ChargerView } from "../src/api";
 import { setGoal, setMode } from "../src/charger-control";
-import { chargerTone, chipKey, markOf, nextDateOf, notesOf, progressOf, readyByText, spansOf, ymdOf } from "../src/charger-rules";
+import { chargerTone, chipKey, markOf, notesOf, progressOf, spansOf } from "../src/charger-rules";
+import { nextDateOf, readyByText, ymdOf } from "../src/ready-by";
+import { t } from "../src/i18n";
 import type { Hass } from "../src/types";
 
 const base: ChargerView = {
@@ -63,9 +65,13 @@ describe("ready by with a date", () => {
   });
 
   it("shows the date only when ready by lies more than a day ahead", () => {
-    expect(readyByText("en", { ready_by: at(18, 7), default_ready_by: "07:00" }, "en-GB", now)).toBe("Ready by 07:00");
-    expect(readyByText("en", { ready_by: null, default_ready_by: "07:00" }, "en-GB", now)).toBe("Ready by 07:00");
-    expect(readyByText("nl", { ready_by: at(20, 7), default_ready_by: "07:00" }, "nl-NL", now)).toMatch(
+    const text = (lang: "en" | "nl", ready_by: string | null, locale: string) => {
+      const r = readyByText({ ready_by, default_ready_by: "07:00" }, locale, now);
+      return r ? t(lang, r.key, r.params) : null;
+    };
+    expect(text("en", at(18, 7), "en-GB")).toBe("Ready by 07:00");
+    expect(text("en", null, "en-GB")).toBe("Ready by 07:00");
+    expect(text("nl", at(20, 7), "nl-NL")).toMatch(
       /^Klaar op zo 20 dec\.? om 07:00$/,
     );
   });
