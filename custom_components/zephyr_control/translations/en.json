@@ -1049,6 +1049,12 @@
     "unknown_mode": {
       "message": "Unknown charging mode."
     },
+    "ready_by_past": {
+      "message": "Ready by lies in the past: pick a later moment."
+    },
+    "ready_by_too_far": {
+      "message": "Ready by can be at most {days} days ahead."
+    },
     "no_session": {
       "message": "No car is connected: the goal applies to a session."
     },

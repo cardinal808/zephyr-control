@@ -457,6 +457,27 @@ async def test_panel_commands_and_last_session(
     ready = dt_util.as_local(dt_util.parse_datetime(zephyr.requests[-1]["deadline"]))  # type: ignore[arg-type]
     assert (ready.hour, ready.minute) == (6, 30)
 
+    # A later date for this session only: that moment; the past and too far ahead are refused.
+    later = (dt_util.now() + timedelta(days=3)).replace(hour=8, minute=15, second=0, microsecond=0)
+    await client.send_json_auto_id({"type": "zephyr_control/charger_goal", "charger_id": CID, "ready_by": later.strftime("%Y-%m-%dT%H:%M")})
+    assert (await client.receive_json())["success"]
+    assert dt_util.parse_datetime(zephyr.requests[-1]["deadline"]) == later
+    assert runner.as_dict()["ready_by"] == later.isoformat()
+    past = (dt_util.now() - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M")
+    await client.send_json_auto_id({"type": "zephyr_control/charger_goal", "charger_id": CID, "ready_by": past})
+    error = (await client.receive_json())["error"]
+    assert error["code"] == "ready_by_past" and error["message"].startswith("Klaar om ligt in het verleden")
+    far = (dt_util.now() + timedelta(days=20)).strftime("%Y-%m-%dT%H:%M")
+    await client.send_json_auto_id({"type": "zephyr_control/charger_goal", "charger_id": CID, "ready_by": far})
+    assert (await client.receive_json())["error"]["code"] == "ready_by_too_far"
+    await client.send_json_auto_id({"type": "zephyr_control/charger_goal", "charger_id": CID, "ready_by": "2026-13-40T07:00"})
+    assert (await client.receive_json())["error"]["code"] == "invalid_format"
+    assert runner.session is not None and runner.session.ready_by == dt_util.as_utc(later)
+    # A time alone: its next moment again.
+    await client.send_json_auto_id({"type": "zephyr_control/charger_goal", "charger_id": CID, "ready_by": "06:30"})
+    assert (await client.receive_json())["success"]
+    assert runner.session.ready_by - dt_util.utcnow() <= timedelta(days=1)
+
     await client.send_json_auto_id({"type": "zephyr_control/charger_mode", "charger_id": CID, "mode": "now"})
     assert (await client.receive_json())["success"] and runner.mode == "now"
 

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { ChargerView } from "../src/api";
 import { setGoal, setMode } from "../src/charger-control";
-import { chargerTone, chipKey, markOf, notesOf, progressOf, spansOf } from "../src/charger-rules";
+import { chargerTone, chipKey, markOf, nextDateOf, notesOf, progressOf, readyByText, spansOf, ymdOf } from "../src/charger-rules";
 import type { Hass } from "../src/types";
 
 const base: ChargerView = {
@@ -50,6 +50,27 @@ describe("charger rules", () => {
   });
 });
 
+describe("ready by with a date", () => {
+  // Local times: the test runs in any time zone.
+  const now = new Date(2026, 11, 17, 22, 0).getTime();
+  const at = (d: number, h: number, m = 0) => new Date(2026, 11, d, h, m).toISOString();
+
+  it("lands a time alone on its next moment", () => {
+    expect(nextDateOf("23:30", now)).toBe("2026-12-17");
+    expect(nextDateOf("07:00", now)).toBe("2026-12-18");
+    expect(nextDateOf("22:00", now)).toBe("2026-12-18");
+    expect(ymdOf(at(19, 7))).toBe("2026-12-19");
+  });
+
+  it("shows the date only when ready by lies more than a day ahead", () => {
+    expect(readyByText("en", { ready_by: at(18, 7), default_ready_by: "07:00" }, "en-GB", now)).toBe("Ready by 07:00");
+    expect(readyByText("en", { ready_by: null, default_ready_by: "07:00" }, "en-GB", now)).toBe("Ready by 07:00");
+    expect(readyByText("nl", { ready_by: at(20, 7), default_ready_by: "07:00" }, "nl-NL", now)).toMatch(
+      /^Klaar op zo 20 dec\.? om 07:00$/,
+    );
+  });
+});
+
 describe("driving the charger", () => {
   const entities = {
     "select.mode": { entity_id: "select.mode", platform: "zephyr_control", translation_key: "charge_mode" },
@@ -74,6 +95,16 @@ describe("driving the charger", () => {
     await setGoal(hass, "c1", "07:00", 20, "kWh");
     expect(callService).toHaveBeenCalledWith("time", "set_value", { entity_id: "time.ready", time: "07:00:00" });
     expect(callService).toHaveBeenCalledWith("number", "set_value", { entity_id: "number.goal", value: 20 });
+  });
+
+  it("sends a date and time for one session, and only its time to the entity", async () => {
+    const callWS = vi.fn().mockResolvedValue(null);
+    await setGoal({ states: {}, entities, callWS } as Hass, "c1", "2026-12-20T07:30", null, "kWh");
+    expect(callWS).toHaveBeenCalledWith({ type: "zephyr_control/charger_goal", charger_id: "c1", ready_by: "2026-12-20T07:30" });
+    const old = vi.fn().mockRejectedValue({ code: "unknown_command", message: "Unknown command." });
+    const callService = vi.fn().mockResolvedValue(null);
+    await setGoal({ states: {}, entities, callWS: old, callService } as Hass, "c1", "2026-12-20T07:30", null, "kWh");
+    expect(callService).toHaveBeenCalledWith("time", "set_value", { entity_id: "time.ready", time: "07:30:00" });
   });
 
   it("passes other errors on", async () => {

@@ -37,6 +37,7 @@ export function setMode(hass: Hass, chargerId: string, mode: string): Promise<vo
   );
 }
 
+/** `readyBy`: "HH:MM" (its next moment) or "YYYY-MM-DDTHH:MM" (that moment, this session only). */
 export function setGoal(
   hass: Hass,
   chargerId: string,
@@ -51,7 +52,7 @@ export function setGoal(
     if (readyBy) {
       const entity = chargerEntity(hass, "ready_by");
       if (!entity) throw new Error("ready_by");
-      await hass.callService!("time", "set_value", { entity_id: entity, time: `${readyBy}:00` });
+      await hass.callService!("time", "set_value", { entity_id: entity, time: `${readyBy.slice(-5)}:00` });
     }
     if (goal !== null) {
       const entity = chargerEntity(hass, unit === "%" ? "goal_soc" : "goal_kwh");

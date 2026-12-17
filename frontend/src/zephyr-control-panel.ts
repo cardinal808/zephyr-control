@@ -8,7 +8,7 @@ import { property, state } from "lit/decorators.js";
 
 import { actionsOf, minutesLeft, reasonKey, toneOf, type ButtonKey } from "./appliances";
 import { errorCode, errorText, type ApplianceView, type ChargerView, type EvccView, type Snapshot } from "./api";
-import { chargerTone, chipKey, hhmmOf, kw, kwh, titleOf } from "./charger-rules";
+import { chargerTone, chipKey, kw, kwh, readyByText, titleOf } from "./charger-rules";
 import { kindBadge } from "./kinds";
 import { setShadow, wouldLine, wouldStyles } from "./shadow";
 import "./log";
@@ -426,8 +426,7 @@ export class ZephyrControlPanel extends LitElement {
           : charger.shadow && charger.state === "charging"
             ? t(lang, "shadow_mode.would_charge_window")
             : t(lang, `charger.state.${charger.state}`);
-      const ready = hhmmOf(charger.ready_by) ?? charger.default_ready_by ?? null;
-      tiles.push(tile(t(lang, "tabs.charger"), value, ready ? t(lang, "charger.ready_by", { time: ready }) : null));
+      tiles.push(tile(t(lang, "tabs.charger"), value, readyByText(lang, charger, this.locale)));
     }
     const saved = d.today?.saved_eur;
     if (saved != null) tiles.push(tile(t(lang, "overview.saved_today"), euro(saved, loc), t(lang, "overview.vs_now"), true));
@@ -596,10 +595,10 @@ export class ZephyrControlPanel extends LitElement {
 
   private chargerCard(lang: Lang, c: ChargerView): TemplateResult {
     const loc = this.locale;
-    const ready = hhmmOf(c.ready_by) ?? c.default_ready_by ?? null;
+    const ready = readyByText(lang, c, loc);
     const sub = [c.control === "external" ? t(lang, "charger.app_steers", { car: c.car?.name ?? t(lang, "charger.the_car") }) : t(lang, `charger.mode.${c.mode}`).toLowerCase()];
     if (c.car) sub.unshift(c.name);
-    if (ready && c.state !== "idle") sub.push(t(lang, "charger.ready_by", { time: ready }).toLowerCase());
+    if (ready && c.state !== "idle") sub.push(ready.toLowerCase());
     const power = c.state !== "idle" ? kw(c.power_w, loc) : null;
     const detail: string[] = [];
     if (c.soc != null && c.soc_target != null) detail.push(t(lang, "overview.soc_to", { from: Math.round(c.soc), to: Math.round(c.soc_target) }));

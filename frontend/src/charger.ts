@@ -12,6 +12,7 @@ import {
   chargerTone,
   chipKey,
   hhmmOf,
+  readyByText,
   kw,
   kwh,
   markOf,
@@ -110,7 +111,7 @@ export class ChargerCard extends LitElement {
     const adviceSpans =
       c.control === "external" && c.advice && (c.advice.saving_eur ?? 0) > 0 ? ext(c.advice) : [];
     const goalMark = markOf(d.now, d.horizon_end, c.ready_by);
-    const ready = hhmmOf(c.ready_by) ?? c.default_ready_by ?? null;
+    const ready = readyByText(lang, c, loc);
     const external = c.control === "external";
     const about = [c.car ? c.name : null];
     if (c.control === "switch") about.push(t(lang, "charger.by_switch"));
@@ -183,7 +184,7 @@ export class ChargerCard extends LitElement {
           ? html`<div class="session">
               <span
                 >${ready
-                  ? html`<b>${t(lang, "charger.ready_by", { time: ready })}</b>`
+                  ? html`<b>${ready}</b>`
                   : nothing}${ready && c.goal !== null ? " · " : ""}${c.goal !== null
                   ? html`<b>${c.goal_unit === "%"
                       ? t(lang, "charger.goal_soc", { n: c.goal })

@@ -68,7 +68,7 @@ Each appliance gets a sensor *State* (idle, planned, waiting, starting, running,
 | Setting | |
 |---|---|
 | Phases, minimum and maximum current | what the installation allows; the power is current × 230 V × phases |
-| Ready by, kWh to add | the default goal of a session; per session to change (entities *Ready by*, *Goal*) |
+| Ready by, kWh to add | the default goal of a session; per session to change (entities *Ready by*, *Goal*, or *Adjust* in the panel, where you can also pick a later date for that session, up to 14 days ahead) |
 | Car battery (%), battery size, charge to | optional: with the car's state of charge the goal is a % |
 | Charging efficiency | grid kWh = kWh in the car / efficiency (default 90 %) |
 | Energy counter (total) | optional: with it Control registers the charger in ZEPHYR as a large consumer |

@@ -1049,6 +1049,12 @@
     "unknown_mode": {
       "message": "Onbekende laadstand."
     },
+    "ready_by_past": {
+      "message": "Klaar om ligt in het verleden: kies een later moment."
+    },
+    "ready_by_too_far": {
+      "message": "Klaar om kan hooguit {days} dagen vooruit."
+    },
     "no_session": {
       "message": "Er is geen auto aangesloten: het doel hoort bij een sessie."
     },
