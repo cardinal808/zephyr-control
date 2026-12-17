@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
-from homeassistant.const import EntityCategory, UnitOfElectricCurrent
+from homeassistant.const import EntityCategory, UnitOfElectricCurrent, UnitOfPower
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -28,6 +28,8 @@ async def async_setup_entry(
         async_add_entities([ApplianceStateSensor(runner)], config_subentry_id=subentry_id)
     for subentry_id, charger in entry.runtime_data.chargers.items():
         async_add_entities([ChargerStateSensor(charger)], config_subentry_id=subentry_id)
+        if charger.charger.follows_solar:  # with *Wants solar* (binary_sensor.py): what the charger needs to start
+            async_add_entities([SolarStartPowerSensor(charger)], config_subentry_id=subentry_id)
         if charger.charger.automation:  # what the user's automation follows (#58)
             async_add_entities(
                 [ChargeRequestSensor(charger), WantedCurrentSensor(charger), WantedPhasesSensor(charger)], config_subentry_id=subentry_id
@@ -107,6 +109,21 @@ class ChargerStateSensor(ChargerEntity, SensorEntity):
         data = self.runner.as_dict()
         data.pop("state")
         return data
+
+
+class SolarStartPowerSensor(ChargerEntity, SensorEntity):
+    """The surplus the charger needs to start on the sun (W): its minimum current on the phases it would use."""
+
+    _attr_device_class = SensorDeviceClass.POWER
+    _attr_native_unit_of_measurement = UnitOfPower.WATT
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, runner: ChargerRunner) -> None:
+        super().__init__(runner, "solar_start_power")
+
+    @property
+    def native_value(self) -> int:
+        return self.runner.solar_start_w()
 
 
 class ChargeRequestSensor(ChargerEntity, SensorEntity):

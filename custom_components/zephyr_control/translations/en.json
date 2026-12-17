@@ -81,6 +81,9 @@
       },
       "target_phases": {
         "name": "Wanted phases"
+      },
+      "solar_start_power": {
+        "name": "Solar start power"
       }
     },
     "button": {
@@ -133,6 +136,27 @@
     "switch": {
       "shadow": {
         "name": "Plan only for everything"
+      }
+    },
+    "binary_sensor": {
+      "wants_solar": {
+        "name": "Wants solar",
+        "state_attributes": {
+          "reason": {
+            "name": "Reason",
+            "state": {
+              "solar": "Charger on solar, car plugged in",
+              "not_solar": "Charger not on solar",
+              "no_car": "No car",
+              "unknown": "Unknown",
+              "target_reached": "Goal reached",
+              "external": "Steered by the car's app"
+            }
+          },
+          "start_power": {
+            "name": "Start power"
+          }
+        }
       }
     }
   },
