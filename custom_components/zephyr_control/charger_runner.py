@@ -69,6 +69,7 @@ from .chargers import Charger
 from .const import (
     AUTOMATION_NOT_FOLLOWING,
     CHARGE_BY_BUTTONS,
+    CHARGE_BY_SELECT,
     CHARGE_MODES,
     CHARGE_NOW,
     CHARGE_OFF,
@@ -763,6 +764,41 @@ class ChargerRunner:
             return 0
         # On: never below the minimum while it lasts (the stop waits two minutes).
         return int(max(self._min_w(), min(self._max_w(), available)))
+
+    # --- solar charging by the charger itself, for ZEPHYR's battery ------------------------------
+
+    def wants_solar(self) -> tuple[bool, str]:
+        """Does the car want the sun now, by the charger's own solar mode? With why (for the sensor).
+
+        ZEPHYR can then leave the surplus to the charger instead of charging the battery with it.
+        Only when the charger follows the sun itself: when Control steers the current, it already
+        takes the battery's share of the sun (``sensor.zephyr_solar_surplus``).
+        """
+        c = self.charger
+        if c.external:
+            return False, "external"
+        connected = self.adapter.connected()
+        if connected is None:
+            return False, "unknown"
+        if not connected:
+            return False, "no_car"
+        if c.charge_by == CHARGE_BY_SELECT and c.select_solar:
+            own = self.hass.states.get(c.charge_switch) if c.charge_switch else None
+            solar = own is not None and own.state == c.select_solar
+        else:
+            solar = c.automation and c.self_solar and self.adapter.solar
+        if not solar:
+            return False, "not_solar"
+        session = self.session
+        if session is not None and (session.full or (self.uses_soc() and (soc := self.soc()) is not None and soc >= session.target)):
+            return False, "target_reached"
+        return True, "solar"
+
+    def solar_start_w(self) -> int:
+        """The surplus the charger needs to start on the sun: its minimum current, on the phases it would use."""
+        c = self.charger
+        phases = 1 if c.can_switch_phases else c.phases
+        return c.min_a * VOLTAGE * phases
 
     # --- phases (one phase on little sun) ---------------------------------------------------
 
