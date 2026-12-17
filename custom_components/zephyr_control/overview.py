@@ -87,6 +87,12 @@ class Overview:
         }
         async_dispatcher_send(self.hass, SIGNAL_UPDATE)
 
+    @property
+    def horizon_end(self) -> datetime | None:
+        """The end of ZEPHYR's last planned quarter: how far it plans ahead (known prices plus its
+        forecast days), or None without a plan."""
+        return self.slots[-1]["end"] if self.slots else None
+
     def price_at(self, when: datetime) -> float | None:
         """The all-in import price of the quarter that holds *when*, or None."""
         for slot in self.slots:
