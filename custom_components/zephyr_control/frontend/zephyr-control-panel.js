@@ -6137,9 +6137,7 @@ var X = class extends w {
 		}
 	}
 	render() {
-		let e = this.language, t = this.charger?.goal_unit === "%", n = /* @__PURE__ */ new Date(), r = new Date(n);
-		r.setDate(n.getDate() + 14);
-		let i = !!this.readyBy && !!this.readyDate && this.readyDate !== st(this.readyBy);
+		let e = this.language, t = this.charger?.goal_unit === "%", n = /* @__PURE__ */ new Date(), r = ot(this.charger?.latest_ready_by ?? null) ?? at(new Date(n.getTime() + 864e5)), i = !!this.readyBy && !!this.readyDate && this.readyDate !== st(this.readyBy);
 		return b`
       <div class="scrim" @click=${this.close}></div>
       <form
@@ -6158,7 +6156,7 @@ var X = class extends w {
             <input
               type="date"
               min=${at(n)}
-              max=${at(r)}
+              max=${r}
               .value=${this.readyDate}
               @input=${(e) => {
 			this.readyDate = e.target.value, this.dateChosen = !0;

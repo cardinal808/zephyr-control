@@ -141,9 +141,6 @@ export function nextDateOf(time: string, nowMs = Date.now()): string {
   return ymd(d);
 }
 
-/** How far ahead *ready by* may be set (as Control allows). */
-export const READY_BY_DAYS = 14;
-
 /** *Ready by* of the session (or the default) as text: with the date when it lies more than a day
  * ahead, because a date was picked for this session. */
 export function readyByText(

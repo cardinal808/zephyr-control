@@ -107,8 +107,8 @@ from .zephyr_fields import sets_breaker
 
 LOOP: Final = timedelta(seconds=10)
 REPLAN: Final = timedelta(minutes=15)
-READY_BY_AHEAD: Final = timedelta(days=14)
-"""How far ahead a session's *ready by* may be set (a date picked for one session)."""
+READY_BY_ALWAYS: Final = timedelta(days=1)
+"""*Ready by* within a day may always be set, also beyond ZEPHYR's plan (as a time alone lands)."""
 RESUME_WAIT: Final = timedelta(minutes=5)
 NOT_FOLLOWING_OFF: Final = timedelta(minutes=2)
 """Automation (#58): still charging this long after the request went off is not following."""
@@ -402,11 +402,12 @@ class ChargerRunner:
             now = dt_util.utcnow()
             if at <= now:
                 raise HomeAssistantError(translation_domain=DOMAIN, translation_key="ready_by_past")
-            if at > now + READY_BY_AHEAD:
+            latest = self.latest_ready_by()
+            if at > latest:
                 raise HomeAssistantError(
                     translation_domain=DOMAIN,
                     translation_key="ready_by_too_far",
-                    translation_placeholders={"days": str(READY_BY_AHEAD.days)},
+                    translation_placeholders={"until": dt_util.as_local(latest).strftime("%d-%m %H:%M")},
                 )
             self.session.ready_by = at
         elif ready_by is not None:
@@ -418,6 +419,13 @@ class ChargerRunner:
         self.session.planned_at = None
         self._persist()
         await self._loop()
+
+    def latest_ready_by(self) -> datetime:
+        """The latest *ready by* a session may get: the end of ZEPHYR's plan (its known prices plus its
+        forecast days), and at least a day ahead."""
+        now = dt_util.utcnow()
+        horizon = self.overview.horizon_end if self.overview is not None else None
+        return max(horizon or now, now + READY_BY_ALWAYS)
 
     async def async_set_car(self, car_id: str | None) -> None:
         """The car at this charger for this session (and the default for the next, until unplugged)."""
@@ -1084,6 +1092,7 @@ class ChargerRunner:
             "blocks": session.blocks if session else [],
             "continuous": session.continuous if session else False,
             "default_ready_by": self.charger.ready_by.strftime("%H:%M"),
+            "latest_ready_by": iso(self.latest_ready_by()),
             **(
                 self.external.as_dict()
                 if self.external is not None

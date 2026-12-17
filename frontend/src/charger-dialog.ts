@@ -1,12 +1,12 @@
 // The dialog *Laden aanpassen* (mock C8): ready by and the goal (kWh to add, or charge to %),
 // with quick +10/+20/+40 kWh; ZEPHYR plans again after saving. *Ready by* has a date: by default the
-// next moment at that time; a later date holds for this session only.
+// next moment at that time; a later date (up to the end of ZEPHYR's plan) holds for this session only.
 import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
 
 import { errorText, type ChargerView } from "./api";
 import { setGoal } from "./charger-control";
-import { READY_BY_DAYS, hhmmOf, nextDateOf, ymd, ymdOf } from "./charger-rules";
+import { hhmmOf, nextDateOf, ymd, ymdOf } from "./charger-rules";
 import { element } from "./define";
 import { t, type Lang } from "./i18n";
 import { theme } from "./theme";
@@ -86,8 +86,7 @@ export class ChargerDialog extends LitElement {
     const lang = this.language;
     const soc = this.charger?.goal_unit === "%";
     const today = new Date();
-    const last = new Date(today);
-    last.setDate(today.getDate() + READY_BY_DAYS);
+    const last = ymdOf(this.charger?.latest_ready_by ?? null) ?? ymd(new Date(today.getTime() + 24 * 3600 * 1000));
     const once = !!this.readyBy && !!this.readyDate && this.readyDate !== nextDateOf(this.readyBy);
     return html`
       <div class="scrim" @click=${this.close}></div>
@@ -108,7 +107,7 @@ export class ChargerDialog extends LitElement {
             <input
               type="date"
               min=${ymd(today)}
-              max=${ymd(last)}
+              max=${last}
               .value=${this.readyDate}
               @input=${(e: Event) => {
                 this.readyDate = (e.target as HTMLInputElement).value;
