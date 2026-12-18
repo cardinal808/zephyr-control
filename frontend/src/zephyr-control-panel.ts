@@ -210,6 +210,8 @@ export class ZephyrControlPanel extends LitElement {
         .narrow=${this.narrow}
         .lanes=${lanes}
         .planned=${plannedTotals(lanes)}
+        .tonight=${plannableTonight(d).length > 0}
+        @plan-tonight=${() => void this.planTonight(plannableTonight(d))}
         @plan-appliance=${(e: CustomEvent<{ id: string }>) => (this.planning = e.detail.id)}
       ></zephyr-control-prices-plan>`;
     return html`<zephyr-control-timeline
@@ -410,7 +412,8 @@ export class ZephyrControlPanel extends LitElement {
       tiles.push(tile(t(lang, "overview.now"), now.name, left !== null ? t(lang, "overview.running_left", { time: duration(left, lang) }) : t(lang, "state.running")));
     } else if (charger?.state === "charging") {
       tiles.push(tile(t(lang, "overview.now"), charger.name, `${t(lang, charger.shadow ? "shadow_mode.would_charge_window" : "charger.state.charging")}${charger.power_w ? ", " + kw(charger.power_w, loc) : ""}`));
-    } else tiles.push(tile(t(lang, "overview.now"), t(lang, "overview.nothing"), t(lang, "overview.nothing_runs")));
+    }
+    // Nothing running: no tile *Now: nothing* (18-12); the card below shows what is planned.
     if (next) {
       const at = clock(next.planned_start ?? null, loc);
       const from = clock(next.window_start, loc);
@@ -437,6 +440,7 @@ export class ZephyrControlPanel extends LitElement {
     const saved = d.today?.saved_eur;
     if (saved != null) tiles.push(tile(t(lang, "overview.saved_today"), euro(saved, loc), t(lang, "overview.vs_now"), true));
     else if (d.today?.cost_eur != null) tiles.push(tile(t(lang, "overview.today"), euro(d.today.cost_eur, loc), null));
+    if (!tiles.length) return html``;
     return html`<div class="tiles" style="--n:${tiles.length}">${tiles}</div>`;
   }
 

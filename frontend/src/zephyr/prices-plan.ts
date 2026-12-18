@@ -85,6 +85,8 @@ export class ZephyrControlPricesPlan extends LitElement {
   @property({ attribute: false }) lanes: DeviceLane[] = [];
   /** Control: what the planned runs cost together and what planning saves (the cell *Planned*). */
   @property({ attribute: false }) planned: { cost: number; saving: number | null } | null = null;
+  /** Control: there are appliances to plan for tonight (the button when nothing is planned yet). */
+  @property({ type: Boolean }) tonight = false;
 
   /** Dashboard card (zephyr-prices-card): compact, without the panel's notes and day cells. */
   @property({ type: Boolean }) embedded = false;
@@ -617,12 +619,42 @@ export class ZephyrControlPricesPlan extends LitElement {
           </button>`
         : html`<div class="lane">${body}</div>`;
     };
+    // Only what has something planned gets a lane; the rest are small chips (mock 18-12).
+    const busy = this.lanes.filter((l) => l.note !== "nothing");
+    const idle = this.lanes.filter((l) => l.note === "nothing");
+    const plan = (id: string) =>
+      this.dispatchEvent(new CustomEvent("plan-appliance", { detail: { id }, bubbles: true, composed: true }));
+    const chip = (l: DeviceLane): TemplateResult => {
+      const inner = html`${kindBadge(l.kind, 18)}<b>${l.name}</b>${l.plannable
+          ? html`<span class="lplan">${this.tr("plan.lane_plan")}</span>`
+          : nothing}`;
+      return l.plannable
+        ? html`<button type="button" class="ichip" @click=${() => plan(l.id)}>${inner}</button>`
+        : html`<span class="ichip">${inner}</span>`;
+    };
     return html`<div class="lanes" role="group" aria-label=${this.tr("plan.lanes_title")}>
       <div class="lhead">
         <b>${this.tr("plan.lanes_title")}</b
-        >${this.narrow ? nothing : html`<span>${this.tr("plan.lanes_hint")}</span>`}
+        >${this.narrow || !busy.length ? nothing : html`<span>${this.tr("plan.lanes_hint")}</span>`}
       </div>
-      ${this.lanes.map(lane)}
+      ${busy.map(lane)}
+      ${idle.length
+        ? html`<div class="idle">
+            <div class="ihead">
+              <span>${this.tr("plan.lane_nothing")}</span>
+              ${!busy.length && this.tonight
+                ? html`<button
+                    type="button"
+                    class="tonight"
+                    @click=${() => this.dispatchEvent(new CustomEvent("plan-tonight", { bubbles: true, composed: true }))}
+                  >
+                    ${this.tr("plan.plan_tonight")}
+                  </button>`
+                : nothing}
+            </div>
+            <div class="ichips">${idle.map(chip)}</div>
+          </div>`
+        : nothing}
     </div>`;
   }
 
@@ -947,6 +979,74 @@ export class ZephyrControlPricesPlan extends LitElement {
       .lplan {
         color: var(--z-accent, #7fa7dc);
         font-weight: 600;
+      }
+      .idle {
+        position: sticky;
+        left: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-top: 4px;
+        max-width: min(100%, 100vw - 64px);
+      }
+      .ihead {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 12px;
+      }
+      .ihead span {
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--z-muted);
+      }
+      .ichips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .ichip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 2px 10px 2px 2px;
+        border-radius: 999px;
+        border: 1px solid var(--z-border);
+        background: none;
+        color: var(--z-text);
+        font: inherit;
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      button.ichip {
+        cursor: pointer;
+      }
+      button.ichip:focus-visible,
+      .tonight:focus-visible {
+        outline: 2px solid var(--z-charge);
+      }
+      .ichip svg {
+        position: static;
+        width: auto;
+        height: auto;
+      }
+      .ichip b {
+        font-weight: 600;
+      }
+      .tonight {
+        margin-left: auto;
+        min-height: 36px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 10px;
+        background: var(--z-accent, #7fa7dc);
+        color: var(--z-on-accent, #0b1a2a);
+        font: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
       }
       .lb {
         position: absolute;
