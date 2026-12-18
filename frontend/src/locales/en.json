@@ -583,5 +583,11 @@
     "save": "Save",
     "plan_label": "Planning",
     "plan_none": "None"
+  },
+  "diag": {
+    "title": "Help with a problem",
+    "text": "Does a device not do what you expect? Download the diagnostics and send them with your report. They contain no names, entities, serial numbers or addresses.",
+    "button": "Download diagnostics",
+    "done": "Downloaded: {file}"
   }
 }

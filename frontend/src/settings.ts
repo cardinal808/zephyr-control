@@ -59,6 +59,9 @@ export class Settings extends LitElement {
   @state() private taking: string | null = null;
   @state() private asking: string | null = null;
   @state() private error = "";
+  @state() private diagBusy = false;
+  @state() private diagDone = "";
+  @state() private diagError = "";
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -276,6 +279,7 @@ export class Settings extends LitElement {
           </div>
         </div>
       </section>
+      ${admin ? this.diagnostics(lang) : nothing}
       ${this.choosing !== null ? this.chooser(lang) : nothing}
       ${this.dialog && this.entryId
         ? html`<zephyr-control-flow-dialog
@@ -393,6 +397,57 @@ export class Settings extends LitElement {
         </div>
       </div>
     </div>`;
+  }
+
+  /** *Hulp bij een probleem* (mock Diag, 19-12): the diagnostics as a file, for a report.
+   * HA's own download when it can be fetched, else Control's content as JSON. Admins only. */
+  private diagnostics(lang: Lang): TemplateResult {
+    return html`<section class="card">
+      <h2>${t(lang, "diag.title")}</h2>
+      <div class="diag">
+        <span class="muted small">${t(lang, "diag.text")}</span>
+        <button ?disabled=${this.diagBusy} @click=${() => void this.download()}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+          ${t(lang, "diag.button")}
+        </button>
+      </div>
+      ${this.diagDone ? html`<span class="muted small">✓ ${t(lang, "diag.done", { file: this.diagDone })}</span>` : nothing}
+      ${this.diagError ? html`<div class="note bad">${t(lang, "failed", { error: this.diagError })}</div>` : nothing}
+    </section>`;
+  }
+
+  private async download(): Promise<void> {
+    if (!this.hass?.callWS) return;
+    this.diagBusy = true;
+    this.diagError = "";
+    try {
+      const r = await this.hass.callWS<{ filename: string; download_url: string | null; data: unknown }>({
+        type: "zephyr_control/diagnostics",
+      });
+      let blob: Blob | null = null;
+      if (r.download_url && this.hass.fetchWithAuth) {
+        try {
+          const res = await this.hass.fetchWithAuth(r.download_url);
+          if (res.ok) blob = await res.blob();
+        } catch {
+          blob = null;
+        }
+      }
+      blob ??= new Blob([JSON.stringify(r.data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = r.filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      this.diagDone = r.filename;
+    } catch (err) {
+      this.diagError = errorText(err);
+    } finally {
+      this.diagBusy = false;
+    }
   }
 
   private async setMode(id: string, mode: string): Promise<void> {
@@ -608,6 +663,20 @@ export class Settings extends LitElement {
       }
       button.quiet.plain {
         color: var(--z-text);
+      }
+      .diag {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 16px;
+      }
+      .diag .muted {
+        flex: 1 1 280px;
+      }
+      .diag button {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
       }
       .planmode {
         display: inline-flex;

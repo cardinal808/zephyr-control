@@ -583,5 +583,11 @@
     "save": "Opslaan",
     "plan_label": "Plannen",
     "plan_none": "Geen"
+  },
+  "diag": {
+    "title": "Hulp bij een probleem",
+    "text": "Doet een apparaat niet wat je verwacht? Download de diagnose en stuur hem mee met je melding. Er staan geen namen, entiteiten, serienummers of adressen in.",
+    "button": "Diagnose downloaden",
+    "done": "Gedownload: {file}"
   }
 }
