@@ -7,16 +7,14 @@ import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
 
 import { actionsOf, minutesLeft, reasonKey, toneOf, type ButtonKey } from "./appliances";
-import { errorCode, errorText, type ApplianceView, type ChargerView, type EvccView, type Snapshot } from "./api";
-import { chargerTone, chipKey, kw, kwh, titleOf } from "./charger-rules";
+import { errorCode, errorText, type ApplianceView, type Snapshot } from "./api";
+import { kw, kwh } from "./charger-rules";
 import { kindBadge } from "./kinds";
 import { setShadow, wouldLine, wouldStyles } from "./shadow";
 import "./log";
 import {
-  isQuiet,
   minutesTo,
   nowAndNext,
-  plannableTonight,
   runProgress,
   savedOf,
 } from "./overview-rules";
@@ -26,13 +24,13 @@ import { PLAN_VIEW_MIN_MS, fetchPlanView, pushedView, twoDays, type PlanViewStat
 import { deviceLanes, plannedTotals } from "./zephyr/device-lanes";
 import { element } from "./define";
 import "./dialog";
+import "./ready-list";
+import { readyToPlan } from "./ready-list";
 import { CHANGED_EVENT } from "./settings";
 import "./charger";
 import { readyByText } from "./ready-by";
 import "./climate";
 import "./evcc";
-import { evccChip, evccWindows } from "./evcc-rules";
-import { windowText } from "./evcc";
 import { clock, euro } from "./format";
 import { language, t, type Lang } from "./i18n";
 import { theme } from "./theme";
@@ -57,18 +55,6 @@ function duration(minutes: number, lang: Lang): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   return h ? t(lang, "overview.hm", { h, m }) : t(lang, "overview.m", { m });
-}
-
-function ring(soc: number): TemplateResult {
-  const r = 26;
-  const circ = 2 * Math.PI * r;
-  const pct = Math.min(100, Math.max(0, soc)) / 100;
-  return html`<svg class="ring" width="68" height="68" viewBox="0 0 68 68" role="img" aria-label="${Math.round(soc)}%">
-    <circle cx="34" cy="34" r=${r} fill="none" stroke="var(--z-track)" stroke-width="8" />
-    <circle cx="34" cy="34" r=${r} fill="none" stroke="var(--z-ok)" stroke-width="8" stroke-linecap="round"
-      stroke-dasharray="${(circ * pct).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 34 34)" />
-    <text x="34" y="39" text-anchor="middle" font-size="15" font-weight="600" fill="var(--z-text)">${Math.round(soc)}%</text>
-  </svg>`;
 }
 
 function stat(label: string, value: string, muted = false, good = false): TemplateResult {
@@ -210,8 +196,6 @@ export class ZephyrControlPanel extends LitElement {
         .narrow=${this.narrow}
         .lanes=${lanes}
         .planned=${plannedTotals(lanes)}
-        .tonight=${plannableTonight(d).length > 0}
-        @plan-tonight=${() => void this.planTonight(plannableTonight(d))}
         @plan-appliance=${(e: CustomEvent<{ id: string }>) => (this.planning = e.detail.id)}
       ></zephyr-control-prices-plan>`;
     return html`<zephyr-control-timeline
@@ -329,9 +313,11 @@ export class ZephyrControlPanel extends LitElement {
       </div>`;
     }
     if (!d.appliances.length && !d.chargers?.length && !d.climates?.length && !d.evcc?.length) return this.empty(lang);
-    const active = d.appliances.filter((a) => !isQuiet(a));
-    const quiet = d.appliances.filter((a) => isQuiet(a));
-    const tonight = plannableTonight(d);
+    // The section *Apparaten* is gone (mock 18-12, B): what is planned or running is in the card's
+    // lanes, what can be planned in *Klaar om te plannen*; only an appliance that needs attention
+    // (waiting for its start, or failed) keeps its card.
+    const ready = readyToPlan(d.appliances);
+    const attention = d.appliances.filter((a) => a.state === "waiting" || a.state === "failed");
     return html`
       ${this.status === "reloading"
         ? html`<div class="note">${t(lang, "reloading")}</div>`
@@ -341,25 +327,14 @@ export class ZephyrControlPanel extends LitElement {
         : nothing}
       ${this.summary(lang, d)}
       ${this.pricesPlan(lang, d)}
-      ${d.appliances.length
-        ? html`<div class="section-head">
-            <h2 class="section">${t(lang, "overview.appliances")}</h2>
-            ${tonight.length
-              ? html`<button class="main" ?disabled=${this.busy !== ""} @click=${() => this.planTonight(tonight)}>
-                  ${t(lang, "overview.plan_tonight")}
-                </button>`
-              : nothing}
-          </div>
-          ${this.error?.id === "tonight"
-            ? html`<div class="note bad">${t(lang, "failed", { error: this.error.text })}</div>`
-            : nothing}`
-        : nothing}
-      <div class="grid">
-        ${active.map((a) => this.card(lang, a))}
-        ${(d.chargers ?? []).map((c) => this.chargerCard(lang, c))}
-        ${(d.evcc ?? []).map((e) => this.evccCard(lang, e, d.now))}
-        ${quiet.map((a) => this.quietRow(lang, a))}
-      </div>
+      <zephyr-control-ready
+        .hass=${this.hass}
+        .language=${lang}
+        .appliances=${ready}
+        ?dark=${Boolean(this.hass?.themes?.darkMode)}
+        @plan-appliance=${(e: CustomEvent<{ id: string }>) => (this.planning = e.detail.id)}
+      ></zephyr-control-ready>
+      ${attention.length ? html`<div class="grid">${attention.map((a) => this.card(lang, a))}</div>` : nothing}
       ${d.climates?.length
         ? html`<h2 class="section">${t(lang, "climate.section")}</h2>
             <div class="grid">
@@ -376,23 +351,6 @@ export class ZephyrControlPanel extends LitElement {
         : nothing}
       <zephyr-control-log ?dark=${Boolean(this.hass?.themes?.darkMode)} .hass=${this.hass} .language=${lang} .data=${d}></zephyr-control-log>
     `;
-  }
-
-  /** *Alles voor vannacht plannen*: plan each appliance without a plan, ready by its own time or 07:00. */
-  private async planTonight(list: ApplianceView[]): Promise<void> {
-    if (!this.hass?.callWS) return;
-    this.busy = "tonight";
-    this.error = null;
-    const failed: string[] = [];
-    for (const a of list) {
-      try {
-        await this.hass.callWS({ type: "zephyr_control/plan", appliance_id: a.id, done_by: a.done_by ?? "07:00" });
-      } catch (err) {
-        failed.push(`${a.name}: ${errorText(err)}`);
-      }
-    }
-    if (failed.length) this.error = { id: "tonight", text: failed.join("; ") };
-    this.busy = "";
   }
 
   private summary(lang: Lang, d: Snapshot): TemplateResult {
@@ -563,76 +521,6 @@ export class ZephyrControlPanel extends LitElement {
           : nothing}
       </section>
     `;
-  }
-
-  private quietRow(lang: Lang, a: ApplianceView): TemplateResult {
-    const sub = [t(lang, `state.${a.state}`).toLowerCase()];
-    if (a.last_finished) sub.push(t(lang, "sub.last_finished", { time: clock(a.last_finished, this.locale) ?? "" }).toLowerCase());
-    return html`<div class="quiet">
-      ${kindBadge(a.kind, 32)}
-      <span class="name">${a.name}</span>
-      <span class="muted small grow">${sub.join(" · ")}</span>
-      ${a.mode === "control"
-        ? html`<button @click=${() => this.act(a, "plan")}>${t(lang, "button.plan")}</button>`
-        : nothing}
-    </div>`;
-  }
-
-  /** EVCC in the overview: as compact as the charger card, without controls (EVCC steers). */
-  private evccCard(lang: Lang, e: EvccView, now: string): TemplateResult {
-    const loc = this.locale;
-    const chip = evccChip(e);
-    const nowMs = Date.parse(now);
-    const plan = evccWindows(e)
-      .filter((w) => Date.parse(w.end) > nowMs)
-      .map((w) => windowText(w, nowMs, t(lang, "evcc.now_word")))
-      .join(` ${t(lang, "charger.and")} `);
-    const sub = plan ? t(lang, "evcc.charges_short", { plan }) : t(lang, "evcc.steers_itself");
-    const power = e.charging ? kw(e.power_w ?? 0, loc) : null;
-    return html`<section class="card">
-      <div class="head">
-        ${kindBadge("charger")}
-        <div class="title">
-          <h3>${e.name}</h3>
-          <span class="muted small">${sub}</span>
-        </div>
-        <span class="chip ${chip.tone}">${t(lang, chip.key)}</span>
-      </div>
-      ${power ? html`<div class="ev"><div class="ev-text"><span class="big">${power}</span></div></div>` : nothing}
-      <button class="link" @click=${() => (this.tab = "charger")}>${t(lang, "overview.to_charger")} →</button>
-    </section>`;
-  }
-
-  private chargerCard(lang: Lang, c: ChargerView): TemplateResult {
-    const loc = this.locale;
-    const ready = readyByText(c, loc);
-    const sub = [c.control === "external" ? t(lang, "charger.app_steers", { car: c.car?.name ?? t(lang, "charger.the_car") }) : t(lang, `charger.mode.${c.mode}`).toLowerCase()];
-    if (c.car) sub.unshift(c.name);
-    if (ready && c.state !== "idle") sub.push(t(lang, ready.key, ready.params).toLowerCase());
-    const power = c.state !== "idle" ? kw(c.power_w, loc) : null;
-    const detail: string[] = [];
-    if (c.soc != null && c.soc_target != null) detail.push(t(lang, "overview.soc_to", { from: Math.round(c.soc), to: Math.round(c.soc_target) }));
-    if (c.remaining_kwh != null && c.state !== "idle") detail.push(t(lang, "overview.still", { energy: kwh(c.remaining_kwh, loc) ?? "" }));
-    return html`<section class="card">
-      <div class="head">
-        ${kindBadge("charger")}
-        <div class="title">
-          <h3>${titleOf(c)}</h3>
-          <span class="muted small">${sub.join(" · ")}</span>
-        </div>
-        <span class="chip ${chargerTone(c)}">${t(lang, chipKey(c))}</span>
-      </div>
-      ${power || c.soc != null
-        ? html`<div class="ev">
-            ${c.soc != null ? ring(c.soc) : nothing}
-            <div class="ev-text">
-              ${power ? html`<span class="big">${power}</span>` : nothing}
-              ${detail.length ? html`<span class="muted small">${detail.join(" · ")}</span>` : nothing}
-            </div>
-          </div>`
-        : nothing}
-      <button class="link" @click=${() => (this.tab = "charger")}>${t(lang, "overview.to_charger")} →</button>
-    </section>`;
   }
 
   private stats(lang: Lang, a: ApplianceView, upcoming: boolean): TemplateResult | typeof nothing {

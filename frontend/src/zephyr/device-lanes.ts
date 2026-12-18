@@ -29,7 +29,7 @@ export interface DeviceLane {
   saving: number | null;
   /** *Ready by* as an ISO time, drawn as a stripe. */
   readyBy: string | null;
-  /** An appliance: the lane opens *Plan*. */
+  /** An appliance that can be planned or has a plan: the lane opens the plan dialog. */
   plannable: boolean;
 }
 
@@ -105,7 +105,8 @@ export function applianceLane(d: Snapshot, a: ApplianceView): DeviceLane {
     cost: note === "plan" || note === "shadow" ? a.cost_eur : null,
     saving: note === "plan" ? savedOf(a) : null,
     readyBy: note === "plan" || note === "shadow" ? readyByIso(d.now, a.done_by) : null,
-    plannable: true,
+    // A lane opens the plan dialog; with nothing planned only when Control steers it (else a chip).
+    plannable: a.mode === "control" || note !== "nothing",
   };
 }
 

@@ -9,6 +9,7 @@ import {
   type PlanRequest,
   type Preview,
 } from "./api";
+import { actionsOf } from "./appliances";
 import { element } from "./define";
 import { clock, euro, number } from "./format";
 import { t, type Lang } from "./i18n";
@@ -103,6 +104,36 @@ export class PlanDialog extends LitElement {
     }
   }
 
+  /** The overview has no appliance cards any more (18-12): start now and clearing the plan live here. */
+  private extra(a: ApplianceView): TemplateResult | typeof nothing {
+    const keys = actionsOf(a.state).filter((k) => k !== "plan");
+    if (!keys.length) return nothing;
+    return html`<div class="extra">
+      ${keys.map(
+        (k) => html`<button
+          class=${k === "cancel" ? "danger" : "plain"}
+          ?disabled=${this.busy}
+          @click=${() => void this.act(k)}
+        >
+          ${t(this.language, k === "cancel" ? "dialog.clear_plan" : `button.${k}`)}
+        </button>`,
+      )}
+    </div>`;
+  }
+
+  private async act(key: string): Promise<void> {
+    this.busy = true;
+    this.error = "";
+    try {
+      await this.hass!.callWS!({ type: `zephyr_control/${key}`, appliance_id: this.appliance?.id ?? "" });
+      this.close();
+    } catch (err) {
+      this.error = t(this.language, "failed", { error: errorText(err) });
+    } finally {
+      this.busy = false;
+    }
+  }
+
   private close(): void {
     this.dispatchEvent(new CustomEvent("closed", { bubbles: true, composed: true }));
   }
@@ -163,6 +194,7 @@ export class PlanDialog extends LitElement {
         </label>
         ${this.proposal()}
         ${this.error ? html`<div class="note bad">${this.error}</div>` : nothing}
+        ${this.extra(a)}
         <div class="actions">
           <button class="quiet" @click=${this.close}>
             ${t(lang, "dialog.cancel")}
@@ -345,8 +377,25 @@ export class PlanDialog extends LitElement {
       }
       .actions {
         display: flex;
+        flex-wrap: wrap;
         justify-content: flex-end;
         gap: 8px;
+      }
+      .extra {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding-top: 12px;
+        border-top: 1px solid var(--z-border);
+      }
+      button.plain,
+      button.danger {
+        background: none;
+        border: 1px solid var(--z-border);
+        color: var(--z-text);
+      }
+      button.danger {
+        color: var(--z-bad-text);
       }
       button {
         min-height: 44px;

@@ -78,7 +78,8 @@
     "plan": "Plan",
     "plan_at": "Plan for {time}",
     "earliest_hint": "Empty: from now",
-    "done_by_hint": "Empty: the appliance's own setting"
+    "done_by_hint": "Empty: the appliance's own setting",
+    "clear_plan": "Clear plan"
   },
   "failed": "Did not work: {error}",
   "empty_title": "No appliances yet",
@@ -544,5 +545,15 @@
     "add_self": "Add yourself…",
     "other": "Other appliances in ZEPHYR ({n})",
     "other_hint": "Control usually cannot start these (a fridge, a PC). To steer one anyway, add it yourself."
+  },
+  "ready": {
+    "title": "Ready to plan",
+    "proposal": "ZEPHYR suggests: {plan}",
+    "asking": "Asking ZEPHYR for a proposal…",
+    "no_proposal": "No proposal from ZEPHYR",
+    "other": "Other…",
+    "plan_at": "Plan at {time}",
+    "all": "Plan all as proposed",
+    "all_cost": "Plan all as proposed ({cost})"
   }
 }
