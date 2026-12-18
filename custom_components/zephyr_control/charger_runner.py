@@ -215,6 +215,12 @@ class Session:
         )
 
 
+SELF_BALANCING_OVER_W: Final = 1000
+SELF_BALANCING_OVER_FOR: Final = timedelta(minutes=2)
+"""A charger that balances its load itself, with the grid this far over for this long: Control guards
+the grid again, until there is room again."""
+
+
 class ChargerRunner:
     def __init__(
         self,
@@ -287,6 +293,8 @@ class ChargerRunner:
         self._want_single = False
         self._phase_since: datetime | None = None
         self._phase_switched_at: datetime | None = None
+        self._overload_since: datetime | None = None
+        self._overloaded = False
         self._single_by_us = False
         """The charger's integration works through a cloud service: the grid is followed slowly."""
         self._shown: dict[str, Any] | None = None
@@ -873,11 +881,11 @@ class ChargerRunner:
         self.reason = self.reason if self.reason == EVCC_FOUND else None
         if wanted <= 0:
             return 0
-        if self.charger.self_balancing:
+        room = self._headroom()
+        if self.charger.self_balancing and not self._self_balancing_fails(room):
             # The charger balances its load against the grid itself: Control leaves the current to it.
             self.share.done(self.charger.id)  # and takes no turn in the shared room of other chargers
             return wanted
-        room = self._headroom()
         if room is None:
             if wanted > self._min_w():
                 self.reason = NO_HEADROOM
@@ -893,6 +901,31 @@ class ChargerRunner:
         if allowed < wanted:
             self.reason = GRID_LIMIT
         return max(0, min(wanted, allowed))
+
+    def _self_balancing_fails(self, room: float | None) -> bool:
+        """Safety net for a charger that balances its load itself: the grid stays far over for long.
+
+        Then its own balancing does not work (a clamp off, a lost link) and Control guards the grid
+        again, until the room is back above zero.
+        """
+        now = dt_util.utcnow()
+        if room is None or room >= 0:
+            if self._overload_since is not None:
+                LOGGER.info("The grid has room again: the charger balances its load itself again")
+            self._overload_since = None
+            self._overloaded = False
+            return False
+        if room > -SELF_BALANCING_OVER_W:
+            return self._overloaded
+        if self._overload_since is None:
+            self._overload_since = now
+        if not self._overloaded and now - self._overload_since >= SELF_BALANCING_OVER_FOR:
+            self._overloaded = True
+            LOGGER.warning(
+                "The grid stays over by more than %d W while the charger should balance its load itself: Control guards the grid again",
+                SELF_BALANCING_OVER_W,
+            )
+        return self._overloaded
 
     def _headroom(self) -> float | None:
         if not self.link.has("grid_headroom"):

@@ -249,6 +249,45 @@ async def test_a_self_balancing_charger_is_left_alone_by_the_grid(hass: HomeAssi
     assert peblar.writes[-1] == ("switch", False)
 
 
+async def test_the_safety_net_of_a_self_balancing_charger(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """Its own balancing fails (the grid stays over by more than 1 kW for 2 minutes): Control guards again."""
+    Zephyr(hass, ALL)
+    peblar = Peblar(hass)
+    hass.states.async_set("sensor.zephyr_grid_headroom", "5000")
+    runner = await _setup(hass, {**PEBLAR, "balances_load_itself": True})
+    peblar.register()
+    peblar.plug_in(charging_w=6900)
+    await _tick(hass, freezer)
+    writes = len(peblar.writes)
+
+    # A little over, for long: the charger's own business.
+    hass.states.async_set("sensor.zephyr_grid_headroom", "-800")
+    for _ in range(18):
+        await _tick(hass, freezer)
+    assert len(peblar.writes) == writes and runner.as_dict()["reason"] is None
+
+    # Far over, but not yet for 2 minutes: still left alone.
+    hass.states.async_set("sensor.zephyr_grid_headroom", "-2300")
+    for _ in range(9):
+        await _tick(hass, freezer)
+    assert len(peblar.writes) == writes
+
+    # 2 minutes far over: Control lowers it to what the grid allows.
+    for _ in range(4):
+        await _tick(hass, freezer)
+    assert peblar.writes[-1] == ("current", 6) and runner.as_dict()["reason"] == "grid_limit"  # 6900 - 2300 W on 3 phases
+
+    # Still over but less: Control keeps guarding until there is room again.
+    hass.states.async_set("sensor.zephyr_grid_headroom", "-300")
+    await _tick(hass, freezer)
+    assert runner.as_dict()["reason"] == "grid_limit"
+
+    # Room again: the charger balances itself again, at the plan's power.
+    hass.states.async_set("sensor.zephyr_grid_headroom", "200")
+    await _tick(hass, freezer)
+    assert runner.as_dict()["reason"] is None and runner.target_w == 6900
+
+
 async def test_without_room_only_the_minimum(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
     Zephyr(hass, V1)  # an older ZEPHYR: no grid room
     peblar = Peblar(hass)
