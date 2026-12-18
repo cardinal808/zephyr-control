@@ -32,7 +32,7 @@
 
 **Heats and cools at the right moments**
 - Boosts a heat pump, boiler or air conditioner when energy is cheap or the sun shines, by its setpoint, its heating curve or SG-Ready.
-- Can turn an air conditioner off, or lower it, at expensive moments that ZEPHYR picks.
+- Rules per air conditioner: off at a set time, and off (or lower) while energy is expensive — the quarters the panel shows red.
 
 **Stays out of the way**
 - **One captain:** Control only steers what you assign to it, only puts back its own settings, and does nothing while EVCC, the app or you steer.
@@ -193,7 +193,12 @@ SG-ready state 1 (the grid operator's block) or 4, and a switch someone else swi
 
 **Boosts per day:** some integrations talk to a cloud that counts every call in a daily quota (Viessmann, tado); when it is used up, the device is unavailable until the next day. For those Control boosts at most four times a day by default (each boost writes twice: up and back). Set *Boosts per day at most* to change it, for any device.
 
-**Off at expensive moments** (an airco via its climate entity; with ZEPHYR's feature `plan_avoid`): ZEPHYR picks the moments where using less really saves money with the home battery, within *off at most in one go* (60 min), *off at most per day* (2 hours) and a room not below 19 °C (heating) or above 27 °C (cooling). Control switches the airco off at the start of such a block, and **never switches it on again**: after the block it stays off, with a notification; switch it on yourself, or in the panel with *Turn on again* (the mode and setpoint from before). Switched on by someone else during a block: no more off that day. Turned on and off with the panel (`climate_avoid`); when ZEPHYR moves the moments (`zephyr_avoid_changed`) Control follows at once. Instead of off you can choose **Turn the setpoint down** (*At expensive moments*, with *Turn down by*, default 2 °C): the setpoint goes down (heating) or up (cooling) in the block and back after it; the airco stays on. Control puts back only its own setting: changed by someone in between, it leaves it and stops for that day. Past the room limits the setpoint goes back early.
+**Rules per airco** (an airco via its climate entity; in the panel *Rules…*, or `climate_rules`):
+- **Off at** a set time (e.g. 23:00), every day: an airco that heats or cools then goes off, once a day (within half an hour after the time, also after a restart). Already off: nothing. No notification: it is your own time.
+- **Off while energy is expensive** (winter only, October – March): *expensive* is what the panel shows **red** — per day the mean all-in import price, and every quarter at or above that mean + 10 %; red quarters in a row make one block. Only known prices count, no forecast. Control decides this itself from ZEPHYR's view *Prices and plan*; ZEPHYR's `plan_avoid` is no longer used (what it held is cleared once). The room limits stay: not off below 19 °C (heating) or above 27 °C (cooling).
+- **Only on solar:** boost only with solar surplus (the boost mode *Solar*); off again puts back the mode from before.
+
+After *off*, Control **never switches it on again**: it stays off (after an expensive block with a notification); switch it on yourself, or in the panel with *Turn on again* (the mode and setpoint from before). Switched on by someone else during a block, or after *off at*: no more off that day. The rules work whatever the boost mode, also with boosting *Off*. Each *off* is in the panel's log (`switched_off`, by `time` or `expensive`). Instead of off while expensive you can choose **Turn the setpoint down** (*At expensive moments*, with *Turn down by*, default 2 °C): the setpoint goes down (heating) or up (cooling) in the block and back after it; the airco stays on. Control puts back only its own setting: changed by someone in between, it leaves it and stops for that day. Past the room limits the setpoint goes back early. *Off at most in one go* and *per day* no longer apply: the red block decides.
 
 - **Never less comfort:** only up while heating, only down while cooling — by the *boost* (default 1.5 °C), never above *heat at most to* (default 23 °C) or below *cool at most to*.
 - **Never on or off:** Control only boosts while the device already heats or cools, and never changes its mode.
@@ -248,7 +253,8 @@ For ZEPHYR Control's own panel; your own cards can use it too.
 | `zephyr_control/charger_accept_power` | `charger_id`: a charger the car's app steers takes over the measured power |
 | `zephyr_control/plan_view` | ZEPHYR's view *Prices and plan* (its action `get_plan_view`) unchanged, at most every 30 s; `null` when ZEPHYR does not have it |
 | `zephyr_control/climate_mode` | `climate_id`, `mode` (`plan`, `solar`, `shadow`, `off`): the boost mode of a heating or cooling device |
-| `zephyr_control/climate_avoid` | `climate_id`, `avoid` (bool): off at expensive moments |
+| `zephyr_control/climate_avoid` | `climate_id`, `avoid` (bool): off while expensive |
+| `zephyr_control/climate_rules` | `climate_id`, and any of `off_at` (`HH:MM` or null), `avoid` (bool), `solar` (bool: boost mode *Solar*, or back to the mode before). Errors `unknown_climate`, `invalid_time`. In `climates[]`: `off_at`, `season` (`winter`/`summer`), `dear_blocks` (the red blocks from now), `next_off` (`at`, `why` `time`/`expensive`, only while it heats or cools), `left_off_why`; `avoid_blocks` equals `dear_blocks` in winter |
 | `zephyr_control/candidates` | ZEPHYR's planned appliances not in Control yet: `appliance_id`, `name`, `kind`, `adapter` Control would use (or null) and `reason` (`no_entities`, `no_brand_or_plug`, `removed_before`) |
 | `zephyr_control/take_over` | `appliance_id`: take that appliance over now, in mode *Plan only* (also one removed before); answers `subentry_id`. Errors `unknown_appliance`, `cannot_take_over`, `already_in_control` |
 | `zephyr_control/diagnostics` | Admins only. The diagnostics as *Download diagnostics* gives them: `filename`, `download_url` (Home Assistant's own download) and `data` |

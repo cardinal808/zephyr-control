@@ -1,7 +1,8 @@
 """What Control did in the last day, for the panel's overview (C8, OPDRACHT-control-api-overview).
 
 One line per event: ``started``, ``done``, ``failed``, ``skipped`` (an appliance) and ``charged``
-(the EV charger: goal reached or unplugged), with who started it (``plan``, ``user``, ``other``) and,
+(the EV charger: goal reached or unplugged) and ``switched_off`` (an airco by its rules, ``by``
+``time`` or ``expensive``), with who started it (``plan``, ``user``, ``other``) and,
 for a finished run, the energy and its cost when Control measured them (power × time × ZEPHYR's
 price of that quarter). Kept over a restart; lines older than a day go.
 
@@ -24,7 +25,7 @@ from .const import DOMAIN, SIGNAL_UPDATE, STORAGE_VERSION
 LOG_STORAGE_KEY: Final = f"{DOMAIN}.log"
 KEEP: Final = timedelta(hours=24)
 SHOWN: Final = 20
-EVENTS: Final = ("started", "done", "failed", "skipped", "charged")
+EVENTS: Final = ("started", "done", "failed", "skipped", "charged", "switched_off")
 
 
 class ActivityLog:

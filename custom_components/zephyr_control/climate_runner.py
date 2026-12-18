@@ -31,8 +31,9 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
 from homeassistant.util import dt as dt_util
 
+from .activity_log import ActivityLog
 from .assumed import ASSUMED_STATE, is_assumed
-from .avoid import Avoider
+from .avoid import Avoider, parse_off_at
 from .boosters import DEVICE_OFF, CurveBooster, Reading, Value, booster_for, sg_state
 from .climates import Climate
 from .const import (
@@ -56,6 +57,7 @@ from .const import (
 )
 from .counters import check_counter
 from .link import ZephyrLink
+from .overview import Overview
 from .registered import Registrations
 from .shadow import Shadow
 from .zephyr_fields import sets_breaker
@@ -119,6 +121,9 @@ class ClimateRunner:
         """The loads Control made in ZEPHYR (registered.py)."""
         """Shadow mode for all devices (shadow.py): plan, but write nothing."""
         self.avoider = Avoider(self, stored)
+        self.log: ActivityLog | None = None
+        self.overview: Overview | None = None
+        """ZEPHYR's timeline (prices), when its view *Prices and plan* is not there."""
         self.boosting: bool = bool(stored.get("boosting"))
         self._base: Value | None = _value(stored.get("base"), stored.get("hvac"))
         """What Control found before the boost (put back afterwards)."""
@@ -203,6 +208,25 @@ class ClimateRunner:
             self.load = load  # the user already had it as a consumer: use that id
             self._update()
 
+    async def async_set_rules(self, off_at: Any = ..., avoid: bool | None = None, solar: bool | None = None) -> None:
+        """The airco's rules (panel *Rules*): off at a set time, off while expensive, only on solar."""
+        if off_at is not ...:
+            parsed = parse_off_at(off_at) if off_at is not None else None
+            if off_at is not None and parsed is None:
+                raise HomeAssistantError(translation_domain=DOMAIN, translation_key="invalid_time")
+            self.avoider.set_off_at(parsed)
+        if avoid is not None:
+            await self.avoider.async_set(avoid)
+        if solar is True and self.mode != BOOST_SOLAR:
+            self.avoider.solar_before = self.mode
+            await self.async_set_mode(BOOST_SOLAR)
+        elif solar is False and self.mode == BOOST_SOLAR:
+            back = self.avoider.solar_before if self.avoider.solar_before in BOOST_MODES else BOOST_OFF
+            self.avoider.solar_before = None
+            await self.async_set_mode(back or BOOST_OFF)
+        self._persist()
+        await self._loop()
+
     async def async_set_mode(self, mode: str) -> None:
         if mode not in BOOST_MODES:
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="unknown_mode")
@@ -278,6 +302,9 @@ class ClimateRunner:
         reading = self.booster.read()
 
         if self.mode == BOOST_OFF:
+            # No boosting, but the rules (off at a set time, off while expensive) still apply.
+            if await self.avoider.async_step(now, reading):
+                return
             await self._end(reading)
             self._set(CL_OFF)
             return
