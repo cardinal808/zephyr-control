@@ -1,19 +1,54 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/cardinal808/zephyr-control/main/custom_components/zephyr_control/brand/dark_logo@2x.png">
+    <img src="https://raw.githubusercontent.com/cardinal808/zephyr-control/main/custom_components/zephyr_control/brand/logo@2x.png" alt="ZEPHYR Control" width="240">
+  </picture>&emsp;
+  <a href="https://ko-fi.com/cardinal808"><img src="https://raw.githubusercontent.com/cardinal808/zephyr/main/docs/kofi-qr.png" alt="Support ZEPHYR on Ko-fi" width="120"></a>
+</p>
+
 # ZEPHYR Control
 
-Starts your appliances and drives your EV charger at the moments [ZEPHYR](https://github.com/cardinal808/ZEPHYR) plans for them.
+*The hands of [ZEPHYR](https://github.com/cardinal808/ZEPHYR)*  
+**ZEPHYR plans. ZEPHYR Control carries out.**
 
-**ZEPHYR plans, ZEPHYR Control carries out.** ZEPHYR knows the prices, the solar forecast, your batteries and your grid limits, and plans the batteries and your appliances in one calculation. ZEPHYR Control talks to the brands — washers, dryers, dishwashers, EV chargers, heat pumps — and starts or drives them at the planned moments.
+[![Support ZEPHYR on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20ZEPHYR-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/cardinal808)
 
-> **Status:** ZEPHYR Control starts washers, dryers and dishwashers at the moment ZEPHYR plans. Peblar and other EV chargers follow ZEPHYR's plan. Next: more brands, solar surplus and the heat pump.
+**ZEPHYR Control** is a Home Assistant integration (HACS) that carries out what [ZEPHYR](https://github.com/cardinal808/ZEPHYR) plans. ZEPHYR knows the prices, the solar forecast, your home battery and your grid limits, and plans the battery and your devices in one calculation. ZEPHYR Control talks to the devices — washers, dryers, dishwashers, EV chargers, heat pumps, air conditioners — through the integrations you already have in Home Assistant, and starts or steers them at the planned moments.
+
+> **Status: in development.** ZEPHYR Control works and is being tested on real installations, but is not finished. Expect changes. See the [CHANGELOG](CHANGELOG.md) for what changed.
+
+## What it does
+
+**Starts your appliances**
+- Washers, dryers and dishwashers start at the moment ZEPHYR plans: through their brand integration (Home Connect, Miele, hOn and others) or a smart plug.
+- Per run you see the planned start, when it is done, the cost and how much comes from the sun.
+- Appliances, heat pumps and air conditioners you already have in ZEPHYR are taken over, so you set them up once.
+
+**Charges your car**
+- Drives the EV charger by ZEPHYR's plan: the cheapest and sunniest quarters before your *Ready by*, with the goal in kWh or in % of the car's battery.
+- Modes *Plan*, *Now*, *Solar* and *Off*; on little sun it can switch to one phase.
+- Works with chargers that are steered by current, by a switch, by a mode select, by buttons, by your own automation, or by the car's app — and with EVCC, whose plans it reports to ZEPHYR.
+- **The grid comes first:** the charging power never goes over the room ZEPHYR reports on your grid connection, also with several chargers.
+
+**Heats and cools at the right moments**
+- Boosts a heat pump, boiler or air conditioner when energy is cheap or the sun shines, by its setpoint, its heating curve or SG-Ready.
+- Can turn an air conditioner off, or lower it, at expensive moments that ZEPHYR picks.
+
+**Stays out of the way**
+- **One captain:** Control only steers what you assign to it, only puts back its own settings, and does nothing while EVCC, the app or you steer.
+- **Plan only:** every device can first run in *Plan only*: ZEPHYR plans and you see what it brings, but Control switches nothing. *Plan only for everything* is one switch.
+- Its own panel in the Home Assistant sidebar, in Dutch and English, light and dark.
 
 ## Requirements
 - Home Assistant 2026.1 or newer.
 - [ZEPHYR](https://github.com/cardinal808/ZEPHYR), with its contract for other integrations (`zephyr.get_api`, see ZEPHYR's `docs/API.md`).
+- The integration of each device you want Control to steer, already set up in Home Assistant (core, HACS or GitHub). Control does not talk to devices itself.
 
 ## Installation
-1. HACS → three dots → *Custom repositories* → `https://github.com/cardinal808/zephyr-control`, category *Integration*.
-2. Install *ZEPHYR Control*, restart Home Assistant.
+1. In HACS: *Custom repositories* → add `https://github.com/cardinal808/zephyr-control` as type *Integration*, then install **ZEPHYR Control**.
+2. Restart Home Assistant.
 3. *Settings → Devices & services → Add integration → ZEPHYR Control*.
+4. Add your appliances, chargers and heating or cooling devices on the **ZEPHYR Control** entry (*Add appliance*, *Add EV charger*, *Add heating or cooling*, *Add car*), or let Control take them over from ZEPHYR. New devices start in *Plan only*. The **ZEPHYR Control** panel in the sidebar shows what happens and when.
 
 The diagnostic sensor *ZEPHYR link* shows whether ZEPHYR is found and fits. If not, a repair says what to do.
 
@@ -227,3 +262,14 @@ Every merge to `main` becomes a release `v<version>` with its notes (see `CHANGE
 
 ## How it talks to ZEPHYR
 Only through ZEPHYR's contract: actions, events and entities, with a version number. Both can be updated on their own; when they do not fit, ZEPHYR Control says which one to update.
+
+## Support
+ZEPHYR Control is free and open source, and built in spare time. If it is useful to you, you can support its development with a small donation on Ko-fi. It is optional: ZEPHYR Control stays free.
+
+[![Support ZEPHYR on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20ZEPHYR-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/cardinal808)
+
+## Origin
+ZEPHYR Control is a new implementation. It contains no code or text from other integrations. It works only with what other integrations expose in Home Assistant (their entities, actions and events) and with their official documentation.
+
+## License
+MIT, see [LICENSE](LICENSE).
