@@ -105,8 +105,7 @@ export function applianceLane(d: Snapshot, a: ApplianceView): DeviceLane {
     cost: note === "plan" || note === "shadow" ? a.cost_eur : null,
     saving: note === "plan" ? savedOf(a) : null,
     readyBy: note === "plan" || note === "shadow" ? readyByIso(d.now, a.done_by) : null,
-    // A lane opens the plan dialog; with nothing planned only when Control steers it (else a chip).
-    plannable: a.mode === "control" || note !== "nothing",
+    plannable: true,
   };
 }
 
