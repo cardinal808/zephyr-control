@@ -110,7 +110,8 @@
     "legend_lane_window": "may run",
     "legend_lane_shadow": "plan only",
     "legend_lane_external": "plan of EVCC or the app",
-    "legend_lane_avoid": "off at expensive moments"
+    "legend_lane_avoid": "off at expensive moments",
+    "plan_tonight": "Plan everything for tonight"
   },
   "action": {
     "standby": "Standby",
