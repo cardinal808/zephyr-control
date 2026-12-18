@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### 0.1.83 — Overview: one list Appliances, also with what is planned
+- *Ready to plan* became *Appliances*: every appliance in one list. Running: progress and when it is ready. Planned (also in *Plan only*): time, cost, what it saves and *ready by*, with *Change…*, *Clear plan* and *Start now*. Waiting or failed: the reason. Nothing planned: ZEPHYR's proposal with *Plan at …*, as before.
+- The separate cards of appliances that wait or failed are gone; they are in the list.
+
+### 0.1.82 — Prices and plan: device names in a column
+- The lanes under the chart have the device names in a column on the left, so the names never cover the bars; the chart moves over to keep one time axis. Tapping a lane shows its time and cost (and *Change…* for an appliance).
+- *Nothing planned* is gone from the card: appliances are in *Ready to plan*, aircos in *Climate*.
+
 ### 0.1.81 — Overview: aircos as compact rows with rules
 - Each airco is one row in *Climate*: temperature now and set, the state, and its rules in short. *Rules…* opens a small window with the rules for winter (October – March: *off when power is expensive*, and *off at* a time once Control supports it) and summer (April – September: *solar only*).
 - *Off when power is expensive* only shows in winter; the next red block of the chart is named in the row.

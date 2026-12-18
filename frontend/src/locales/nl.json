@@ -547,7 +547,7 @@
     "other_hint": "Die kan Control meestal niet starten (een koelkast, een pc). Wil je er toch een laten sturen, voeg hem dan zelf toe."
   },
   "ready": {
-    "title": "Klaar om te plannen",
+    "title": "Witgoed",
     "proposal": "Voorstel van ZEPHYR: {plan}",
     "asking": "Voorstel van ZEPHYR wordt opgehaald…",
     "no_proposal": "Geen voorstel van ZEPHYR",
@@ -555,7 +555,10 @@
     "plan_at": "Plannen om {time}",
     "all": "Alles volgens voorstel",
     "all_cost": "Alles volgens voorstel ({cost})",
-    "plan_only": "alleen plannen"
+    "plan_only": "alleen plannen",
+    "saves": "scheelt {value}",
+    "ready_by": "klaar om {time}",
+    "change": "Wijzigen…"
   },
   "climate_rows": {
     "title": "Regels voor {name}",

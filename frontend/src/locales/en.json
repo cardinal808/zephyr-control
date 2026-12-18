@@ -547,7 +547,7 @@
     "other_hint": "Control usually cannot start these (a fridge, a PC). To steer one anyway, add it yourself."
   },
   "ready": {
-    "title": "Ready to plan",
+    "title": "Appliances",
     "proposal": "ZEPHYR suggests: {plan}",
     "asking": "Asking ZEPHYR for a proposal…",
     "no_proposal": "No proposal from ZEPHYR",
@@ -555,7 +555,10 @@
     "plan_at": "Plan at {time}",
     "all": "Plan all as proposed",
     "all_cost": "Plan all as proposed ({cost})",
-    "plan_only": "plan only"
+    "plan_only": "plan only",
+    "saves": "saves {value}",
+    "ready_by": "ready by {time}",
+    "change": "Change…"
   },
   "climate_rows": {
     "title": "Rules for {name}",
