@@ -311,6 +311,8 @@ SETS_BREAKER_SINCE: Final = "0.8.498"
 
 # A charger driven by the user's automation (#58): what Control asks, as sensors.
 CONF_SELF_SOLAR: Final = "follows_solar_itself"
+# The charger balances its load against the grid connection itself: a full grid does not stop it.
+CONF_SELF_BALANCING: Final = "balances_load_itself"
 REQUEST_OFF: Final = "off"
 REQUEST_CHARGE: Final = "charge"
 REQUEST_SOLAR: Final = "solar"
