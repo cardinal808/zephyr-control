@@ -25,6 +25,8 @@ import { deviceLanes, plannedTotals } from "./zephyr/device-lanes";
 import { element } from "./define";
 import "./dialog";
 import "./ready-list";
+import "./climate-list";
+import { dearBlocks, isRowAirco } from "./climate-list";
 import { readyToPlan } from "./ready-list";
 import { CHANGED_EVENT } from "./settings";
 import "./charger";
@@ -182,6 +184,12 @@ export class ZephyrControlPanel extends LitElement {
     }
   }
 
+  /** The red blocks of the chart from now on, for the aircos' rule *off when expensive*. */
+  private dear(d: Snapshot) {
+    const view = pushedView(d) ?? (this.planView.kind === "ok" ? this.planView.view : null);
+    return view ? dearBlocks(view.quarters, this.hass?.config?.time_zone ?? "UTC", d.now) : [];
+  }
+
   /** ZEPHYR's "Prijzen en plan" card with the appliances; the 24-hour chart while there is no plan view. */
   private pricesPlan(lang: Lang, d: Snapshot): TemplateResult {
     const view = pushedView(d) ?? (this.planView.kind === "ok" ? this.planView.view : null);
@@ -317,6 +325,8 @@ export class ZephyrControlPanel extends LitElement {
     // lanes, what can be planned in *Klaar om te plannen*; only an appliance that needs attention
     // (waiting for its start, or failed) keeps its card.
     const ready = readyToPlan(d.appliances);
+    // Aircos as compact rows (mock 19-12, C); heat pumps, boilers and infrared keep their card.
+    const others = (d.climates ?? []).filter((c) => !isRowAirco(c));
     const attention = d.appliances.filter((a) => a.state === "waiting" || a.state === "failed");
     return html`
       ${this.status === "reloading"
@@ -335,10 +345,17 @@ export class ZephyrControlPanel extends LitElement {
         @plan-appliance=${(e: CustomEvent<{ id: string }>) => (this.planning = e.detail.id)}
       ></zephyr-control-ready>
       ${attention.length ? html`<div class="grid">${attention.map((a) => this.card(lang, a))}</div>` : nothing}
-      ${d.climates?.length
-        ? html`<h2 class="section">${t(lang, "climate.section")}</h2>
-            <div class="grid">
-              ${d.climates.map(
+      <zephyr-control-climate-list
+        .hass=${this.hass}
+        .language=${lang}
+        .climates=${(d.climates ?? []).filter(isRowAirco)}
+        .now=${d.now}
+        .dear=${this.dear(d)}
+        ?dark=${Boolean(this.hass?.themes?.darkMode)}
+      ></zephyr-control-climate-list>
+      ${others.length
+        ? html`<div class="grid">
+              ${others.map(
                 (c) => html`<zephyr-control-climate
                   .hass=${this.hass}
                   .language=${lang}
