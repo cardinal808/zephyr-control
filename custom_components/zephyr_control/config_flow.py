@@ -91,6 +91,7 @@ from .const import (
     CONF_SELECT_CHARGE,
     CONF_SELECT_OFF,
     CONF_SELECT_SOLAR,
+    CONF_SELF_BALANCING,
     CONF_SELF_SOLAR,
     CONF_SESSION_ENERGY,
     CONF_SETS_BREAKER,
@@ -695,6 +696,11 @@ def _charger_settings_fields(values: dict[str, Any], cars: list[selector.SelectO
         vol.Required(CONF_PHASES, default=str(values.get(CONF_PHASES, DEFAULT_PHASES))): _select(("1", "3"), "phases"),
         vol.Required(CONF_MIN_A, default=values.get(CONF_MIN_A, DEFAULT_MIN_A)): _amps(),
         vol.Required(CONF_MAX_A, default=values.get(CONF_MAX_A, DEFAULT_MAX_A)): _amps(),
+        **(
+            {}
+            if external  # the car's app steers it: Control never stops it anyway
+            else {vol.Optional(CONF_SELF_BALANCING, default=bool(values.get(CONF_SELF_BALANCING, False))): selector.BooleanSelector()}
+        ),
         vol.Required(CONF_READY_BY, default=values.get(CONF_READY_BY, DEFAULT_READY_BY)): selector.TimeSelector(),
         vol.Required(CONF_TARGET_KWH, default=values.get(CONF_TARGET_KWH, DEFAULT_TARGET_KWH)): box(1, 150, 1, "kWh"),
         _opt(CONF_SOC, values): _entity(["sensor"], "battery"),

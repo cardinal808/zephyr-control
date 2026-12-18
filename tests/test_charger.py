@@ -217,6 +217,33 @@ async def test_the_grid_comes_first(hass: HomeAssistant, freezer: FrozenDateTime
     assert peblar.writes[-1] == ("switch", False)  # below 6 A: off
 
 
+async def test_a_self_balancing_charger_is_not_stopped_for_the_grid(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    Zephyr(hass, ALL)
+    peblar = Peblar(hass)
+    hass.states.async_set("sensor.zephyr_grid_headroom", "5000")
+    runner = await _setup(hass, {**PEBLAR, "balances_load_itself": True})
+    peblar.register()
+    assert runner.charger.self_balancing and runner.charger.as_diagnostics()["self_balancing"] is True
+    peblar.plug_in(charging_w=6900)
+    await _tick(hass, freezer)
+    assert runner.target_w == 6900
+
+    hass.states.async_set("sensor.zephyr_grid_headroom", "-1500")
+    await hass.async_block_till_done()
+    assert peblar.writes[-1] == ("current", 7) and runner.as_dict()["reason"] == "grid_limit"  # lowered as before
+
+    # The grid is full: the charger balances itself, so Control keeps it at the minimum instead of off.
+    hass.states.async_set("sensor.zephyr_grid_headroom", "-5000")
+    await hass.async_block_till_done()
+    assert peblar.writes[-1] == ("current", 6) and ("switch", False) not in peblar.writes
+    assert runner.target_w == 4140 and runner.as_dict()["reason"] == "grid_limit"
+
+    # Off is still off: the setting only concerns the grid.
+    await runner.async_set_mode("off")
+    await _tick(hass, freezer)
+    assert peblar.writes[-1] == ("switch", False)
+
+
 async def test_without_room_only_the_minimum(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
     Zephyr(hass, V1)  # an older ZEPHYR: no grid room
     peblar = Peblar(hass)
@@ -393,6 +420,7 @@ async def test_add_a_peblar_and_another(hass: HomeAssistant) -> None:
     assert suggested == made
     result = await flows.async_configure(result["flow_id"], suggested)
     assert result["step_id"] == "settings"
+    assert "balances_load_itself" in result["data_schema"].schema
     result = await flows.async_configure(
         result["flow_id"],
         {"phases": "1", "min_current": 6, "max_current": 32, "ready_by": "07:30:00", "target_kwh": 15, "target_soc": 80, "efficiency": 92},
@@ -401,6 +429,7 @@ async def test_add_a_peblar_and_another(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
     (runner,) = entry.runtime_data.chargers.values()
     assert runner.charger.phases == 1 and runner.charger.max_w == 32 * 230
+    assert runner.charger.self_balancing is False  # off unless asked
 
     result = await flows.async_init((entry.entry_id, SUBENTRY_CHARGER), context={"source": "user"})
     assert result["type"] is FlowResultType.FORM  # C9: a second charger may be added (a Peblar is there: generic first)

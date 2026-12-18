@@ -50,6 +50,7 @@ from .const import (
     CONF_SELECT_CHARGE,
     CONF_SELECT_OFF,
     CONF_SELECT_SOLAR,
+    CONF_SELF_BALANCING,
     CONF_SELF_SOLAR,
     CONF_SESSION_ENERGY,
     CONF_SETS_BREAKER,
@@ -116,6 +117,9 @@ class Charger:
     sets_breaker: str | None = None
     self_solar: bool = False
     """Automation: the charger follows the solar surplus itself (e.g. a Zappi on Eco+)."""
+    self_balancing: bool = False
+    """The charger balances its load against the grid connection itself: Control lowers it to the
+    minimum when the grid is full, but never stops it for the grid."""
     charge_inverted: bool = False
     stop_entity: str | None = None
     select_off: str | None = None
@@ -216,6 +220,7 @@ class Charger:
             block_battery_w=int(data[CONF_BLOCK_BATTERY_W]) if data.get(CONF_BLOCK_BATTERY_W) else None,
             sets_breaker=data.get(CONF_SETS_BREAKER) or None,
             self_solar=bool(data.get(CONF_SELF_SOLAR, False)),
+            self_balancing=bool(data.get(CONF_SELF_BALANCING, False)),
             charge_inverted=bool(data.get(CONF_CHARGE_INVERTED, False)),
             stop_entity=data.get(CONF_STOP) or None,
             select_off=data.get(CONF_SELECT_OFF) or None,
@@ -244,6 +249,7 @@ class Charger:
             "has_default_car": self.default_car is not None,
             "fixed_power_w": self.fixed_power_w,
             "phase_line": self.phase_line,
+            "self_balancing": self.self_balancing,
             "uses_soc": self.uses_soc,
             "battery_kwh": self.battery_kwh,
             "efficiency": self.efficiency,
