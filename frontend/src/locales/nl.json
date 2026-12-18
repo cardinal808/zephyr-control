@@ -78,7 +78,8 @@
     "plan": "Plannen",
     "plan_at": "Plannen om {time}",
     "earliest_hint": "Leeg: vanaf nu",
-    "done_by_hint": "Leeg: de eigen instelling van het apparaat"
+    "done_by_hint": "Leeg: de eigen instelling van het apparaat",
+    "clear_plan": "Plan wissen"
   },
   "failed": "Lukte niet: {error}",
   "empty_title": "Nog geen apparaten",
@@ -544,5 +545,15 @@
     "add_self": "Zelf toevoegen…",
     "other": "Overige apparaten in ZEPHYR ({n})",
     "other_hint": "Die kan Control meestal niet starten (een koelkast, een pc). Wil je er toch een laten sturen, voeg hem dan zelf toe."
+  },
+  "ready": {
+    "title": "Klaar om te plannen",
+    "proposal": "Voorstel van ZEPHYR: {plan}",
+    "asking": "Voorstel van ZEPHYR wordt opgehaald…",
+    "no_proposal": "Geen voorstel van ZEPHYR",
+    "other": "Anders…",
+    "plan_at": "Plannen om {time}",
+    "all": "Alles volgens voorstel",
+    "all_cost": "Alles volgens voorstel ({cost})"
   }
 }

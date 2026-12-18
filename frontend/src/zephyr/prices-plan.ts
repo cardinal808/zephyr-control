@@ -85,8 +85,6 @@ export class ZephyrControlPricesPlan extends LitElement {
   @property({ attribute: false }) lanes: DeviceLane[] = [];
   /** Control: what the planned runs cost together and what planning saves (the cell *Planned*). */
   @property({ attribute: false }) planned: { cost: number; saving: number | null } | null = null;
-  /** Control: there are appliances to plan for tonight (the button when nothing is planned yet). */
-  @property({ type: Boolean }) tonight = false;
 
   /** Dashboard card (zephyr-prices-card): compact, without the panel's notes and day cells. */
   @property({ type: Boolean }) embedded = false;
@@ -621,7 +619,9 @@ export class ZephyrControlPricesPlan extends LitElement {
     };
     // Only what has something planned gets a lane; the rest are small chips (mock 18-12).
     const busy = this.lanes.filter((l) => l.note !== "nothing");
-    const idle = this.lanes.filter((l) => l.note === "nothing");
+    // Appliances with nothing planned are in *Klaar om te plannen* below the card (mock 18-12, B).
+    const idle = this.lanes.filter((l) => l.note === "nothing" && !l.plannable);
+    if (!busy.length && !idle.length) return nothing;
     const plan = (id: string) =>
       this.dispatchEvent(new CustomEvent("plan-appliance", { detail: { id }, bubbles: true, composed: true }));
     const chip = (l: DeviceLane): TemplateResult => {
@@ -640,18 +640,7 @@ export class ZephyrControlPricesPlan extends LitElement {
       ${busy.map(lane)}
       ${idle.length
         ? html`<div class="idle">
-            <div class="ihead">
-              <span>${this.tr("plan.lane_nothing")}</span>
-              ${!busy.length && this.tonight
-                ? html`<button
-                    type="button"
-                    class="tonight"
-                    @click=${() => this.dispatchEvent(new CustomEvent("plan-tonight", { bubbles: true, composed: true }))}
-                  >
-                    ${this.tr("plan.plan_tonight")}
-                  </button>`
-                : nothing}
-            </div>
+            <div class="ihead"><span>${this.tr("plan.lane_nothing")}</span></div>
             <div class="ichips">${idle.map(chip)}</div>
           </div>`
         : nothing}
@@ -1023,8 +1012,7 @@ export class ZephyrControlPricesPlan extends LitElement {
       button.ichip {
         cursor: pointer;
       }
-      button.ichip:focus-visible,
-      .tonight:focus-visible {
+      button.ichip:focus-visible {
         outline: 2px solid var(--z-charge);
       }
       .ichip svg {
@@ -1034,19 +1022,6 @@ export class ZephyrControlPricesPlan extends LitElement {
       }
       .ichip b {
         font-weight: 600;
-      }
-      .tonight {
-        margin-left: auto;
-        min-height: 36px;
-        padding: 0 16px;
-        border: 0;
-        border-radius: 10px;
-        background: var(--z-accent, #7fa7dc);
-        color: var(--z-on-accent, #0b1a2a);
-        font: inherit;
-        font-size: 14px;
-        font-weight: 600;
-        cursor: pointer;
       }
       .lb {
         position: absolute;

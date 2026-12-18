@@ -110,8 +110,7 @@
     "legend_lane_window": "mag draaien",
     "legend_lane_shadow": "alleen plannen",
     "legend_lane_external": "plan van EVCC of de app",
-    "legend_lane_avoid": "uit op dure momenten",
-    "plan_tonight": "Alles voor vannacht plannen"
+    "legend_lane_avoid": "uit op dure momenten"
   },
   "action": {
     "standby": "Stand-by",
