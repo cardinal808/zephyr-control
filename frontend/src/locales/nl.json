@@ -556,5 +556,29 @@
     "all": "Alles volgens voorstel",
     "all_cost": "Alles volgens voorstel ({cost})",
     "plan_only": "alleen plannen"
+  },
+  "climate_rows": {
+    "title": "Regels voor {name}",
+    "rules": "Regels…",
+    "winter": "Winter · oktober – maart",
+    "summer": "Zomer · april – september",
+    "plan": "Plannen (in Instellingen)",
+    "plan_sub": "Volgens plan of Alleen plannen stel je in bij Instellingen, bij de airco. Zonder plan staan er geen knoppen op de kaart.",
+    "off_at": "Uit om",
+    "off_at_sub": "elke dag · staat hij al uit, dan gebeurt er niets",
+    "off_at_short": "uit om {time}",
+    "dear": "Uit als stroom duur is",
+    "dear_sub": "rood in de grafiek · niet onder {min} · alleen in de winter",
+    "dear_short": "uit bij duur",
+    "dear_short_at": "uit bij duur ({span})",
+    "solar": "Alleen op zon",
+    "solar_sub": "koelt of verwarmt extra met zon-overschot",
+    "solar_short": "alleen op zon",
+    "no_rules": "geen regels",
+    "on_until": "Aan tot {time}",
+    "close": "Sluiten",
+    "save": "Opslaan",
+    "plan_label": "Plannen",
+    "plan_none": "Geen"
   }
 }

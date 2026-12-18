@@ -10,6 +10,7 @@ import { element } from "./define";
 import { entries, listSubentries, removeAppliance, SUBENTRY_TYPES, type SubentryInfo } from "./flow";
 import { kindBadge } from "./kinds";
 import { setShadow } from "./shadow";
+import { setClimateMode } from "./climate";
 import { candidateKey, isStartable, loadCandidates, takeOver, type Candidate } from "./candidates";
 import "./flow-dialog";
 import { t, type Lang } from "./i18n";
@@ -29,6 +30,8 @@ interface Row {
   about: string;
   kind: string;
   shadow: boolean;
+  /** A climate: its boost mode (plan, solar, shadow, off), chosen here since 19-12. */
+  mode?: string;
 }
 
 /** The badge of a kind of subentry, until the snapshot says more (an airco or a washer). */
@@ -326,6 +329,7 @@ export class Settings extends LitElement {
           row.kind = c.kind;
           row.about = t(lang, `climate.kind.${c.kind}`);
           row.shadow = c.mode === "shadow";
+          row.mode = c.mode;
         }
       } else if (type === "car") {
         const car = d?.cars?.find((x) => x.id === id);
@@ -391,6 +395,15 @@ export class Settings extends LitElement {
     </div>`;
   }
 
+  private async setMode(id: string, mode: string): Promise<void> {
+    if (!this.hass) return;
+    try {
+      await setClimateMode(this.hass, id, mode);
+    } catch (err) {
+      this.error = errorText(err);
+    }
+  }
+
   private row(lang: Lang, r: Row, admin: boolean): TemplateResult {
     const asking = this.asking === r.id;
     return html`<div class="row">
@@ -402,6 +415,20 @@ export class Settings extends LitElement {
         >
         ${r.about ? html`<span class="muted small">${r.about}</span>` : nothing}
       </div>
+      ${r.mode !== undefined
+        ? html`<label class="muted small planmode"
+            >${t(lang, "climate_rows.plan_label")}
+            <select
+              @change=${(e: Event) => void this.setMode(r.id, (e.target as HTMLSelectElement).value)}
+            >
+              ${["off", "plan", "shadow", "solar"].map(
+                (m) => html`<option value=${m} ?selected=${m === r.mode}>
+                  ${m === "off" ? t(lang, "climate_rows.plan_none") : t(lang, `climate.mode.${m}`)}
+                </option>`,
+              )}
+            </select></label
+          >`
+        : nothing}
       ${admin && !asking
         ? html`<button @click=${() => (this.dialog = { type: r.type, subentryId: r.id, name: r.name })}>
               ${t(lang, "settings.change")}
@@ -581,6 +608,19 @@ export class Settings extends LitElement {
       }
       button.quiet.plain {
         color: var(--z-text);
+      }
+      .planmode {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .planmode select {
+        min-height: 36px;
+        border-radius: 8px;
+        border: 1px solid var(--z-border);
+        background: var(--z-card);
+        color: var(--z-text);
+        font: inherit;
       }
       .row {
         display: flex;

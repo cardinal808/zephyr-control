@@ -556,5 +556,29 @@
     "all": "Plan all as proposed",
     "all_cost": "Plan all as proposed ({cost})",
     "plan_only": "plan only"
+  },
+  "climate_rows": {
+    "title": "Rules for {name}",
+    "rules": "Rules…",
+    "winter": "Winter · October – March",
+    "summer": "Summer · April – September",
+    "plan": "Planning (in Settings)",
+    "plan_sub": "Follow the plan or Plan only is set in Settings, at the airco. Without a plan there are no buttons on the card.",
+    "off_at": "Off at",
+    "off_at_sub": "every day · when it is already off, nothing happens",
+    "off_at_short": "off at {time}",
+    "dear": "Off when power is expensive",
+    "dear_sub": "red in the chart · not below {min} · in winter only",
+    "dear_short": "off when expensive",
+    "dear_short_at": "off when expensive ({span})",
+    "solar": "Solar only",
+    "solar_sub": "cools or heats extra with spare solar",
+    "solar_short": "solar only",
+    "no_rules": "no rules",
+    "on_until": "On until {time}",
+    "close": "Close",
+    "save": "Save",
+    "plan_label": "Planning",
+    "plan_none": "None"
   }
 }
