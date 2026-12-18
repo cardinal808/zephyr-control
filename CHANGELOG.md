@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### 0.1.74 — Tests guard the link between devices and their settings
+- A new test checks, for every kind of device and every entity type, that each entity hangs under the device's own entry in the settings, and that entity ids stay the same after a reload. Newer Home Assistant versions remove entities whose link is wrong, so this guards against losing entities and their history. Nothing changes for users.
+
+### 0.1.73 — EV charger: pick a later date for one session
+- *Adjust charging* now has a date next to *Ready by*, and the new entity *Ready by (date)* sets the same from Home Assistant. After plugging in, the session is ready by the next moment of the time in the settings, as before; pick a later date to give ZEPHYR more room for that one session. The next session gets the time from the settings again.
+- A later date can go as far as ZEPHYR plans ahead: its known prices plus its *forecast days*.
+- The charger card and the overview show the date when *ready by* lies more than a day ahead.
+
 ### 0.1.72 — Wants solar: let the car go before the home battery
 - A charger with its own solar mode gets a sensor *Wants solar*: on while a car is plugged in and the charger is in its solar mode, off once the car has reached its goal. It also says why.
 - A sensor *Solar start power* shows the surplus the charger needs to start on the sun (its minimum current on the phases it uses).
