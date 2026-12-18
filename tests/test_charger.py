@@ -54,12 +54,14 @@ class Zephyr:
         self.unregistered: list[str] = []
         self.consumers: list[dict[str, Any]] = []
         self.power_w = power_w
+        self.timeline: list[dict[str, Any]] = []
+        """get_plan's quarters: how far ZEPHYR plans ahead."""
 
         async def get_api(call: ServiceCall) -> ServiceResponse:
             return {"api_version": 1, "zephyr_version": "0.8.400", "features": features}
 
         async def get_plan(call: ServiceCall) -> ServiceResponse:
-            return {"state": None, "blocks": [], "timeline": []}
+            return {"state": None, "calculated_at": f"plan {len(self.timeline)}", "blocks": [], "timeline": self.timeline}
 
         async def plan_flexible(call: ServiceCall) -> ServiceResponse:
             # As ZEPHYR's schema (docs/API.md): no other fields.
@@ -456,6 +458,42 @@ async def test_panel_commands_and_last_session(
     assert len(zephyr.requests) == asked + 1 and zephyr.requests[-1]["energy_kwh"] == 30.0  # 27 kWh at 90 %
     ready = dt_util.as_local(dt_util.parse_datetime(zephyr.requests[-1]["deadline"]))  # type: ignore[arg-type]
     assert (ready.hour, ready.minute) == (6, 30)
+
+    # A later date for this session only: that moment, up to the end of ZEPHYR's plan (at least a day
+    # ahead); the past and beyond the plan are refused.
+    assert runner.latest_ready_by() - dt_util.utcnow() == timedelta(days=1)  # no plan known
+    first = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
+    zephyr.timeline = [{"start": (first + timedelta(minutes=15 * i)).isoformat(), "buy": 0.25} for i in range(4 * 24 * 3)]
+    assert runner.overview is not None
+    await runner.overview.async_refresh()
+    assert runner.latest_ready_by() == first + timedelta(days=3)
+    assert runner.as_dict()["latest_ready_by"] == dt_util.as_local(first + timedelta(days=3)).isoformat()
+    later = (dt_util.now() + timedelta(days=2)).replace(hour=8, minute=15, second=0, microsecond=0)
+    await client.send_json_auto_id({"type": "zephyr_control/charger_goal", "charger_id": CID, "ready_by": later.strftime("%Y-%m-%dT%H:%M")})
+    assert (await client.receive_json())["success"]
+    assert dt_util.parse_datetime(zephyr.requests[-1]["deadline"]) == later
+    assert runner.as_dict()["ready_by"] == later.isoformat()
+    past = (dt_util.now() - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M")
+    await client.send_json_auto_id({"type": "zephyr_control/charger_goal", "charger_id": CID, "ready_by": past})
+    error = (await client.receive_json())["error"]
+    assert error["code"] == "ready_by_past" and error["message"].startswith("Klaar om ligt in het verleden")
+    far = (first + timedelta(days=3, minutes=15)).isoformat()
+    await client.send_json_auto_id({"type": "zephyr_control/charger_goal", "charger_id": CID, "ready_by": far})
+    error = (await client.receive_json())["error"]
+    assert error["code"] == "ready_by_too_far" and "verder vooruit plant ZEPHYR niet" in error["message"]
+    await client.send_json_auto_id({"type": "zephyr_control/charger_goal", "charger_id": CID, "ready_by": "2026-13-40T07:00"})
+    assert (await client.receive_json())["error"]["code"] == "invalid_format"
+    assert runner.session is not None and runner.session.ready_by == dt_util.as_utc(later)
+    # The entity with the date: the same moment, and it sets one too.
+    date_entity = _entity(hass, "datetime", "ready_by_date")
+    assert dt_util.parse_datetime(hass.states.get(date_entity).state) == dt_util.as_utc(later)  # type: ignore[union-attr]
+    other = dt_util.as_utc(later + timedelta(hours=10))
+    await hass.services.async_call("datetime", "set_value", {"entity_id": date_entity, "datetime": other}, blocking=True)
+    assert runner.session.ready_by == other
+    # A time alone: its next moment again.
+    await client.send_json_auto_id({"type": "zephyr_control/charger_goal", "charger_id": CID, "ready_by": "06:30"})
+    assert (await client.receive_json())["success"]
+    assert runner.session.ready_by - dt_util.utcnow() <= timedelta(days=1)
 
     await client.send_json_auto_id({"type": "zephyr_control/charger_mode", "charger_id": CID, "mode": "now"})
     assert (await client.receive_json())["success"] and runner.mode == "now"

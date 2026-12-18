@@ -230,6 +230,7 @@
     "now": "nu",
     "solar_surplus": "zon-overschot",
     "ready_by": "Klaar om {time}",
+    "ready_on": "Klaar op {date} om {time}",
     "goal_kwh": "+{n} kWh erbij",
     "goal_soc": "laden tot {n}%",
     "adjust": "Aanpassen",
@@ -260,9 +261,11 @@
     "dialog": {
       "title": "Laden aanpassen",
       "ready_by": "Klaar om",
+      "ready_date": "Datum",
       "goal_kwh": "Erbij",
       "goal_soc": "Laden tot",
       "replan": "ZEPHYR rekent het plan opnieuw uit na opslaan.",
+      "date_once": "Een andere datum geldt alleen voor deze sessie; de volgende krijgt weer het tijdstip uit de instellingen.",
       "cancel": "Annuleren",
       "save": "Opslaan"
     },

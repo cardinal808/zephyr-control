@@ -230,6 +230,7 @@
     "now": "now",
     "solar_surplus": "solar surplus",
     "ready_by": "Ready by {time}",
+    "ready_on": "Ready by {date}, {time}",
     "goal_kwh": "+{n} kWh",
     "goal_soc": "charge to {n}%",
     "adjust": "Adjust",
@@ -260,9 +261,11 @@
     "dialog": {
       "title": "Adjust charging",
       "ready_by": "Ready by",
+      "ready_date": "Date",
       "goal_kwh": "Add",
       "goal_soc": "Charge to",
       "replan": "ZEPHYR plans again after saving.",
+      "date_once": "A different date applies to this session only; the next one gets the time from the settings again.",
       "cancel": "Cancel",
       "save": "Save"
     },
