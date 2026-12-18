@@ -86,7 +86,8 @@ export class ReadyList extends LitElement {
       this.set(a.id, { kind: "asking" });
       void this.hass
         .callWS<Preview>({ type: "zephyr_control/plan_preview", appliance_id: a.id, earliest: null, done_by: null, runs: 1 })
-        .then((preview) => this.set(a.id, { kind: "ok", preview, at: Date.now() }))
+        // No answer (an older Control or ZEPHYR): no proposal, the plan dialog still works.
+        .then((preview) => this.set(a.id, preview ? { kind: "ok", preview, at: Date.now() } : { kind: "none" }))
         .catch((err: unknown) =>
           this.set(
             a.id,

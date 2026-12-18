@@ -5420,11 +5420,11 @@ var K = class extends C {
 			earliest: null,
 			done_by: null,
 			runs: 1
-		}).then((e) => this.set(t.id, {
+		}).then((e) => this.set(t.id, e ? {
 			kind: "ok",
 			preview: e,
 			at: Date.now()
-		})).catch((e) => this.set(t.id, We(e) === "preview_unsupported" ? { kind: "none" } : {
+		} : { kind: "none" })).catch((e) => this.set(t.id, We(e) === "preview_unsupported" ? { kind: "none" } : {
 			kind: "error",
 			text: E(e)
 		})));
