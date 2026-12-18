@@ -419,7 +419,7 @@
           },
           "data_description": {
             "max_current": "Wat de installatie toestaat (zekering, kabel, laadpaal).",
-            "balances_load_itself": "De laadpaal heeft eigen loadbalancing op de netaansluiting (bijv. via een P1- of stroomklem-koppeling): is het net vol, dan zet Control hem op de minimale stroom, maar stopt hem niet; de laadpaal bewaakt zelf de hoofdzekering.",
+            "balances_load_itself": "De laadpaal heeft eigen loadbalancing op de netaansluiting (bijv. via een P1- of stroomklem-koppeling): Control verlaagt of stopt hem dan niet voor de netruimte; de laadpaal bewaakt zelf de hoofdzekering. Het plan, de zon en de stand bepalen nog wel wat Control vraagt.",
             "ready_by": "Het standaarddoel van een sessie; per sessie aan te passen.",
             "target_kwh": "Zonder accusensor: de standaard kWh per sessie.",
             "soc_entity": "Optioneel: de laadstand van de auto, uit zijn eigen integratie.",
@@ -481,7 +481,7 @@
             "energy_entity": "Hiermee meldt Control de laadpaal bij ZEPHYR aan als grote verbruiker.",
             "smart_mode_entity": "Control stuurt alleen als dit op Default staat; anders volgt de laadpaal zijn eigen logica.",
             "max_current": "Wat de installatie toestaat (zekering, kabel, laadpaal).",
-            "balances_load_itself": "De laadpaal heeft eigen loadbalancing op de netaansluiting (bijv. via een P1- of stroomklem-koppeling): is het net vol, dan zet Control hem op de minimale stroom, maar stopt hem niet; de laadpaal bewaakt zelf de hoofdzekering.",
+            "balances_load_itself": "De laadpaal heeft eigen loadbalancing op de netaansluiting (bijv. via een P1- of stroomklem-koppeling): Control verlaagt of stopt hem dan niet voor de netruimte; de laadpaal bewaakt zelf de hoofdzekering. Het plan, de zon en de stand bepalen nog wel wat Control vraagt.",
             "ready_by": "Het standaarddoel van een sessie; per sessie aan te passen.",
             "target_kwh": "Zonder accusensor: de standaard kWh per sessie.",
             "soc_entity": "Optioneel: de laadstand van de auto, uit zijn eigen integratie.",

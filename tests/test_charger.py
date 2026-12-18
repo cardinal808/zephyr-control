@@ -217,7 +217,7 @@ async def test_the_grid_comes_first(hass: HomeAssistant, freezer: FrozenDateTime
     assert peblar.writes[-1] == ("switch", False)  # below 6 A: off
 
 
-async def test_a_self_balancing_charger_is_not_stopped_for_the_grid(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+async def test_a_self_balancing_charger_is_left_alone_by_the_grid(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
     Zephyr(hass, ALL)
     peblar = Peblar(hass)
     hass.states.async_set("sensor.zephyr_grid_headroom", "5000")
@@ -226,17 +226,20 @@ async def test_a_self_balancing_charger_is_not_stopped_for_the_grid(hass: HomeAs
     assert runner.charger.self_balancing and runner.charger.as_diagnostics()["self_balancing"] is True
     peblar.plug_in(charging_w=6900)
     await _tick(hass, freezer)
-    assert runner.target_w == 6900
+    assert peblar.writes == [("current", 10), ("switch", True)] and runner.target_w == 6900  # the plan's power
+    writes = len(peblar.writes)
 
-    hass.states.async_set("sensor.zephyr_grid_headroom", "-1500")
-    await hass.async_block_till_done()
-    assert peblar.writes[-1] == ("current", 7) and runner.as_dict()["reason"] == "grid_limit"  # lowered as before
+    # The grid is full: the charger balances itself, so Control neither lowers nor stops it.
+    for room in ("-1500", "-5000"):
+        hass.states.async_set("sensor.zephyr_grid_headroom", room)
+        await hass.async_block_till_done()
+        await _tick(hass, freezer)
+        assert len(peblar.writes) == writes and runner.target_w == 6900 and runner.as_dict()["reason"] is None
 
-    # The grid is full: the charger balances itself, so Control keeps it at the minimum instead of off.
-    hass.states.async_set("sensor.zephyr_grid_headroom", "-5000")
-    await hass.async_block_till_done()
-    assert peblar.writes[-1] == ("current", 6) and ("switch", False) not in peblar.writes
-    assert runner.target_w == 4140 and runner.as_dict()["reason"] == "grid_limit"
+    # Without ZEPHYR's room as well: not only the minimum.
+    hass.states.async_set("sensor.zephyr_grid_headroom", "unavailable")
+    await _tick(hass, freezer)
+    assert len(peblar.writes) == writes and runner.as_dict()["reason"] is None
 
     # Off is still off: the setting only concerns the grid.
     await runner.async_set_mode("off")

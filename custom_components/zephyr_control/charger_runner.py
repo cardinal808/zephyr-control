@@ -23,8 +23,8 @@ the user can change for this session. Per mode:
 ``sensor.zephyr_grid_headroom``, the power is capped at what the car draws now plus the room ZEPHYR
 reports. Without that room (ZEPHYR gone, older, unavailable) Control charges at the minimum only.
 A charger that balances its load against the grid connection itself (setting *balances load
-itself*) is lowered to its minimum when the grid is full, but never stopped for the grid: the
-charger itself keeps the connection safe.
+itself*) is left alone by the grid: Control neither lowers nor stops it for the grid room, the
+charger itself keeps the connection safe. Plan, sun and mode still decide what Control asks.
 
 **One captain (D6):** while the charger follows its own smart charging (Peblar not *Default*), or
 someone else changed the switch or the current Control set, Control writes nothing until the user
@@ -847,6 +847,10 @@ class ChargerRunner:
         self.reason = self.reason if self.reason == EVCC_FOUND else None
         if wanted <= 0:
             return 0
+        if self.charger.self_balancing:
+            # The charger balances its load against the grid itself: Control leaves the current to it.
+            self.share.done(self.charger.id)  # and takes no turn in the shared room of other chargers
+            return wanted
         room = self._headroom()
         if room is None:
             if wanted > self._min_w():
@@ -862,9 +866,6 @@ class ChargerRunner:
         allowed = int(drawing + room)
         if allowed < wanted:
             self.reason = GRID_LIMIT
-            if self.charger.self_balancing and wanted >= self._min_w():
-                # The charger balances its load itself: lower it to the minimum, never stop it for the grid.
-                allowed = max(allowed, self._min_w())
         return max(0, min(wanted, allowed))
 
     def _headroom(self) -> float | None:

@@ -118,8 +118,8 @@ class Charger:
     self_solar: bool = False
     """Automation: the charger follows the solar surplus itself (e.g. a Zappi on Eco+)."""
     self_balancing: bool = False
-    """The charger balances its load against the grid connection itself: Control lowers it to the
-    minimum when the grid is full, but never stops it for the grid."""
+    """The charger balances its load against the grid connection itself: Control does not cap or stop
+    it for the grid room (plan, sun and mode still decide what Control asks)."""
     charge_inverted: bool = False
     stop_entity: str | None = None
     select_off: str | None = None
