@@ -167,6 +167,8 @@ export interface ChargerView {
   /** OPDRACHT-control-api-laadpaal §3–4; absent until Control delivers them. */
   last_session?: { energy_kwh: number | null; finished_at: string | null } | null;
   default_ready_by?: string | null;
+  /** The latest *ready by* a session may get: the end of ZEPHYR's plan, at least a day ahead. */
+  latest_ready_by?: string | null;
   /** OPDRACHT-control-api-overview §3: the car's battery in %. */
   soc?: number | null;
   soc_target?: number | null;

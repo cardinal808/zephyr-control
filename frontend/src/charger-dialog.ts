@@ -1,11 +1,13 @@
 // The dialog *Laden aanpassen* (mock C8): ready by and the goal (kWh to add, or charge to %),
-// with quick +10/+20/+40 kWh; ZEPHYR plans again after saving.
+// with quick +10/+20/+40 kWh; ZEPHYR plans again after saving. *Ready by* has a date: by default the
+// next moment at that time; a later date (up to the end of ZEPHYR's plan) holds for this session only.
 import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
 
 import { errorText, type ChargerView } from "./api";
 import { setGoal } from "./charger-control";
 import { hhmmOf } from "./charger-rules";
+import { nextDateOf, ymd, ymdOf } from "./ready-by";
 import { element } from "./define";
 import { t, type Lang } from "./i18n";
 import { theme } from "./theme";
@@ -19,6 +21,9 @@ export class ChargerDialog extends LitElement {
   @property({ type: Boolean, reflect: true }) dark = false;
 
   @state() private readyBy = "";
+  @state() private readyDate = "";
+  /** A date of its own (picked now or before): kept when the time changes. */
+  private dateChosen = false;
   @state() private goal = "";
   @state() private busy = false;
   @state() private error = "";
@@ -30,6 +35,9 @@ export class ChargerDialog extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.readyBy = hhmmOf(this.charger?.ready_by ?? null) ?? this.charger?.default_ready_by ?? "";
+    const next = this.readyBy ? nextDateOf(this.readyBy) : "";
+    this.readyDate = ymdOf(this.charger?.ready_by ?? null) ?? next;
+    this.dateChosen = this.readyDate !== next;
     this.goal = this.charger?.goal != null ? String(this.charger.goal) : "";
     this.addEventListener("keydown", this.onKey);
   }
@@ -50,7 +58,12 @@ export class ChargerDialog extends LitElement {
   private async save(): Promise<void> {
     const c = this.charger;
     if (!this.hass || !c) return;
-    const oldReady = hhmmOf(c.ready_by);
+    const oldTime = hhmmOf(c.ready_by);
+    const oldDate = ymdOf(c.ready_by);
+    let ready: string | null = null;
+    if (this.dateChosen && this.readyDate && this.readyBy) {
+      if (this.readyDate !== oldDate || this.readyBy !== oldTime) ready = `${this.readyDate}T${this.readyBy}`;
+    } else if (this.readyBy && this.readyBy !== oldTime) ready = this.readyBy;
     const goal = this.goal === "" ? null : Number(this.goal);
     this.busy = true;
     this.error = "";
@@ -58,7 +71,7 @@ export class ChargerDialog extends LitElement {
       await setGoal(
         this.hass,
         c.id,
-        this.readyBy && this.readyBy !== oldReady ? this.readyBy : null,
+        ready,
         goal !== null && !Number.isNaN(goal) && goal !== c.goal ? goal : null,
         c.goal_unit,
       );
@@ -73,6 +86,9 @@ export class ChargerDialog extends LitElement {
   override render(): TemplateResult {
     const lang = this.language;
     const soc = this.charger?.goal_unit === "%";
+    const today = new Date();
+    const last = ymdOf(this.charger?.latest_ready_by ?? null) ?? ymd(new Date(today.getTime() + 24 * 3600 * 1000));
+    const once = !!this.readyBy && !!this.readyDate && this.readyDate !== nextDateOf(this.readyBy);
     return html`
       <div class="scrim" @click=${this.close}></div>
       <form
@@ -88,12 +104,29 @@ export class ChargerDialog extends LitElement {
         <h2 id="title">${t(lang, "charger.dialog.title")}</h2>
         <div class="two">
           <label
+            >${t(lang, "charger.dialog.ready_date")}
+            <input
+              type="date"
+              min=${ymd(today)}
+              max=${last}
+              .value=${this.readyDate}
+              @input=${(e: Event) => {
+                this.readyDate = (e.target as HTMLInputElement).value;
+                this.dateChosen = true;
+              }}
+          /></label>
+          <label
             >${t(lang, "charger.dialog.ready_by")}
             <input
               type="time"
               .value=${this.readyBy}
-              @input=${(e: Event) => (this.readyBy = (e.target as HTMLInputElement).value)}
+              @input=${(e: Event) => {
+                this.readyBy = (e.target as HTMLInputElement).value;
+                if (!this.dateChosen && this.readyBy) this.readyDate = nextDateOf(this.readyBy);
+              }}
           /></label>
+        </div>
+        <div class="two">
           <label
             >${t(lang, soc ? "charger.dialog.goal_soc" : "charger.dialog.goal_kwh")}
             <span class="with-unit"
@@ -121,6 +154,7 @@ export class ChargerDialog extends LitElement {
                 </button>`,
               )}
             </div>`}
+        ${once ? html`<div class="info">${t(lang, "charger.dialog.date_once")}</div>` : nothing}
         <div class="info">${t(lang, "charger.dialog.replan")}</div>
         ${this.error ? html`<div class="note bad">${this.error}</div>` : nothing}
         <div class="actions">

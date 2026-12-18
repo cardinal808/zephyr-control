@@ -120,6 +120,11 @@
         "name": "Auto"
       }
     },
+    "datetime": {
+      "ready_by_date": {
+        "name": "Klaar op (datum)"
+      }
+    },
     "time": {
       "ready_by": {
         "name": "Klaar om"
@@ -1072,6 +1077,12 @@
     },
     "unknown_mode": {
       "message": "Onbekende laadstand."
+    },
+    "ready_by_past": {
+      "message": "Klaar om ligt in het verleden: kies een later moment."
+    },
+    "ready_by_too_far": {
+      "message": "Klaar om kan hooguit {until} zijn: verder vooruit plant ZEPHYR niet (bekende prijzen plus de voorspelde dagen)."
     },
     "no_session": {
       "message": "Er is geen auto aangesloten: het doel hoort bij een sessie."

@@ -108,6 +108,8 @@ from .zephyr_fields import sets_breaker
 
 LOOP: Final = timedelta(seconds=10)
 REPLAN: Final = timedelta(minutes=15)
+READY_BY_ALWAYS: Final = timedelta(days=1)
+"""*Ready by* within a day may always be set, also beyond ZEPHYR's plan (as a time alone lands)."""
 RESUME_WAIT: Final = timedelta(minutes=5)
 NOT_FOLLOWING_OFF: Final = timedelta(minutes=2)
 """Automation (#58): still charging this long after the request went off is not following."""
@@ -388,11 +390,28 @@ class ChargerRunner:
         self._persist()
         await self._loop()
 
-    async def async_set_goal(self, ready_by: time | None = None, target: float | None = None) -> None:
-        """Change the goal of this session (no car: nothing to change)."""
+    async def async_set_goal(self, ready_by: time | datetime | None = None, target: float | None = None) -> None:
+        """Change the goal of this session (no car: nothing to change).
+
+        *ready_by* as a time: its next moment (the default of the session). As a date and time: that
+        moment, for this session only, e.g. a later day; naive means local time.
+        """
         if self.session is None:
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="no_session")
-        if ready_by is not None:
+        if isinstance(ready_by, datetime):
+            at = dt_util.as_utc(ready_by if ready_by.tzinfo else ready_by.replace(tzinfo=dt_util.get_default_time_zone()))
+            now = dt_util.utcnow()
+            if at <= now:
+                raise HomeAssistantError(translation_domain=DOMAIN, translation_key="ready_by_past")
+            latest = self.latest_ready_by()
+            if at > latest:
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN,
+                    translation_key="ready_by_too_far",
+                    translation_placeholders={"until": dt_util.as_local(latest).strftime("%d-%m %H:%M")},
+                )
+            self.session.ready_by = at
+        elif ready_by is not None:
             self.session.ready_by = dt_util.as_utc(_next(ready_by, after=self.session.connected_at))
             if self.session.ready_by <= dt_util.utcnow():
                 self.session.ready_by = dt_util.as_utc(_next(ready_by))
@@ -401,6 +420,13 @@ class ChargerRunner:
         self.session.planned_at = None
         self._persist()
         await self._loop()
+
+    def latest_ready_by(self) -> datetime:
+        """The latest *ready by* a session may get: the end of ZEPHYR's plan (its known prices plus its
+        forecast days), and at least a day ahead."""
+        now = dt_util.utcnow()
+        horizon = self.overview.horizon_end if self.overview is not None else None
+        return max(horizon or now, now + READY_BY_ALWAYS)
 
     async def async_set_car(self, car_id: str | None) -> None:
         """The car at this charger for this session (and the default for the next, until unplugged)."""
@@ -1050,7 +1076,7 @@ class ChargerRunner:
         session = self.session
         message = template.format(
             name=self.charger.name,
-            ready_by=dt_util.as_local(session.ready_by).strftime("%H:%M") if session else "-",
+            ready_by=_ready_text(session.ready_by) if session else "-",
             kwh=f"{session.planned_kwh:.1f}" if session and session.planned_kwh is not None else "-",
         )
         title = texts.get(f"component.{DOMAIN}.exceptions.notification_title.message", "ZEPHYR Control")
@@ -1102,6 +1128,7 @@ class ChargerRunner:
             "blocks": session.blocks if session else [],
             "continuous": session.continuous if session else False,
             "default_ready_by": self.charger.ready_by.strftime("%H:%M"),
+            "latest_ready_by": iso(self.latest_ready_by()),
             **(
                 self.external.as_dict()
                 if self.external is not None
@@ -1113,6 +1140,12 @@ class ChargerRunner:
                 else None
             ),
         }
+
+
+def _ready_text(ready_by: datetime) -> str:
+    """HH:MM, with the date when it lies more than a day ahead (a date picked for one session)."""
+    local = dt_util.as_local(ready_by)
+    return local.strftime("%d-%m %H:%M" if ready_by - dt_util.utcnow() > timedelta(days=1) else "%H:%M")
 
 
 def _float(value: str) -> float | None:
