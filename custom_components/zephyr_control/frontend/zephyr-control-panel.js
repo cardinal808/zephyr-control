@@ -1386,6 +1386,12 @@ var pt = {
 			save: "Opslaan",
 			plan_label: "Plannen",
 			plan_none: "Geen"
+		},
+		diag: {
+			title: "Hulp bij een probleem",
+			text: "Doet een apparaat niet wat je verwacht? Download de diagnose en stuur hem mee met je melding. Er staan geen namen, entiteiten, serienummers of adressen in.",
+			button: "Diagnose downloaden",
+			done: "Gedownload: {file}"
 		}
 	},
 	en: {
@@ -1970,6 +1976,12 @@ var pt = {
 			save: "Save",
 			plan_label: "Planning",
 			plan_none: "None"
+		},
+		diag: {
+			title: "Help with a problem",
+			text: "Does a device not do what you expect? Download the diagnostics and send them with your report. They contain no names, entities, serial numbers or addresses.",
+			button: "Download diagnostics",
+			done: "Downloaded: {file}"
 		}
 	}
 };
@@ -7216,7 +7228,7 @@ var Br = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="c
 	car: "car"
 }, X = class extends C {
 	constructor(...e) {
-		super(...e), this.language = "en", this.data = null, this.controlVersion = null, this.dark = !1, this.adding = !1, this.entryId = null, this.domains = {}, this.dialog = null, this.choosing = null, this.subentries = null, this.shadowBusy = !1, this.candidates = null, this.taking = null, this.asking = null, this.error = "";
+		super(...e), this.language = "en", this.data = null, this.controlVersion = null, this.dark = !1, this.adding = !1, this.entryId = null, this.domains = {}, this.dialog = null, this.choosing = null, this.subentries = null, this.shadowBusy = !1, this.candidates = null, this.taking = null, this.asking = null, this.error = "", this.diagBusy = !1, this.diagDone = "", this.diagError = "";
 	}
 	connectedCallback() {
 		super.connectedCallback(), this.load();
@@ -7391,6 +7403,7 @@ var Br = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="c
           </div>
         </div>
       </section>
+      ${t ? this.diagnostics(e) : S}
       ${this.choosing === null ? S : this.chooser(e)}
       ${this.dialog && this.entryId ? b`<zephyr-control-flow-dialog
             .hass=${this.hass}
@@ -7489,6 +7502,41 @@ var Br = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="c
         </div>
       </div>
     </div>`;
+	}
+	diagnostics(e) {
+		return b`<section class="card">
+      <h2>${F(e, "diag.title")}</h2>
+      <div class="diag">
+        <span class="muted small">${F(e, "diag.text")}</span>
+        <button ?disabled=${this.diagBusy} @click=${() => void this.download()}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+          ${F(e, "diag.button")}
+        </button>
+      </div>
+      ${this.diagDone ? b`<span class="muted small">✓ ${F(e, "diag.done", { file: this.diagDone })}</span>` : S}
+      ${this.diagError ? b`<div class="note bad">${F(e, "failed", { error: this.diagError })}</div>` : S}
+    </section>`;
+	}
+	async download() {
+		if (this.hass?.callWS) {
+			this.diagBusy = !0, this.diagError = "";
+			try {
+				let e = await this.hass.callWS({ type: "zephyr_control/diagnostics" }), t = null;
+				if (e.download_url && this.hass.fetchWithAuth) try {
+					let n = await this.hass.fetchWithAuth(e.download_url);
+					n.ok && (t = await n.blob());
+				} catch {
+					t = null;
+				}
+				t ??= new Blob([JSON.stringify(e.data, null, 2)], { type: "application/json" });
+				let n = URL.createObjectURL(t), r = document.createElement("a");
+				r.href = n, r.download = e.filename, document.body.appendChild(r), r.click(), r.remove(), window.setTimeout(() => URL.revokeObjectURL(n), 1e4), this.diagDone = e.filename;
+			} catch (e) {
+				this.diagError = E(e);
+			} finally {
+				this.diagBusy = !1;
+			}
+		}
 	}
 	async setMode(e, t) {
 		if (this.hass) try {
@@ -7701,6 +7749,20 @@ var Br = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="c
       button.quiet.plain {
         color: var(--z-text);
       }
+      .diag {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 16px;
+      }
+      .diag .muted {
+        flex: 1 1 280px;
+      }
+      .diag button {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
       .planmode {
         display: inline-flex;
         align-items: center;
@@ -7821,7 +7883,7 @@ var Br = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="c
 L([w({ attribute: !1 })], X.prototype, "hass", void 0), L([w({ attribute: !1 })], X.prototype, "language", void 0), L([w({ attribute: !1 })], X.prototype, "data", void 0), L([w({ attribute: !1 })], X.prototype, "controlVersion", void 0), L([w({
 	type: Boolean,
 	reflect: !0
-})], X.prototype, "dark", void 0), L([w({ type: Boolean })], X.prototype, "adding", void 0), L([T()], X.prototype, "entryId", void 0), L([T()], X.prototype, "domains", void 0), L([T()], X.prototype, "dialog", void 0), L([T()], X.prototype, "choosing", void 0), L([T()], X.prototype, "subentries", void 0), L([T()], X.prototype, "shadowBusy", void 0), L([T()], X.prototype, "candidates", void 0), L([T()], X.prototype, "taking", void 0), L([T()], X.prototype, "asking", void 0), L([T()], X.prototype, "error", void 0), X = L([j("zephyr-control-settings")], X);
+})], X.prototype, "dark", void 0), L([w({ type: Boolean })], X.prototype, "adding", void 0), L([T()], X.prototype, "entryId", void 0), L([T()], X.prototype, "domains", void 0), L([T()], X.prototype, "dialog", void 0), L([T()], X.prototype, "choosing", void 0), L([T()], X.prototype, "subentries", void 0), L([T()], X.prototype, "shadowBusy", void 0), L([T()], X.prototype, "candidates", void 0), L([T()], X.prototype, "taking", void 0), L([T()], X.prototype, "asking", void 0), L([T()], X.prototype, "error", void 0), L([T()], X.prototype, "diagBusy", void 0), L([T()], X.prototype, "diagDone", void 0), L([T()], X.prototype, "diagError", void 0), X = L([j("zephyr-control-settings")], X);
 // src/charger-control.ts
 var Ur = "zephyr_control";
 function Wr(e, t) {

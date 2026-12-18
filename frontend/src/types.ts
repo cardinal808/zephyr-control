@@ -32,6 +32,7 @@ export interface Hass {
   devices?: Record<string, HassDevice>;
   formatEntityState?: (state: HassEntityState) => string;
   user?: { is_admin?: boolean };
+  fetchWithAuth?: (path: string, init?: Record<string, unknown>) => Promise<Response>;
   callApi?: <T>(method: string, path: string, data?: Record<string, unknown>) => Promise<T>;
   callWS?: <T>(msg: Record<string, unknown>) => Promise<T>;
   connection?: {
