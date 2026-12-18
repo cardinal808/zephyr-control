@@ -22,7 +22,8 @@ import {
 } from "./overview-rules";
 import "./timeline";
 import "./zephyr/prices-plan";
-import { PLAN_VIEW_MIN_MS, fetchPlanView, plannedDevices, pushedView, twoDays, type PlanViewState } from "./zephyr/plan-view";
+import { PLAN_VIEW_MIN_MS, fetchPlanView, pushedView, twoDays, type PlanViewState } from "./zephyr/plan-view";
+import { deviceLanes, plannedTotals } from "./zephyr/device-lanes";
 import { element } from "./define";
 import "./dialog";
 import { CHANGED_EVENT } from "./settings";
@@ -198,6 +199,7 @@ export class ZephyrControlPanel extends LitElement {
   /** ZEPHYR's "Prijzen en plan" card with the appliances; the 24-hour chart while there is no plan view. */
   private pricesPlan(lang: Lang, d: Snapshot): TemplateResult {
     const view = pushedView(d) ?? (this.planView.kind === "ok" ? this.planView.view : null);
+    const lanes = deviceLanes(d);
     if (view)
       return html`<zephyr-control-prices-plan
         ?dark=${Boolean(this.hass?.themes?.darkMode)}
@@ -206,7 +208,9 @@ export class ZephyrControlPanel extends LitElement {
         .locale=${this.locale}
         .timeZone=${this.hass?.config?.time_zone ?? "UTC"}
         .narrow=${this.narrow}
-        .devices=${plannedDevices(d)}
+        .lanes=${lanes}
+        .planned=${plannedTotals(lanes)}
+        @plan-appliance=${(e: CustomEvent<{ id: string }>) => (this.planning = e.detail.id)}
       ></zephyr-control-prices-plan>`;
     return html`<zephyr-control-timeline
       ?dark=${Boolean(this.hass?.themes?.darkMode)}
