@@ -6,18 +6,14 @@
 import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
 
-import { actionsOf, minutesLeft, reasonKey, toneOf, type ButtonKey } from "./appliances";
-import { errorCode, errorText, type ApplianceView, type Snapshot } from "./api";
-import { kw, kwh } from "./charger-rules";
-import { kindBadge } from "./kinds";
-import { setShadow, wouldLine, wouldStyles } from "./shadow";
+import { errorCode, errorText, type Snapshot } from "./api";
+import { kw } from "./charger-rules";
+import { setShadow, wouldStyles } from "./shadow";
 import "./log";
 import {
   minutesTo,
   nowAndNext,
-  runProgress,
-  savedOf,
-} from "./overview-rules";
+  } from "./overview-rules";
 import "./timeline";
 import "./zephyr/prices-plan";
 import { PLAN_VIEW_MIN_MS, fetchPlanView, pushedView, twoDays, type PlanViewState } from "./zephyr/plan-view";
@@ -27,7 +23,6 @@ import "./dialog";
 import "./ready-list";
 import "./climate-list";
 import { dearBlocks, isRowAirco } from "./climate-list";
-import { readyToPlan } from "./ready-list";
 import { CHANGED_EVENT } from "./settings";
 import "./charger";
 import { readyByText } from "./ready-by";
@@ -59,13 +54,6 @@ function duration(minutes: number, lang: Lang): string {
   return h ? t(lang, "overview.hm", { h, m }) : t(lang, "overview.m", { m });
 }
 
-function stat(label: string, value: string, muted = false, good = false): TemplateResult {
-  return html`<div class="stat">
-    <span class="muted small">${label}</span
-    ><span class="value ${muted ? "muted" : ""} ${good ? "good" : ""}">${value}</span>
-  </div>`;
-}
-
 @element("zephyr-control-panel")
 export class ZephyrControlPanel extends LitElement {
   @property({ attribute: false }) hass?: Hass;
@@ -74,8 +62,6 @@ export class ZephyrControlPanel extends LitElement {
 
   @state() private data: Snapshot | null = null;
   @state() private status: "loading" | "ok" | "reloading" | "not_loaded" = "loading";
-  @state() private busy = "";
-  @state() private error: { id: string; text: string } | null = null;
   @state() private planning: string | null = null;
   @state() private tab: "appliances" | "charger" | "settings" = "appliances";
   @state() private adding = false;
@@ -321,13 +307,9 @@ export class ZephyrControlPanel extends LitElement {
       </div>`;
     }
     if (!d.appliances.length && !d.chargers?.length && !d.climates?.length && !d.evcc?.length) return this.empty(lang);
-    // The section *Apparaten* is gone (mock 18-12, B): what is planned or running is in the card's
-    // lanes, what can be planned in *Klaar om te plannen*; only an appliance that needs attention
-    // (waiting for its start, or failed) keeps its card.
-    const ready = readyToPlan(d.appliances);
+    // *Witgoed* (mock 19-12): every appliance in one list, planned or not, with what you can do.
     // Aircos as compact rows (mock 19-12, C); heat pumps, boilers and infrared keep their card.
     const others = (d.climates ?? []).filter((c) => !isRowAirco(c));
-    const attention = d.appliances.filter((a) => a.state === "waiting" || a.state === "failed");
     return html`
       ${this.status === "reloading"
         ? html`<div class="note">${t(lang, "reloading")}</div>`
@@ -340,11 +322,11 @@ export class ZephyrControlPanel extends LitElement {
       <zephyr-control-ready
         .hass=${this.hass}
         .language=${lang}
-        .appliances=${ready}
+        .appliances=${d.appliances}
         ?dark=${Boolean(this.hass?.themes?.darkMode)}
         @plan-appliance=${(e: CustomEvent<{ id: string }>) => (this.planning = e.detail.id)}
       ></zephyr-control-ready>
-      ${attention.length ? html`<div class="grid">${attention.map((a) => this.card(lang, a))}</div>` : nothing}
+
       <zephyr-control-climate-list
         .hass=${this.hass}
         .language=${lang}
@@ -441,20 +423,6 @@ export class ZephyrControlPanel extends LitElement {
     </div>`;
   }
 
-  private sub(lang: Lang, a: ApplianceView): string | null {
-    const loc = this.locale;
-    if (a.state === "running" || a.state === "starting") {
-      const started = clock(a.started_at, loc);
-      const parts = [];
-      if (started) parts.push(t(lang, "overview.started_at", { time: started }));
-      if (a.done_by) parts.push(t(lang, "sub.done_by", { time: a.done_by }).toLowerCase());
-      return parts.length ? parts.join(" · ") : null;
-    }
-    if (a.done_by && a.state !== "done") return t(lang, "sub.done_by", { time: a.done_by });
-    if (a.last_finished) return t(lang, "sub.last_finished", { time: clock(a.last_finished, loc) ?? "" });
-    return a.done_by ? t(lang, "sub.done_by", { time: a.done_by }) : null;
-  }
-
   /** The banner on every tab while shadow mode is on, with the way out. */
   private shadowBanner(lang: Lang): TemplateResult {
     return html`<div class="shadow-bar" role="status">
@@ -472,134 +440,9 @@ export class ZephyrControlPanel extends LitElement {
     try {
       await setShadow(this.hass, false);
     } catch (err) {
-      this.error = { id: "", text: errorText(err) };
+      console.error("zephyr_control: shadow off failed", errorText(err));
     } finally {
       this.shadowBusy = false;
-    }
-  }
-
-  /** In shadow: what the appliance would do. */
-  private wouldAppliance(lang: Lang, a: ApplianceView): TemplateResult | typeof nothing {
-    const shadow = a.mode === "shadow" || a.state === "shadow" || (this.data?.shadow && a.mode !== "off");
-    if (!shadow) return nothing;
-    const at = clock(a.planned_start, this.locale);
-    if (!at) return a.mode === "shadow" ? html`<div class="muted">${t(lang, "shadow")}</div>` : nothing;
-    const parts = [t(lang, "shadow_mode.would_start", { time: at })];
-    if (a.profile?.energy_kwh != null) parts.push(kwh(a.profile.energy_kwh, this.locale) ?? "");
-    if (a.cost_eur != null) parts.push(euro(a.cost_eur, this.locale));
-    return wouldLine(t(lang, "shadow_mode.would"), parts.filter(Boolean).join(" · "));
-  }
-
-  private card(lang: Lang, a: ApplianceView): TemplateResult {
-    const loc = this.locale;
-    const nowMs = Date.now();
-    const reason = reasonKey(a.reason);
-    const left = a.state === "waiting" ? minutesLeft(a.start_deadline, nowMs) : null;
-    const upcoming = ["planned", "waiting", "starting", "shadow"].includes(a.state);
-    const sub = this.sub(lang, a);
-    const progress = runProgress(a, nowMs);
-    const remaining = a.state === "running" ? minutesTo(a.planned_finish, nowMs) : null;
-    const power = a.power_w != null && a.state === "running" ? kw(a.power_w, loc) : null;
-    return html`
-      <section class="card">
-        <div class="head">
-          ${kindBadge(a.kind)}
-          <div class="title">
-            <h3>${a.name}</h3>
-            ${sub ? html`<span class="muted small">${sub}</span>` : nothing}
-          </div>
-          <span class="chip ${toneOf(a.state)}">${t(lang, `state.${a.state}`)}</span>
-        </div>
-        ${reason && ["waiting", "failed", "running"].includes(a.state)
-          ? html`<div class="note ${a.state === "failed" ? "bad" : "warn"}">
-              ${t(lang, `reason.${reason}`)}${left !== null
-                ? html` ${t(lang, "left", { minutes: left })}`
-                : nothing}
-            </div>`
-          : nothing}
-        ${this.wouldAppliance(lang, a)}
-        ${power
-          ? html`<div class="power"><span class="big">${power}</span><span class="muted">${t(lang, "charger.now")}</span></div>`
-          : nothing}
-        ${progress !== null
-          ? html`<div class="progress">
-              <div class="progress-text">
-                <span>${t(lang, "overview.ready_at", { time: clock(a.planned_finish, loc) ?? "" })}</span>
-                ${remaining !== null ? html`<span class="muted">${t(lang, "overview.left", { time: duration(remaining, lang) })}</span>` : nothing}
-              </div>
-              <div class="track"><div class="fill" style="width:${progress}%"></div></div>
-            </div>`
-          : this.stats(lang, a, upcoming)}
-        ${this.buttons(lang, a)}
-        ${this.error?.id === a.id
-          ? html`<div class="note bad">
-              ${t(lang, "failed", { error: this.error.text })}
-            </div>`
-          : nothing}
-      </section>
-    `;
-  }
-
-  private stats(lang: Lang, a: ApplianceView, upcoming: boolean): TemplateResult | typeof nothing {
-    const loc = this.locale;
-    const parts: TemplateResult[] = [];
-    if (upcoming) {
-      const start = clock(a.planned_start, loc);
-      if (start)
-        parts.push(
-          stat(t(lang, a.state === "planned" ? "label.start" : "label.planned_start"), start),
-        );
-      else {
-        const from = clock(a.window_start, loc);
-        const to = clock(a.window_end, loc);
-        if (from && to)
-          parts.push(stat(t(lang, "label.window"), t(lang, "label.window_value", { from, to })));
-      }
-      const finish = clock(a.planned_finish, loc);
-      if (finish) parts.push(stat(t(lang, "label.finish"), finish));
-      if (a.cost_eur !== null) parts.push(stat(t(lang, "label.cost"), euro(a.cost_eur, loc)));
-      const saved = savedOf(a);
-      if (saved !== null && a.state === "planned") parts.push(stat(t(lang, "overview.saved"), euro(saved, loc), false, true));
-    }
-    return parts.length ? html`<div class="stats">${parts}</div>` : nothing;
-  }
-
-  private buttons(lang: Lang, a: ApplianceView): TemplateResult | typeof nothing {
-    const keys = actionsOf(a.state);
-    if (!keys.length) return nothing;
-    return html`<div class="actions">
-      ${keys.map((k) => {
-        const text =
-          k === "plan" && a.state === "planned"
-            ? t(lang, "button.change")
-            : t(lang, `button.${k}`);
-        const cls =
-          k === "cancel" ? "quiet" : k === "plan" && a.state !== "planned" ? "main" : "";
-        return html`<button
-          class=${cls}
-          ?disabled=${this.busy !== ""}
-          @click=${() => this.act(a, k)}
-        >
-          ${text}
-        </button>`;
-      })}
-    </div>`;
-  }
-
-  private async act(a: ApplianceView, key: ButtonKey): Promise<void> {
-    this.error = null;
-    if (key === "plan") {
-      this.planning = a.id;
-      return;
-    }
-    if (!this.hass?.callWS) return;
-    this.busy = a.id;
-    try {
-      await this.hass.callWS({ type: `zephyr_control/${key}`, appliance_id: a.id });
-    } catch (err) {
-      this.error = { id: a.id, text: errorText(err) };
-    } finally {
-      this.busy = "";
     }
   }
 
