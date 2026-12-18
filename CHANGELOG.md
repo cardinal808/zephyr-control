@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### 0.1.77 — Safety net for chargers that balance their load themselves
+- When a charger set to *Balances its load itself* keeps the grid over its limit by more than 1 kW for 2 minutes, its own balancing evidently does not work: Control then guards the grid again, until there is room again.
+- The README explains the setting.
+
+### 0.1.76 — Chargers that balance their load themselves are left alone by the grid
+- New charger setting *Balances its load itself*, for a charger with its own load balancing on the grid connection.
+- With it on, Control no longer lowers or stops the charger for the grid room (also not when that room is unknown): the charger itself keeps the main fuse safe. The plan, the sun and the mode still decide what Control asks. With it off, everything works as before.
+- Such a charger also no longer takes a turn in the grid room shared with other chargers.
+- The diagnostics show whether the setting is on.
+
 ### 0.1.75 — Prices and plan: one lane per device, a tidier header and a folded legend
 - Under the chart, every appliance, charger, EVCC loadpoint and airco or heat pump has its own slim lane on the same time axis: light where it may run, solid where it is planned, a stripe at *ready by*, outlined for *plan only*, dashed for the plan of EVCC or the car's app, and striped when an airco goes off at an expensive moment. Tapping an appliance's lane opens *Plan*.
 - The price cells show only the price and the spread; a new cell *Planned* shows what the planned runs cost together and what planning saves.
