@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.1.78 — Prices and plan: lanes only for what is planned
+- Only devices with something planned, running or off at an expensive moment get a lane; the others are small chips under *Nothing planned* (an appliance's chip opens *Plan*). With nothing planned at all, the card offers *Plan everything for tonight*.
+- The overview no longer shows the tile *Now: nothing* when nothing runs.
+
 ### 0.1.77 — Safety net for chargers that balance their load themselves
 - When a charger set to *Balances its load itself* keeps the grid over its limit by more than 1 kW for 2 minutes, its own balancing evidently does not work: Control then guards the grid again, until there is room again.
 - The README explains the setting.
