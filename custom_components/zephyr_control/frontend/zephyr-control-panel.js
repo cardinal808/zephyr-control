@@ -2942,7 +2942,9 @@ var Wt = {
 			legend_lane_window: "mag draaien",
 			legend_lane_shadow: "alleen plannen",
 			legend_lane_external: "plan van EVCC of de app",
-			legend_lane_avoid: "uit op dure momenten"
+			legend_lane_avoid: "uit op dure momenten",
+			lane_change: "Wijzigen…",
+			lanes_tap: "Tik op een rij voor tijd en kosten."
 		},
 		action: {
 			standby: "Stand-by",
@@ -3101,7 +3103,9 @@ var Wt = {
 			legend_lane_window: "may run",
 			legend_lane_shadow: "plan only",
 			legend_lane_external: "plan of EVCC or the app",
-			legend_lane_avoid: "off at expensive moments"
+			legend_lane_avoid: "off at expensive moments",
+			lane_change: "Change…",
+			lanes_tap: "Tap a lane for time and cost."
 		},
 		action: {
 			standby: "Standby",
@@ -3481,7 +3485,7 @@ function wn() {
 }
 var U = class extends C {
 	constructor(...e) {
-		super(...e), this.uiLang = "en", this.locale = "en", this.timeZone = "UTC", this.narrow = !1, this.runs = [], this.devices = [], this.dark = !1, this.lanes = [], this.planned = null, this.embedded = !1, this.opts = {}, this.period = wn(), this.sel = null, this.fcInfo = !1, this.legendOpen = !1, this.scrolledFor = "";
+		super(...e), this.uiLang = "en", this.locale = "en", this.timeZone = "UTC", this.narrow = !1, this.runs = [], this.devices = [], this.dark = !1, this.lanes = [], this.planned = null, this.embedded = !1, this.opts = {}, this.period = wn(), this.sel = null, this.fcInfo = !1, this.legendOpen = !1, this.openLane = null, this.scrolledFor = "";
 	}
 	tr(e, t = {}) {
 		return Gt(this.uiLang, e, t);
@@ -3689,7 +3693,7 @@ var U = class extends C {
 		let o = Qt(e), s = (e) => `${(e / t * 100).toFixed(3)}%`, c = Jt(e, this.timeZone).length > 1 ? new Date(Xt(e, 1, this.timeZone)[0].start).getTime() : null, l = c === null ? -1 : e.findIndex((e) => new Date(e.start).getTime() >= c), u = bn(e, this.lanes.length ? [] : this.devices, this.narrow ? .12 : .17), d = u.rows * 26, f = this.embedded, ee = nn(e, f ? this.period === "both" ? 12 : 6 : this.period === "both" ? 6 : 3, this.timeZone), p = this.sel !== null && this.sel < t ? this.sel : null, m = rn(e, this.view?.soc_now ?? null), h = an(e, this.view?.soc_now ?? null), g = r.lo < 0 ? (0 - r.lo) / (r.hi - r.lo) * 100 : null;
 		return b`<div class="scroll">
       <div
-        class="chart ${t > 100 ? "wide" : ""} ${f ? "compact" : ""}"
+        class="chart ${t > 100 ? "wide" : ""} ${f ? "compact" : ""} ${!this.embedded && this.lanes.some((e) => e.note !== "nothing") ? "named" : ""}"
         style="--pills-h:${d ? d + 30 : 0}px"
       >
         ${u.pills.length ? b`<div class="pills" style="height:${d}px">
@@ -3772,46 +3776,50 @@ var U = class extends C {
     </div>`;
 	}
 	deviceLanes(e, t) {
-		if (!this.lanes.length || !e.length) return S;
-		let n = e.length, r = Date.parse(e[0].start), i = (e) => (Date.parse(e) - r) / 9e5, a = (e) => `${(Math.max(0, Math.min(n, e)) / n * 100).toFixed(3)}%`, o = (e) => V(e, this.locale, this.timeZone), s = (e) => {
-			let r = e.blocks.filter((e) => i(e.end) > 0 && i(e.start) < n), s = e.readyBy === null ? null : i(e.readyBy), c = [];
-			this.narrow ? e.note === "nothing" && !e.plannable && c.push(this.tr("plan.lane_nothing")) : e.note === "nothing" ? c.push(this.tr("plan.lane_nothing")) : (e.note !== "plan" && c.push(this.tr(`plan.lane_${e.note}`)), e.start && e.end && c.push(`${o(e.start)} – ${o(e.end)}`), e.cost !== null && c.push(B(e.cost, this.locale)), e.saving !== null && c.push(this.tr("plan.saves", { value: B(e.saving, this.locale) })));
-			let l = b`<span class="lname">${A(e.kind, 18)}<b>${e.name}</b
-        ><span class="linfo">${c.join(" · ")}</span>${e.plannable && e.note === "nothing" ? b`<span class="lplan">${this.tr("plan.lane_plan")}</span>` : S}</span>`, u = b`${r.map((t) => b`<span
-            class="lb ${t.kind}"
-            style="left:${a(i(t.start))};width:calc(${a(i(t.end))} - ${a(i(t.start))});--k:var(--z-k-${e.kind}-fg, var(--z-accent))"
-          ></span>`)}${s !== null && s > 0 && s < n ? b`<span class="lmark" style="left:${a(s)}" title=${this.tr("plan.lane_ready_by")}></span>` : S}${t >= 0 ? b`<span class="lnow" style="left:${a(t)}"></span>` : S}${l}`;
-			return e.plannable ? b`<button
-            type="button"
-            class="lane"
-            @click=${() => this.dispatchEvent(new CustomEvent("plan-appliance", {
+		let n = this.lanes.filter((e) => e.note !== "nothing");
+		if (!n.length || !e.length) return S;
+		let r = e.length, i = Date.parse(e[0].start), a = (e) => (Date.parse(e) - i) / 9e5, o = (e) => `${(Math.max(0, Math.min(r, e)) / r * 100).toFixed(3)}%`, s = (e) => V(e, this.locale, this.timeZone), c = (e) => {
+			let t = [];
+			return e.note !== "plan" && t.push(this.tr(`plan.lane_${e.note}`)), e.start && e.end && t.push(`${s(e.start)} – ${s(e.end)}`), e.cost !== null && t.push(B(e.cost, this.locale)), e.saving !== null && t.push(this.tr("plan.saves", { value: B(e.saving, this.locale) })), t.join(" · ");
+		};
+		return b`<div class="lanes" role="group" aria-label=${this.tr("plan.lanes_title")}>
+      <div class="lhead">
+        <b>${this.tr("plan.lanes_title")}</b
+        >${this.narrow ? S : b`<span>${this.tr("plan.lanes_hint")}</span>`}
+      </div>
+      ${n.map((e) => {
+			let n = e.blocks.filter((e) => a(e.end) > 0 && a(e.start) < r), i = e.readyBy === null ? null : a(e.readyBy), s = c(e), l = this.openLane === e.id;
+			return b`<button
+          type="button"
+          class="lane"
+          title=${`${e.name} · ${s}`}
+          aria-expanded=${l ? "true" : "false"}
+          @click=${() => this.openLane = l ? null : e.id}
+        >
+          <span class="lname">${A(e.kind, 18)}<b>${e.name}</b></span>
+          <span class="ltrack"
+            >${n.map((t) => b`<span
+                class="lb ${t.kind}"
+                style="left:${o(a(t.start))};width:calc(${o(a(t.end))} - ${o(a(t.start))});--k:var(--z-k-${e.kind}-fg, var(--z-accent))"
+              ></span>`)}${i !== null && i > 0 && i < r ? b`<span class="lmark" style="left:${o(i)}"></span>` : S}${t >= 0 ? b`<span class="lnow" style="left:${o(t)}"></span>` : S}</span
+          >
+        </button>
+        ${l ? b`<div class="lopen">
+              <span>${s}</span>
+              ${e.plannable ? b`<button
+                    type="button"
+                    class="lplan"
+                    @click=${() => this.dispatchEvent(new CustomEvent("plan-appliance", {
 				detail: { id: e.id },
 				bubbles: !0,
 				composed: !0
 			}))}
-          >
-            ${u}
-          </button>` : b`<div class="lane">${u}</div>`;
-		}, c = this.lanes.filter((e) => e.note !== "nothing"), l = this.lanes.filter((e) => e.note === "nothing" && !e.plannable);
-		if (!c.length && !l.length) return S;
-		let u = (e) => this.dispatchEvent(new CustomEvent("plan-appliance", {
-			detail: { id: e },
-			bubbles: !0,
-			composed: !0
-		}));
-		return b`<div class="lanes" role="group" aria-label=${this.tr("plan.lanes_title")}>
-      <div class="lhead">
-        <b>${this.tr("plan.lanes_title")}</b
-        >${this.narrow || !c.length ? S : b`<span>${this.tr("plan.lanes_hint")}</span>`}
-      </div>
-      ${c.map(s)}
-      ${l.length ? b`<div class="idle">
-            <div class="ihead"><span>${this.tr("plan.lane_nothing")}</span></div>
-            <div class="ichips">${l.map((e) => {
-			let t = b`${A(e.kind, 18)}<b>${e.name}</b>${e.plannable ? b`<span class="lplan">${this.tr("plan.lane_plan")}</span>` : S}`;
-			return e.plannable ? b`<button type="button" class="ichip" @click=${() => u(e.id)}>${t}</button>` : b`<span class="ichip">${t}</span>`;
-		})}</div>
-          </div>` : S}
+                  >
+                    ${this.tr("plan.lane_change")}
+                  </button>` : S}
+            </div>` : S}`;
+		})}
+      ${this.narrow ? S : b`<span class="ltip">${this.tr("plan.lanes_tap")}</span>`}
     </div>`;
 	}
 	runLane(e) {
@@ -3987,10 +3995,17 @@ var U = class extends C {
         width: 2px;
         background: var(--z-muted);
       }
+      .chart.named {
+        --gutter: 170px;
+        padding-left: var(--gutter);
+      }
+      .chart.named .axis.left {
+        left: calc(var(--gutter) - 52px);
+      }
       .lanes {
         display: flex;
         flex-direction: column;
-        gap: 5px;
+        gap: 4px;
         margin-top: 10px;
       }
       .lhead {
@@ -4001,49 +4016,44 @@ var U = class extends C {
         gap: 4px 12px;
         font-size: 14px;
       }
-      .lhead b {
+      .lhead b,
+      .ltip {
         position: sticky;
         left: 0;
+        align-self: flex-start;
       }
-      .lhead span {
+      .lhead span,
+      .ltip {
         font-size: 12px;
         color: var(--z-muted);
       }
       .lane {
-        position: relative;
-        display: flex;
+        display: grid;
+        grid-template-columns: var(--gutter, 170px) 1fr;
         align-items: center;
-        height: 26px;
-        width: 100%;
+        margin-left: calc(-1 * var(--gutter, 170px));
+        min-height: 26px;
         padding: 0;
         border: 0;
-        border-radius: 6px;
-        background: var(--z-track);
+        background: none;
         color: var(--z-text);
         font: inherit;
         text-align: left;
-      }
-      button.lane {
         cursor: pointer;
       }
-      button.lane:hover {
-        outline: 1px solid var(--z-border);
-      }
-      button.lane:focus-visible {
+      .lane:focus-visible {
         outline: 2px solid var(--z-charge);
       }
       .lname {
         position: sticky;
-        left: 4px;
+        left: 0;
         z-index: 1;
-        display: inline-flex;
+        display: flex;
         align-items: center;
         gap: 6px;
-        max-width: min(60%, 420px);
-        margin-left: 4px;
-        padding: 1px 8px 1px 2px;
-        border-radius: 999px;
-        background: color-mix(in srgb, var(--z-card) 82%, transparent);
+        height: 100%;
+        padding-right: 8px;
+        background: var(--z-card);
         font-size: 12px;
         white-space: nowrap;
         overflow: hidden;
@@ -4053,75 +4063,46 @@ var U = class extends C {
         width: auto;
         height: auto;
       }
-      .range {
-        white-space: nowrap;
-      }
       .lname b {
         font-weight: 600;
-      }
-      .linfo {
-        color: var(--z-muted);
         overflow: hidden;
         text-overflow: ellipsis;
+      }
+      .ltrack {
+        position: relative;
+        display: block;
+        height: 22px;
+        border-radius: 5px;
+        background: var(--z-track);
+      }
+      .lane:hover .ltrack {
+        outline: 1px solid var(--z-border);
+      }
+      .lopen {
+        position: sticky;
+        left: 0;
+        align-self: flex-start;
+        max-width: calc(100vw - 48px);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 12px;
+        padding: 2px 0 6px;
+        font-size: 12px;
+        color: var(--z-muted);
         font-variant-numeric: tabular-nums;
       }
       .lplan {
+        border: 0;
+        background: none;
+        padding: 0;
+        font: inherit;
         color: var(--z-accent, #7fa7dc);
         font-weight: 600;
-      }
-      .idle {
-        position: sticky;
-        left: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        margin-top: 4px;
-        max-width: min(100%, 100vw - 64px);
-      }
-      .ihead {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px 12px;
-      }
-      .ihead span {
-        font-size: 12px;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-        color: var(--z-muted);
-      }
-      .ichips {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-      }
-      .ichip {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 2px 10px 2px 2px;
-        border-radius: 999px;
-        border: 1px solid var(--z-border);
-        background: none;
-        color: var(--z-text);
-        font: inherit;
-        font-size: 12px;
-        white-space: nowrap;
-      }
-      button.ichip {
         cursor: pointer;
       }
-      button.ichip:focus-visible {
-        outline: 2px solid var(--z-charge);
-      }
-      .ichip svg {
-        position: static;
-        width: auto;
-        height: auto;
-      }
-      .ichip b {
-        font-weight: 600;
+      .range {
+        white-space: nowrap;
       }
       .lb {
         position: absolute;
@@ -4790,6 +4771,9 @@ var U = class extends C {
         .chart {
           min-width: 680px;
         }
+        .chart.named {
+          --gutter: 116px;
+        }
         .chart.wide {
           min-width: 1300px;
         }
@@ -4806,7 +4790,7 @@ var U = class extends C {
 L([w({ attribute: !1 })], U.prototype, "view", void 0), L([w({ attribute: !1 })], U.prototype, "uiLang", void 0), L([w()], U.prototype, "locale", void 0), L([w()], U.prototype, "timeZone", void 0), L([w({ type: Boolean })], U.prototype, "narrow", void 0), L([w({ attribute: !1 })], U.prototype, "runs", void 0), L([w({ attribute: !1 })], U.prototype, "devices", void 0), L([w({
 	type: Boolean,
 	reflect: !0
-})], U.prototype, "dark", void 0), L([w({ attribute: !1 })], U.prototype, "lanes", void 0), L([w({ attribute: !1 })], U.prototype, "planned", void 0), L([w({ type: Boolean })], U.prototype, "embedded", void 0), L([w({ attribute: !1 })], U.prototype, "opts", void 0), L([w({ attribute: !1 })], U.prototype, "period", void 0), L([T()], U.prototype, "sel", void 0), L([T()], U.prototype, "fcInfo", void 0), L([T()], U.prototype, "legendOpen", void 0), U = L([j("zephyr-control-prices-plan")], U);
+})], U.prototype, "dark", void 0), L([w({ attribute: !1 })], U.prototype, "lanes", void 0), L([w({ attribute: !1 })], U.prototype, "planned", void 0), L([w({ type: Boolean })], U.prototype, "embedded", void 0), L([w({ attribute: !1 })], U.prototype, "opts", void 0), L([w({ attribute: !1 })], U.prototype, "period", void 0), L([T()], U.prototype, "sel", void 0), L([T()], U.prototype, "fcInfo", void 0), L([T()], U.prototype, "legendOpen", void 0), L([T()], U.prototype, "openLane", void 0), U = L([j("zephyr-control-prices-plan")], U);
 async function Tn(e) {
 	if (!e.callWS) return { kind: "unsupported" };
 	try {
