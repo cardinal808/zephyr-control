@@ -1360,7 +1360,8 @@ var mt = {
 			other: "Anders…",
 			plan_at: "Plannen om {time}",
 			all: "Alles volgens voorstel",
-			all_cost: "Alles volgens voorstel ({cost})"
+			all_cost: "Alles volgens voorstel ({cost})",
+			plan_only: "alleen plannen"
 		}
 	},
 	en: {
@@ -1919,7 +1920,8 @@ var mt = {
 			other: "Other…",
 			plan_at: "Plan at {time}",
 			all: "Plan all as proposed",
-			all_cost: "Plan all as proposed ({cost})"
+			all_cost: "Plan all as proposed ({cost})",
+			plan_only: "plan only"
 		}
 	}
 };
@@ -4868,7 +4870,7 @@ function Nn(e, t) {
 		cost: r === "plan" || r === "shadow" ? t.cost_eur : null,
 		saving: r === "plan" ? wt(t) : null,
 		readyBy: r === "plan" || r === "shadow" ? An(e.now, t.done_by) : null,
-		plannable: t.mode === "control" || r !== "nothing"
+		plannable: !0
 	};
 }
 function Pn(e, t) {
@@ -5333,7 +5335,7 @@ function Vn(e, t) {
 	return !Number.isNaN(n) && n <= t;
 }
 function Hn(e) {
-	return e.filter((e) => e.mode === "control" && (e.state === "idle" || e.state === "done"));
+	return e.filter((e) => (e.mode === "control" || e.mode === "shadow") && (e.state === "idle" || e.state === "done"));
 }
 var K = class extends S {
 	constructor(...e) {
@@ -5401,8 +5403,8 @@ var K = class extends S {
 		let n = this.proposals.get(t.id), r = this.locale, i, a = null;
 		if (n?.kind === "ok" && n.preview.start) {
 			a = M(n.preview.start, r);
-			let t = [`${a} – ${M(n.preview.finish, r) ?? "?"}`];
-			n.preview.cost_eur !== null && t.push(N(n.preview.cost_eur, r)), i = P(e, "ready.proposal", { plan: t.join(" · ") });
+			let o = [`${a} – ${M(n.preview.finish, r) ?? "?"}`];
+			n.preview.cost_eur !== null && o.push(N(n.preview.cost_eur, r)), t.mode === "shadow" && o.push(P(e, "ready.plan_only")), i = P(e, "ready.proposal", { plan: o.join(" · ") });
 		} else i = n?.kind === "none" || n?.kind === "error" || n?.kind === "ok" && !n.preview.start ? P(e, "ready.no_proposal") : P(e, "ready.asking");
 		let o = this.busy !== "";
 		return y`<div class="row">

@@ -554,6 +554,7 @@
     "other": "Anders…",
     "plan_at": "Plannen om {time}",
     "all": "Alles volgens voorstel",
-    "all_cost": "Alles volgens voorstel ({cost})"
+    "all_cost": "Alles volgens voorstel ({cost})",
+    "plan_only": "alleen plannen"
   }
 }

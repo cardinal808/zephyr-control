@@ -554,6 +554,7 @@
     "other": "Other…",
     "plan_at": "Plan at {time}",
     "all": "Plan all as proposed",
-    "all_cost": "Plan all as proposed ({cost})"
+    "all_cost": "Plan all as proposed ({cost})",
+    "plan_only": "plan only"
   }
 }
