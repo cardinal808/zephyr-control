@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.1.84 — A clearer README
+- The README now opens with the logo, a short overview of what ZEPHYR Control does, the requirements and the installation steps, and ends with how to support the project, where it comes from and its license.
+
 ### 0.1.83 — Overview: one list Appliances, also with what is planned
 - *Ready to plan* became *Appliances*: every appliance in one list. Running: progress and when it is ready. Planned (also in *Plan only*): time, cost, what it saves and *ready by*, with *Change…*, *Clear plan* and *Start now*. Waiting or failed: the reason. Nothing planned: ZEPHYR's proposal with *Plan at …*, as before.
 - The separate cards of appliances that wait or failed are gone; they are in the list.
