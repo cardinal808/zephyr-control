@@ -100,6 +100,8 @@ export class ZephyrControlPricesPlan extends LitElement {
   /** The (i) on the chart: what the bars, the dashed line and the band of the forecast mean. */
   @state() private fcInfo = false;
   @state() private legendOpen = false;
+  /** The lane whose time and cost are shown under it. */
+  @state() private openLane: string | null = null;
 
   private scrolledFor = "";
 
@@ -463,7 +465,7 @@ export class ZephyrControlPricesPlan extends LitElement {
     const zero = s.lo < 0 ? ((0 - s.lo) / (s.hi - s.lo)) * 100 : null;
     return html`<div class="scroll">
       <div
-        class="chart ${n > 100 ? "wide" : ""} ${compact ? "compact" : ""}"
+        class="chart ${n > 100 ? "wide" : ""} ${compact ? "compact" : ""} ${!this.embedded && this.lanes.some((l) => l.note !== "nothing") ? "named" : ""}"
         style="--pills-h:${pillsH ? pillsH + 30 : 0}px"
       >
         ${dev.pills.length
@@ -571,79 +573,72 @@ export class ZephyrControlPricesPlan extends LitElement {
     </div>`;
   }
 
-  /** One compact lane per device on the chart's time axis (mock 18-12): name and plan on a label
-   * that stays in view while the chart scrolls, the blocks in their own style, *ready by* as a stripe. */
+  /** One lane per device on the chart's time axis (mock 19-12, A): the names in a column on the
+   * left (the chart moves over to keep the time axis), the blocks in their own style, *ready by* as
+   * a stripe; tapping a lane shows its time and cost. Only what has something planned gets a lane. */
   private deviceLanes(quarters: Quarter[], now: number): TemplateResult | typeof nothing {
-    if (!this.lanes.length || !quarters.length) return nothing;
+    const busy = this.lanes.filter((l) => l.note !== "nothing");
+    if (!busy.length || !quarters.length) return nothing;
     const n = quarters.length;
     const t0 = Date.parse(quarters[0].start);
     const at = (iso: string): number => (Date.parse(iso) - t0) / (15 * 60_000);
     const pc = (v: number): string => `${((Math.max(0, Math.min(n, v)) / n) * 100).toFixed(3)}%`;
     const time = (iso: string): string => clock(iso, this.locale, this.timeZone);
+    const info = (l: DeviceLane): string => {
+      const parts: string[] = [];
+      if (l.note !== "plan") parts.push(this.tr(`plan.lane_${l.note}`));
+      if (l.start && l.end) parts.push(`${time(l.start)} – ${time(l.end)}`);
+      if (l.cost !== null) parts.push(euro(l.cost, this.locale));
+      if (l.saving !== null) parts.push(this.tr("plan.saves", { value: euro(l.saving, this.locale) }));
+      return parts.join(" · ");
+    };
     const lane = (l: DeviceLane): TemplateResult => {
       const blocks = l.blocks.filter((b) => at(b.end) > 0 && at(b.start) < n);
       const mark = l.readyBy !== null ? at(l.readyBy) : null;
-      const parts: string[] = [];
-      // On a phone only the name fits; the blocks tell the rest.
-      if (this.narrow) {
-        if (l.note === "nothing" && !l.plannable) parts.push(this.tr("plan.lane_nothing"));
-      } else if (l.note === "nothing") parts.push(this.tr("plan.lane_nothing"));
-      else {
-        if (l.note !== "plan") parts.push(this.tr(`plan.lane_${l.note}`));
-        if (l.start && l.end) parts.push(`${time(l.start)} – ${time(l.end)}`);
-        if (l.cost !== null) parts.push(euro(l.cost, this.locale));
-        if (l.saving !== null) parts.push(this.tr("plan.saves", { value: euro(l.saving, this.locale) }));
-      }
-      const label = html`<span class="lname">${kindBadge(l.kind, 18)}<b>${l.name}</b
-        ><span class="linfo">${parts.join(" · ")}</span>${l.plannable && l.note === "nothing"
-          ? html`<span class="lplan">${this.tr("plan.lane_plan")}</span>`
-          : nothing}</span>`;
-      const body = html`${blocks.map(
-          (b) => html`<span
-            class="lb ${b.kind}"
-            style="left:${pc(at(b.start))};width:calc(${pc(at(b.end))} - ${pc(at(b.start))});--k:var(--z-k-${l.kind}-fg, var(--z-accent))"
-          ></span>`,
-        )}${mark !== null && mark > 0 && mark < n
-          ? html`<span class="lmark" style="left:${pc(mark)}" title=${this.tr("plan.lane_ready_by")}></span>`
-          : nothing}${now >= 0 ? html`<span class="lnow" style="left:${pc(now)}"></span>` : nothing}${label}`;
-      return l.plannable
-        ? html`<button
-            type="button"
-            class="lane"
-            @click=${() =>
-              this.dispatchEvent(new CustomEvent("plan-appliance", { detail: { id: l.id }, bubbles: true, composed: true }))}
+      const text = info(l);
+      const open = this.openLane === l.id;
+      return html`<button
+          type="button"
+          class="lane"
+          title=${`${l.name} · ${text}`}
+          aria-expanded=${open ? "true" : "false"}
+          @click=${() => (this.openLane = open ? null : l.id)}
+        >
+          <span class="lname">${kindBadge(l.kind, 18)}<b>${l.name}</b></span>
+          <span class="ltrack"
+            >${blocks.map(
+              (b) => html`<span
+                class="lb ${b.kind}"
+                style="left:${pc(at(b.start))};width:calc(${pc(at(b.end))} - ${pc(at(b.start))});--k:var(--z-k-${l.kind}-fg, var(--z-accent))"
+              ></span>`,
+            )}${mark !== null && mark > 0 && mark < n
+              ? html`<span class="lmark" style="left:${pc(mark)}"></span>`
+              : nothing}${now >= 0 ? html`<span class="lnow" style="left:${pc(now)}"></span>` : nothing}</span
           >
-            ${body}
-          </button>`
-        : html`<div class="lane">${body}</div>`;
-    };
-    // Only what has something planned gets a lane; the rest are small chips (mock 18-12).
-    const busy = this.lanes.filter((l) => l.note !== "nothing");
-    // Appliances with nothing planned are in *Klaar om te plannen* below the card (mock 18-12, B).
-    const idle = this.lanes.filter((l) => l.note === "nothing" && !l.plannable);
-    if (!busy.length && !idle.length) return nothing;
-    const plan = (id: string) =>
-      this.dispatchEvent(new CustomEvent("plan-appliance", { detail: { id }, bubbles: true, composed: true }));
-    const chip = (l: DeviceLane): TemplateResult => {
-      const inner = html`${kindBadge(l.kind, 18)}<b>${l.name}</b>${l.plannable
-          ? html`<span class="lplan">${this.tr("plan.lane_plan")}</span>`
+        </button>
+        ${open
+          ? html`<div class="lopen">
+              <span>${text}</span>
+              ${l.plannable
+                ? html`<button
+                    type="button"
+                    class="lplan"
+                    @click=${() =>
+                      this.dispatchEvent(new CustomEvent("plan-appliance", { detail: { id: l.id }, bubbles: true, composed: true }))}
+                  >
+                    ${this.tr("plan.lane_change")}
+                  </button>`
+                : nothing}
+            </div>`
           : nothing}`;
-      return l.plannable
-        ? html`<button type="button" class="ichip" @click=${() => plan(l.id)}>${inner}</button>`
-        : html`<span class="ichip">${inner}</span>`;
     };
     return html`<div class="lanes" role="group" aria-label=${this.tr("plan.lanes_title")}>
       <div class="lhead">
         <b>${this.tr("plan.lanes_title")}</b
-        >${this.narrow || !busy.length ? nothing : html`<span>${this.tr("plan.lanes_hint")}</span>`}
+        >${this.narrow ? nothing : html`<span>${this.tr("plan.lanes_hint")}</span>`}
       </div>
       ${busy.map(lane)}
-      ${idle.length
-        ? html`<div class="idle">
-            <div class="ihead"><span>${this.tr("plan.lane_nothing")}</span></div>
-            <div class="ichips">${idle.map(chip)}</div>
-          </div>`
-        : nothing}
+      ${this.narrow ? nothing : html`<span class="ltip">${this.tr("plan.lanes_tap")}</span>`}
     </div>`;
   }
 
@@ -887,10 +882,17 @@ export class ZephyrControlPricesPlan extends LitElement {
         width: 2px;
         background: var(--z-muted);
       }
+      .chart.named {
+        --gutter: 170px;
+        padding-left: var(--gutter);
+      }
+      .chart.named .axis.left {
+        left: calc(var(--gutter) - 52px);
+      }
       .lanes {
         display: flex;
         flex-direction: column;
-        gap: 5px;
+        gap: 4px;
         margin-top: 10px;
       }
       .lhead {
@@ -901,49 +903,44 @@ export class ZephyrControlPricesPlan extends LitElement {
         gap: 4px 12px;
         font-size: 14px;
       }
-      .lhead b {
+      .lhead b,
+      .ltip {
         position: sticky;
         left: 0;
+        align-self: flex-start;
       }
-      .lhead span {
+      .lhead span,
+      .ltip {
         font-size: 12px;
         color: var(--z-muted);
       }
       .lane {
-        position: relative;
-        display: flex;
+        display: grid;
+        grid-template-columns: var(--gutter, 170px) 1fr;
         align-items: center;
-        height: 26px;
-        width: 100%;
+        margin-left: calc(-1 * var(--gutter, 170px));
+        min-height: 26px;
         padding: 0;
         border: 0;
-        border-radius: 6px;
-        background: var(--z-track);
+        background: none;
         color: var(--z-text);
         font: inherit;
         text-align: left;
-      }
-      button.lane {
         cursor: pointer;
       }
-      button.lane:hover {
-        outline: 1px solid var(--z-border);
-      }
-      button.lane:focus-visible {
+      .lane:focus-visible {
         outline: 2px solid var(--z-charge);
       }
       .lname {
         position: sticky;
-        left: 4px;
+        left: 0;
         z-index: 1;
-        display: inline-flex;
+        display: flex;
         align-items: center;
         gap: 6px;
-        max-width: min(60%, 420px);
-        margin-left: 4px;
-        padding: 1px 8px 1px 2px;
-        border-radius: 999px;
-        background: color-mix(in srgb, var(--z-card) 82%, transparent);
+        height: 100%;
+        padding-right: 8px;
+        background: var(--z-card);
         font-size: 12px;
         white-space: nowrap;
         overflow: hidden;
@@ -953,75 +950,46 @@ export class ZephyrControlPricesPlan extends LitElement {
         width: auto;
         height: auto;
       }
-      .range {
-        white-space: nowrap;
-      }
       .lname b {
         font-weight: 600;
-      }
-      .linfo {
-        color: var(--z-muted);
         overflow: hidden;
         text-overflow: ellipsis;
+      }
+      .ltrack {
+        position: relative;
+        display: block;
+        height: 22px;
+        border-radius: 5px;
+        background: var(--z-track);
+      }
+      .lane:hover .ltrack {
+        outline: 1px solid var(--z-border);
+      }
+      .lopen {
+        position: sticky;
+        left: 0;
+        align-self: flex-start;
+        max-width: calc(100vw - 48px);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 12px;
+        padding: 2px 0 6px;
+        font-size: 12px;
+        color: var(--z-muted);
         font-variant-numeric: tabular-nums;
       }
       .lplan {
+        border: 0;
+        background: none;
+        padding: 0;
+        font: inherit;
         color: var(--z-accent, #7fa7dc);
         font-weight: 600;
-      }
-      .idle {
-        position: sticky;
-        left: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        margin-top: 4px;
-        max-width: min(100%, 100vw - 64px);
-      }
-      .ihead {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px 12px;
-      }
-      .ihead span {
-        font-size: 12px;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-        color: var(--z-muted);
-      }
-      .ichips {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-      }
-      .ichip {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 2px 10px 2px 2px;
-        border-radius: 999px;
-        border: 1px solid var(--z-border);
-        background: none;
-        color: var(--z-text);
-        font: inherit;
-        font-size: 12px;
-        white-space: nowrap;
-      }
-      button.ichip {
         cursor: pointer;
       }
-      button.ichip:focus-visible {
-        outline: 2px solid var(--z-charge);
-      }
-      .ichip svg {
-        position: static;
-        width: auto;
-        height: auto;
-      }
-      .ichip b {
-        font-weight: 600;
+      .range {
+        white-space: nowrap;
       }
       .lb {
         position: absolute;
@@ -1689,6 +1657,9 @@ export class ZephyrControlPricesPlan extends LitElement {
         /* Scroll sideways; the chart starts 2 hours before now (see updated()). */
         .chart {
           min-width: 680px;
+        }
+        .chart.named {
+          --gutter: 116px;
         }
         .chart.wide {
           min-width: 1300px;
