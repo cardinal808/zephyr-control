@@ -31,9 +31,10 @@ export function stale(p: Proposal | undefined, nowMs: number): boolean {
   return !Number.isNaN(start) && start <= nowMs;
 }
 
-/** The appliances in this list: steered by Control and with nothing planned or running. */
+/** The appliances in this list: nothing planned or running. Also in *Plan only* (taken over from
+ * ZEPHYR starts there): ZEPHYR plans it and you see what it saves; Control just does not start it. */
 export function readyToPlan(appliances: ApplianceView[]): ApplianceView[] {
-  return appliances.filter((a) => a.mode === "control" && (a.state === "idle" || a.state === "done"));
+  return appliances.filter((a) => (a.mode === "control" || a.mode === "shadow") && (a.state === "idle" || a.state === "done"));
 }
 
 @element("zephyr-control-ready")
@@ -120,6 +121,7 @@ export class ReadyList extends LitElement {
       start = clock(p.preview.start, loc);
       const parts = [`${start} – ${clock(p.preview.finish, loc) ?? "?"}`];
       if (p.preview.cost_eur !== null) parts.push(euro(p.preview.cost_eur, loc));
+      if (a.mode === "shadow") parts.push(t(lang, "ready.plan_only"));
       text = t(lang, "ready.proposal", { plan: parts.join(" · ") });
     } else if (p?.kind === "none" || p?.kind === "error" || (p?.kind === "ok" && !p.preview.start)) {
       text = t(lang, "ready.no_proposal");
