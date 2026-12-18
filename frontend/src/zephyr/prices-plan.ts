@@ -1,6 +1,8 @@
 // Card "Prijzen en plan", taken over from the ZEPHYR panel (frontend/src/prices-plan.ts) for the
 // Control overview (mock C8, approved 10-12). Changes: own element name and period key, the plan
 // colours scoped to the card, and the planned appliances (pills and columns) instead of the price labels.
+// 18-12 (mock approved): the price cells without their sub lines and the forecast lines, a cell *Planned*,
+// one compact lane per device under the chart, and the legend folded.
 import { element } from "../define";
 import {
   LitElement,
@@ -19,8 +21,6 @@ import {
   bandColor,
   bands,
   priceBands,
-  forecastDays,
-  forecastMode,
   forecastPaths,
   bar,
   currentIndex,
@@ -33,7 +33,6 @@ import {
   socPoints,
   spreadPct,
   sunLane,
-  sunTotals,
   stats,
   ticks,
   type Period,
@@ -47,6 +46,7 @@ import {
 import { actionFill, planDark, planLight } from "./theme";
 import { kindBadge } from "../kinds";
 import { devicePills, type PlannedDevice } from "./device-pills";
+import type { DeviceLane, LaneBlockKind } from "./device-lanes";
 
 const PERIOD_KEY = "zephyr_control.period";
 /** Hours as a short number (1, 1,5). */
@@ -81,6 +81,10 @@ export class ZephyrControlPricesPlan extends LitElement {
   /** Control: the planned appliances and chargers, shown in place of the lowest/highest price labels. */
   @property({ attribute: false }) devices: PlannedDevice[] = [];
   @property({ type: Boolean, reflect: true }) dark = false;
+  /** Control: one lane per device under the chart; with lanes there are no pills or columns. */
+  @property({ attribute: false }) lanes: DeviceLane[] = [];
+  /** Control: what the planned runs cost together and what planning saves (the cell *Planned*). */
+  @property({ attribute: false }) planned: { cost: number; saving: number | null } | null = null;
 
   /** Dashboard card (zephyr-prices-card): compact, without the panel's notes and day cells. */
   @property({ type: Boolean }) embedded = false;
@@ -95,6 +99,7 @@ export class ZephyrControlPricesPlan extends LitElement {
   @state() private sel: number | null = null;
   /** The (i) on the chart: what the bars, the dashed line and the band of the forecast mean. */
   @state() private fcInfo = false;
+  @state() private legendOpen = false;
 
   private scrolledFor = "";
 
@@ -209,12 +214,21 @@ export class ZephyrControlPricesPlan extends LitElement {
           <span class="value"
             >${nowQ?.buy != null ? euro(nowQ.buy, this.locale) : "–"}</span
           >
-          <span class="sub">${this.tr("plan.per_kwh")}</span>
         </div>
         ${this.statCell(todayQs, today, "plan.today")}
         ${this.statCell(tomorrowQs, tomorrow, "plan.tomorrow", true)}
+        ${this.planned
+          ? html`<div class="cell">
+              <span class="cap">${this.tr("plan.planned")}</span>
+              <span class="value"
+                >${euro(this.planned.cost, this.locale)}${this.planned.saving !== null
+                  ? html`<span class="spread">${this.tr("plan.saves", { value: euro(this.planned.saving, this.locale) })}</span>`
+                  : nothing}</span
+              >
+            </div>`
+          : nothing}
       </div>
-      ${this.notes(view, tomorrow)}${this.forecastNotes(view, quarters)}
+      ${this.notes(view, tomorrow)}
       ${quarters.length ? this.chart(quarters) : html`<p class="empty">${this.tr("plan.no_quarters")}</p>`}
       ${this.legend(quarters)}
       <slot></slot>
@@ -302,50 +316,19 @@ export class ZephyrControlPricesPlan extends LitElement {
         <span class="sub">${tomorrow ? this.tr("plan.expected_at") : ""}</span>
       </div>`;
     }
-    const known =
-      tomorrow && this.view?.tomorrow_known_at
-        ? ` · ${this.tr("plan.known_at", { time: clock(this.view.tomorrow_known_at, this.locale, this.timeZone) })}`
-        : "";
     return html`<div class="cell">
       <span class="cap">${this.tr(label)} · ${dayLabel}</span>
       <span class="value"
-        >${euro(s.min.buy as number, this.locale)} –
-        ${euro(s.max.buy as number, this.locale)}<span
+        ><span class="range"
+          >${euro(s.min.buy as number, this.locale)} – ${euro(s.max.buy as number, this.locale)}</span
+        >
+        <span
           class="spread"
           title=${this.tr("plan.spread_title")}
           >${this.spreadText(s)}</span
         ></span
       >
-      <span class="sub"
-        >${this.tr("plan.stats", {
-          avg: euro(s.avg, this.locale),
-          low: clock(s.min.start, this.locale, this.timeZone),
-          high: clock(s.max.start, this.locale, this.timeZone),
-        })}${known}</span
-      >
-      ${this.sunLine(quarters, tomorrow)}
     </div>`;
-  }
-
-  /** Solar of the day: tomorrow expected, today measured so far plus expected, with what is still to come (02-12). */
-  private sunLine(
-    quarters: Quarter[],
-    tomorrow: boolean,
-  ): TemplateResult | typeof nothing {
-    const sun = sunTotals(quarters);
-    if (!sun) return nothing;
-    return html`<span class="sub sun"
-      ><span class="dot"></span>${this.tr(
-        tomorrow ? "plan.sun_day" : "plan.sun_today",
-        {
-          kwh: kwh(sun.total, this.locale),
-        },
-      )}${
-        !tomorrow && sun.rest > 0.05 && sun.rest < sun.total - 0.05
-          ? ` · ${this.tr("plan.sun_rest", { kwh: kwh(sun.rest, this.locale) })}`
-          : ""
-      }</span
-    >`;
   }
 
   private notes(
@@ -428,43 +411,6 @@ export class ZephyrControlPricesPlan extends LitElement {
     </div>`;
   }
 
-  /** The jeroen.nl forecast: one small line per day past the chart, with what it does and the source. */
-  private forecastNotes(
-    view: PlanView,
-    shown: Quarter[],
-  ): TemplateResult | typeof nothing {
-    const f = view.price_forecast;
-    if (!f || !f.slots.length) return nothing;
-    const modeKey = forecastMode(f);
-    const mode = this.tr(`plan.${modeKey}`, {
-      action: this.tr(`plan.fc_action_${f.compare?.action_with ?? "H"}`),
-    });
-    const tail = html` · ${mode} ·
-      <span class="src"
-        >${this.tr("plan.fc_source", { name: f.source.name })}</span
-      >`;
-    const days = forecastDays(f.slots, shown, this.timeZone);
-    if (!days.length)
-      return html`<p class="fcline">
-        <b>${this.tr("plan.fc_label")}</b>${tail}
-      </p>`;
-    return html`${days.map(
-      (d, i) =>
-        html`<p class="fcline">
-          <b
-            >${this.tr("plan.fc_label")}
-            ${day(d.max.start, this.locale, this.timeZone)}</b
-          >
-          · ${euro(d.min.buy, this.locale)} – ${euro(d.max.buy, this.locale)} ·
-          ${this.tr("plan.fc_stats", {
-            avg: euro(d.avg, this.locale),
-            lowat: clock(d.min.start, this.locale, this.timeZone),
-            at: clock(d.max.start, this.locale, this.timeZone),
-          })}${i === days.length - 1 ? tail : nothing}
-        </p>`,
-    )}`;
-  }
-
   private chart(quarters: Quarter[]): TemplateResult {
     const n = quarters.length;
     // Colour per price, measured per day over all its quarters (also those not shown).
@@ -497,7 +443,7 @@ export class ZephyrControlPricesPlan extends LitElement {
       secondDay === null
         ? -1
         : quarters.findIndex((q) => new Date(q.start).getTime() >= secondDay);
-    const dev = devicePills(quarters, this.devices, this.narrow ? 0.12 : 0.17);
+    const dev = devicePills(quarters, this.lanes.length ? [] : this.devices, this.narrow ? 0.12 : 0.17);
     const pillsH = dev.rows * 26;
     const compact = this.embedded;
     const tickIdx = ticks(
@@ -620,7 +566,63 @@ export class ZephyrControlPricesPlan extends LitElement {
         <div class="ticks" aria-hidden="true">
           ${tickIdx.map((i) => html`<span style="left:${pct(i)}">${clock(quarters[i].start, this.locale, this.timeZone)}</span>`)}
         </div>
+        ${this.embedded ? nothing : this.deviceLanes(quarters, now)}
       </div>
+    </div>`;
+  }
+
+  /** One compact lane per device on the chart's time axis (mock 18-12): name and plan on a label
+   * that stays in view while the chart scrolls, the blocks in their own style, *ready by* as a stripe. */
+  private deviceLanes(quarters: Quarter[], now: number): TemplateResult | typeof nothing {
+    if (!this.lanes.length || !quarters.length) return nothing;
+    const n = quarters.length;
+    const t0 = Date.parse(quarters[0].start);
+    const at = (iso: string): number => (Date.parse(iso) - t0) / (15 * 60_000);
+    const pc = (v: number): string => `${((Math.max(0, Math.min(n, v)) / n) * 100).toFixed(3)}%`;
+    const time = (iso: string): string => clock(iso, this.locale, this.timeZone);
+    const lane = (l: DeviceLane): TemplateResult => {
+      const blocks = l.blocks.filter((b) => at(b.end) > 0 && at(b.start) < n);
+      const mark = l.readyBy !== null ? at(l.readyBy) : null;
+      const parts: string[] = [];
+      // On a phone only the name fits; the blocks tell the rest.
+      if (this.narrow) {
+        if (l.note === "nothing" && !l.plannable) parts.push(this.tr("plan.lane_nothing"));
+      } else if (l.note === "nothing") parts.push(this.tr("plan.lane_nothing"));
+      else {
+        if (l.note !== "plan") parts.push(this.tr(`plan.lane_${l.note}`));
+        if (l.start && l.end) parts.push(`${time(l.start)} – ${time(l.end)}`);
+        if (l.cost !== null) parts.push(euro(l.cost, this.locale));
+        if (l.saving !== null) parts.push(this.tr("plan.saves", { value: euro(l.saving, this.locale) }));
+      }
+      const label = html`<span class="lname">${kindBadge(l.kind, 18)}<b>${l.name}</b
+        ><span class="linfo">${parts.join(" · ")}</span>${l.plannable && l.note === "nothing"
+          ? html`<span class="lplan">${this.tr("plan.lane_plan")}</span>`
+          : nothing}</span>`;
+      const body = html`${blocks.map(
+          (b) => html`<span
+            class="lb ${b.kind}"
+            style="left:${pc(at(b.start))};width:calc(${pc(at(b.end))} - ${pc(at(b.start))});--k:var(--z-k-${l.kind}-fg, var(--z-accent))"
+          ></span>`,
+        )}${mark !== null && mark > 0 && mark < n
+          ? html`<span class="lmark" style="left:${pc(mark)}" title=${this.tr("plan.lane_ready_by")}></span>`
+          : nothing}${now >= 0 ? html`<span class="lnow" style="left:${pc(now)}"></span>` : nothing}${label}`;
+      return l.plannable
+        ? html`<button
+            type="button"
+            class="lane"
+            @click=${() =>
+              this.dispatchEvent(new CustomEvent("plan-appliance", { detail: { id: l.id }, bubbles: true, composed: true }))}
+          >
+            ${body}
+          </button>`
+        : html`<div class="lane">${body}</div>`;
+    };
+    return html`<div class="lanes" role="group" aria-label=${this.tr("plan.lanes_title")}>
+      <div class="lhead">
+        <b>${this.tr("plan.lanes_title")}</b
+        >${this.narrow ? nothing : html`<span>${this.tr("plan.lanes_hint")}</span>`}
+      </div>
+      ${this.lanes.map(lane)}
     </div>`;
   }
 
@@ -750,42 +752,62 @@ export class ZephyrControlPricesPlan extends LitElement {
   }
 
   private legend(quarters: Quarter[] = []): TemplateResult {
+    // Control: folded behind a button (mock 18-12); open, in groups.
+    const toggle = html`<button
+      type="button"
+      class="ltoggle"
+      aria-expanded=${this.legendOpen ? "true" : "false"}
+      @click=${() => (this.legendOpen = !this.legendOpen)}
+    >
+      ${this.legendOpen ? "▾" : "▸"} ${this.tr("plan.legend")}
+    </button>`;
+    if (!this.legendOpen) return toggle;
     const negative = quarters.some((q) => q.sell !== null && q.sell < 0);
     const item = (fill: string, key: string, cls = "sw"): TemplateResult =>
       html`<span class="li"
         ><span class=${cls} style="background:${fill}"></span
         >${this.tr(key)}</span
       >`;
-    return html`<div class="legend">
-      <span class="li"
-        ><span
-          class="sw"
-          style="background:${bandColor({ band: "cheap", k: 0.6 })}"
-        ></span
-        ><span class="sw" style="background:var(--z-bar)"></span
-        ><span
-          class="sw"
-          style="background:${bandColor({ band: "dear", k: 0.6 })}"
-        ></span
-        >${this.tr("plan.legend_price_bands")}</span
-      >
-      ${item(actionFill("charge"), "action.charge")}
-      ${item(actionFill("deliver"), "action.deliver")}
-      ${item(actionFill("hold"), "action.hold")}
-      ${item(actionFill("export"), "action.export")}
-      ${quarters.some((q) => q.action === "hold_export") ? item(actionFill("hold_export"), "action.hold_export") : nothing}
-      ${quarters.some((q) => q.empty && !q.past) ? item(actionFill("empty"), "plan.legend_empty") : nothing}
-      ${item("var(--z-solar)", "plan.legend_solar")}
-      ${item("var(--z-solar-over)", "plan.legend_solar_over")}
-      ${negative ? item("var(--z-red, #d64545)", "plan.legend_negative") : nothing}
-      <span class="li"
-        ><span class="line solid"></span
-        >${this.tr("plan.legend_soc_past")}</span
-      >
-      <span class="li"
-        ><span class="line"></span>${this.tr("plan.legend_soc")}</span
-      >
-      <span class="li">${this.tr("plan.legend_past")}</span>
+    const lane = (kind: LaneBlockKind, key: string): TemplateResult =>
+      html`<span class="li"><span class="lsw lb ${kind}" style="--k:var(--z-accent)"></span>${this.tr(key)}</span>`;
+    const group = (key: string, items: unknown): TemplateResult =>
+      html`<div class="lgroup"><b>${this.tr(key)}</b><div class="legend">${items}</div></div>`;
+    return html`<div class="lbox">
+      ${toggle}
+      ${group(
+        "plan.legend_group_price",
+        html`${item(bandColor({ band: "cheap", k: 0.6 }) ?? "var(--z-bar)", "plan.legend_cheap")}${item("var(--z-bar)", "plan.legend_normal")}${item(
+          bandColor({ band: "dear", k: 0.6 }) ?? "var(--z-bar)",
+          "plan.legend_dear",
+        )}${negative ? item("var(--z-red, #d64545)", "plan.legend_negative") : nothing}`,
+      )}
+      ${group(
+        "plan.legend_group_battery",
+        html`${item(actionFill("charge"), "action.charge")}
+        ${item(actionFill("deliver"), "action.deliver")}
+        ${item(actionFill("hold"), "action.hold")}
+        ${item(actionFill("export"), "action.export")}
+        ${quarters.some((q) => q.action === "hold_export") ? item(actionFill("hold_export"), "action.hold_export") : nothing}
+        ${quarters.some((q) => q.empty && !q.past) ? item(actionFill("empty"), "plan.legend_empty") : nothing}
+        <span class="li"><span class="line solid"></span>${this.tr("plan.legend_soc_past")}</span>
+        <span class="li"><span class="line"></span>${this.tr("plan.legend_soc")}</span>`,
+      )}
+      ${group(
+        "plan.legend_group_solar",
+        html`${item("var(--z-solar)", "plan.legend_solar")}${item("var(--z-solar-over)", "plan.legend_solar_over")}`,
+      )}
+      ${this.lanes.length
+        ? group(
+            "plan.lanes_title",
+            html`${lane("planned", "plan.legend_lane_planned")}${lane("window", "plan.legend_lane_window")}${lane(
+              "shadow",
+              "plan.legend_lane_shadow",
+            )}${lane("external", "plan.legend_lane_external")}${lane("avoid", "plan.legend_lane_avoid")}<span class="li"
+                ><span class="lsw mk"></span>${this.tr("plan.lane_ready_by")}</span
+              >`,
+          )
+        : nothing}
+      <span class="lpast">${this.tr("plan.legend_past")}</span>
     </div>`;
   }
 
@@ -794,6 +816,177 @@ export class ZephyrControlPricesPlan extends LitElement {
     planLight,
     planDark,
     css`
+      .ltoggle {
+        align-self: flex-start;
+        min-height: 32px;
+        padding: 0 12px;
+        border-radius: 999px;
+        border: 1px solid var(--z-border);
+        background: none;
+        color: var(--z-muted);
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .lbox {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 12px;
+        border: 1px solid var(--z-border);
+        border-radius: 12px;
+      }
+      .lbox .ltoggle {
+        border: 0;
+        padding: 0;
+        min-height: 0;
+        color: var(--z-text);
+      }
+      .lgroup {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 13px;
+      }
+      .lgroup .legend {
+        font-size: 12px;
+      }
+      .lpast {
+        font-size: 12px;
+        color: var(--z-muted);
+      }
+      .lsw,
+      .lsw.lb {
+        position: static;
+        display: inline-block;
+        width: 14px;
+        height: 12px;
+      }
+      .lsw.mk {
+        width: 2px;
+        background: var(--z-muted);
+      }
+      .lanes {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        margin-top: 10px;
+      }
+      .lhead {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 4px 12px;
+        font-size: 14px;
+      }
+      .lhead b {
+        position: sticky;
+        left: 0;
+      }
+      .lhead span {
+        font-size: 12px;
+        color: var(--z-muted);
+      }
+      .lane {
+        position: relative;
+        display: flex;
+        align-items: center;
+        height: 26px;
+        width: 100%;
+        padding: 0;
+        border: 0;
+        border-radius: 6px;
+        background: var(--z-track);
+        color: var(--z-text);
+        font: inherit;
+        text-align: left;
+      }
+      button.lane {
+        cursor: pointer;
+      }
+      button.lane:hover {
+        outline: 1px solid var(--z-border);
+      }
+      button.lane:focus-visible {
+        outline: 2px solid var(--z-charge);
+      }
+      .lname {
+        position: sticky;
+        left: 4px;
+        z-index: 1;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        max-width: min(60%, 420px);
+        margin-left: 4px;
+        padding: 1px 8px 1px 2px;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--z-card) 82%, transparent);
+        font-size: 12px;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .lname svg {
+        position: static;
+        width: auto;
+        height: auto;
+      }
+      .range {
+        white-space: nowrap;
+      }
+      .lname b {
+        font-weight: 600;
+      }
+      .linfo {
+        color: var(--z-muted);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-variant-numeric: tabular-nums;
+      }
+      .lplan {
+        color: var(--z-accent, #7fa7dc);
+        font-weight: 600;
+      }
+      .lb {
+        position: absolute;
+        top: 3px;
+        bottom: 3px;
+        box-sizing: border-box;
+        border-radius: 5px;
+      }
+      .lb.planned,
+      .lb.running {
+        background: var(--k);
+      }
+      .lb.window {
+        background: var(--k);
+        opacity: 0.25;
+      }
+      .lb.shadow {
+        border: 1.5px solid var(--k);
+      }
+      .lb.external {
+        border: 1.5px dashed var(--k);
+      }
+      .lb.avoid {
+        border: 1px solid var(--k);
+        background: repeating-linear-gradient(135deg, var(--k) 0 4px, transparent 4px 8px);
+      }
+      .lmark {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: var(--z-muted);
+      }
+      .lnow {
+        position: absolute;
+        top: -2px;
+        bottom: -2px;
+        width: 2px;
+        background: var(--z-text);
+      }
       .pills {
         position: relative;
         margin-bottom: 30px;
@@ -1041,7 +1234,7 @@ export class ZephyrControlPricesPlan extends LitElement {
         overflow: hidden;
       }
       .cell {
-        flex: 1 1 220px;
+        flex: 1 1 180px;
         padding: 12px 16px;
         display: flex;
         flex-direction: column;
