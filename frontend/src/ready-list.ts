@@ -1,9 +1,12 @@
-// "Klaar om te plannen" (mock 18-12, voorstel B): the appliances with nothing planned, each with
-// ZEPHYR's proposal (the same proposal the plan dialog shows) and one click to plan it.
+// "Witgoed" (mock 19-12): every appliance in one list. Nothing planned: ZEPHYR's proposal (the same
+// as in the plan dialog) and one click to plan it (mock 18-12, B). Planned: time and cost, with
+// change, clear and start now. Running: progress. Waiting or failed: the reason.
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
 
 import { errorCode, errorText, type ApplianceView, type Preview } from "./api";
+import { actionsOf, minutesLeft, reasonKey, toneOf } from "./appliances";
+import { minutesTo, runProgress, savedOf } from "./overview-rules";
 import { element } from "./define";
 import { clock, euro } from "./format";
 import { t, type Lang } from "./i18n";
@@ -31,8 +34,8 @@ export function stale(p: Proposal | undefined, nowMs: number): boolean {
   return !Number.isNaN(start) && start <= nowMs;
 }
 
-/** The appliances in this list: nothing planned or running. Also in *Plan only* (taken over from
- * ZEPHYR starts there): ZEPHYR plans it and you see what it saves; Control just does not start it. */
+/** The appliances with nothing planned or running, for a proposal. Also in *Plan only* (taken over
+ * from ZEPHYR starts there): ZEPHYR plans it and you see what it saves; Control does not start it. */
 export function readyToPlan(appliances: ApplianceView[]): ApplianceView[] {
   return appliances.filter((a) => (a.mode === "control" || a.mode === "shadow") && (a.state === "idle" || a.state === "done"));
 }
@@ -41,6 +44,7 @@ export function readyToPlan(appliances: ApplianceView[]): ApplianceView[] {
 export class ReadyList extends LitElement {
   @property({ attribute: false }) hass?: Hass;
   @property({ attribute: false }) language: Lang = "en";
+  /** All appliances; those with nothing planned get a proposal. */
   @property({ attribute: false }) appliances: ApplianceView[] = [];
   @property({ type: Boolean, reflect: true }) dark = false;
 
@@ -77,7 +81,7 @@ export class ReadyList extends LitElement {
   private refresh(): void {
     if (!this.hass?.callWS) return;
     const now = Date.now();
-    for (const a of this.appliances) {
+    for (const a of readyToPlan(this.appliances)) {
       if (!stale(this.proposals.get(a.id), now)) continue;
       this.set(a.id, { kind: "asking" });
       void this.hass
@@ -112,7 +116,85 @@ export class ReadyList extends LitElement {
     this.dispatchEvent(new CustomEvent("plan-appliance", { detail: { id: a.id }, bubbles: true, composed: true }));
   }
 
+  private duration(minutes: number): string {
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    return h ? t(this.language, "overview.hm", { h, m }) : t(this.language, "overview.m", { m });
+  }
+
+  private async act(a: ApplianceView, key: string): Promise<void> {
+    if (!this.hass?.callWS) return;
+    this.busy = a.id;
+    this.error = "";
+    try {
+      await this.hass.callWS({ type: `zephyr_control/${key}`, appliance_id: a.id });
+    } catch (err) {
+      this.error = t(this.language, "failed", { error: `${a.name}: ${errorText(err)}` });
+    } finally {
+      this.busy = "";
+    }
+  }
+
+  private chip(lang: Lang, a: ApplianceView): TemplateResult {
+    const shadow = a.mode === "shadow" && a.state !== "shadow";
+    const text = `${t(lang, `state.${a.state}`)}${shadow && a.state === "planned" ? ` · ${t(lang, "ready.plan_only")}` : ""}`;
+    const tone = a.state === "planned" && shadow ? "warn" : toneOf(a.state);
+    return html`<span class="chip ${tone}">${text}</span>`;
+  }
+
+  /** A running, planned, waiting or failed appliance: what it does and what you can do. */
+  private busyRow(lang: Lang, a: ApplianceView): TemplateResult {
+    const loc = this.locale;
+    const nowMs = Date.now();
+    const parts: string[] = [];
+    let extra: TemplateResult | typeof nothing = nothing;
+    if (a.state === "running" || a.state === "starting") {
+      const left = minutesTo(a.planned_finish, nowMs);
+      if (a.planned_finish) parts.push(t(lang, "overview.ready_at", { time: clock(a.planned_finish, loc) ?? "" }));
+      if (left !== null) parts.push(t(lang, "overview.left", { time: this.duration(left) }));
+      const pct = runProgress(a, nowMs);
+      if (pct !== null) extra = html`<div class="track"><div class="fill" style="width:${pct}%"></div></div>`;
+    } else {
+      const start = a.planned_start ?? a.window_start;
+      const end = a.planned_finish ?? a.window_end;
+      if (start && end) parts.push(`${clock(start, loc)} – ${clock(end, loc)}`);
+      if (a.cost_eur !== null) parts.push(euro(a.cost_eur, loc));
+      const saved = savedOf(a);
+      if (saved !== null) parts.push(t(lang, "ready.saves", { value: euro(saved, loc) }));
+      if (a.done_by) parts.push(t(lang, "ready.ready_by", { time: a.done_by }));
+      const reason = reasonKey(a.reason);
+      if (reason && (a.state === "waiting" || a.state === "failed")) {
+        const left = a.state === "waiting" ? minutesLeft(a.start_deadline, nowMs) : null;
+        extra = html`<span class="reason ${a.state === "failed" ? "bad" : "warn"}"
+          >${t(lang, `reason.${reason}`)}${left !== null ? ` ${t(lang, "left", { minutes: left })}` : ""}</span
+        >`;
+      }
+    }
+    const keys = actionsOf(a.state).filter((k) => !(k === "start_now" && a.mode === "shadow"));
+    const busy = this.busy !== "";
+    return html`<div class="row">
+      ${kindBadge(a.kind, 32)}
+      <div class="what">
+        <span class="name"><b>${a.name}</b>${this.chip(lang, a)}</span>
+        ${parts.length ? html`<span class="muted small">${parts.join(" · ")}</span>` : nothing}
+        ${extra}
+      </div>
+      <div class="buttons">
+        ${keys.includes("start_now")
+          ? html`<button ?disabled=${busy} @click=${() => void this.act(a, "start_now")}>${t(lang, "button.start_now")}</button>`
+          : nothing}
+        ${keys.includes("cancel")
+          ? html`<button class="quiet" ?disabled=${busy} @click=${() => void this.act(a, "cancel")}>${t(lang, "dialog.clear_plan")}</button>`
+          : nothing}
+        ${keys.includes("plan")
+          ? html`<button ?disabled=${busy} @click=${() => this.other(a)}>${t(lang, a.state === "planned" ? "ready.change" : "button.plan")}</button>`
+          : nothing}
+      </div>
+    </div>`;
+  }
+
   private row(lang: Lang, a: ApplianceView): TemplateResult {
+    if (!["idle", "done"].includes(a.state)) return this.busyRow(lang, a);
     const p = this.proposals.get(a.id);
     const loc = this.locale;
     let text: string;
@@ -147,7 +229,7 @@ export class ReadyList extends LitElement {
   override render(): TemplateResult | typeof nothing {
     const lang = this.language;
     if (!this.appliances.length) return nothing;
-    const ok = this.appliances.filter((a) => {
+    const ok = readyToPlan(this.appliances).filter((a) => {
       const p = this.proposals.get(a.id);
       return p?.kind === "ok" && p.preview.start;
     });
@@ -224,6 +306,66 @@ export class ReadyList extends LitElement {
       .small {
         font-size: 13px;
         font-variant-numeric: tabular-nums;
+      }
+      .name {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 8px;
+      }
+      .chip {
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        white-space: nowrap;
+        background: var(--z-track);
+      }
+      .chip.good {
+        background: var(--z-good-bg);
+        color: var(--z-good-text);
+      }
+      .chip.info {
+        background: var(--z-info-bg);
+        color: var(--z-info-text);
+      }
+      .chip.warn {
+        background: var(--z-warn-bg);
+        color: var(--z-warn-text);
+      }
+      .chip.bad {
+        background: var(--z-bad-bg);
+        color: var(--z-bad-text);
+      }
+      .track {
+        height: 6px;
+        max-width: 360px;
+        margin-top: 4px;
+        border-radius: 3px;
+        background: var(--z-track);
+      }
+      .fill {
+        height: 100%;
+        border-radius: 3px;
+        background: var(--z-ok);
+      }
+      .reason {
+        margin-top: 4px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        font-size: 13px;
+      }
+      .reason.warn {
+        background: var(--z-warn-bg);
+        color: var(--z-warn-text);
+      }
+      .reason.bad {
+        background: var(--z-bad-bg);
+        color: var(--z-bad-text);
+      }
+      button.quiet {
+        border: 0;
+        background: none;
+        color: var(--z-bad-text);
       }
       .buttons {
         display: flex;
