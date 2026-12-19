@@ -1,7 +1,8 @@
-"""EVCC, read only: where to find it and what its REST API says about one loadpoint.
+"""EVCC: where to find it, what its REST API says about one loadpoint, and its mode.
 
-Clean room: built from EVCC's public REST API documentation only (``GET /api/state``). Control
-never calls an EVCC endpoint that changes anything.
+Clean room: built from EVCC's public REST API documentation only (``GET /api/state``,
+``POST /api/loadpoints/<id>/mode/<mode>``). Control writes only the mode, and only for a loadpoint
+whose user made Control its captain (``evcc_captain: control``); otherwise it only reads.
 """
 
 from __future__ import annotations
@@ -18,10 +19,12 @@ from homeassistant.util import dt as dt_util
 
 from .appliances import ApplianceConfigError
 from .const import (
+    CAPTAIN_CONTROL,
     CONF_ADAPTER,
     CONF_BLOCK_BATTERY,
     CONF_BLOCK_BATTERY_W,
     CONF_ENERGY,
+    CONF_EVCC_CAPTAIN,
     CONF_EVCC_URL,
     CONF_LOADPOINT,
     CONF_POWER,
@@ -103,16 +106,40 @@ def validate_evcc(data: dict[str, Any]) -> None:
         raise ApplianceConfigError("loadpoint_not_found")
 
 
+def control_steers(data: dict[str, Any]) -> bool:
+    """An EVCC loadpoint whose captain is Control (it then runs as one of Control's chargers)."""
+    return data.get(CONF_ADAPTER) == EVCC and data.get(CONF_EVCC_CAPTAIN) == CAPTAIN_CONTROL
+
+
 def evcc_sources_of(entry: ConfigEntry[Any]) -> dict[str, EvccSource]:
     found: dict[str, EvccSource] = {}
     for subentry in entry.subentries.values():
         if subentry.subentry_type != SUBENTRY_CHARGER or subentry.data.get(CONF_ADAPTER) != EVCC:
             continue
+        if control_steers(dict(subentry.data)):
+            continue  # Control steers it (chargers.py): not also read and reported as EVCC's plan
         try:
             found[subentry.subentry_id] = EvccSource.from_subentry(subentry)
         except (ApplianceConfigError, KeyError, TypeError, ValueError) as err:
             LOGGER.warning("The EVCC settings are not usable (%s); reconfigure them", err)
     return found
+
+
+MODE_OFF, MODE_NOW, MODE_SOLAR = "off", "now", "pv"
+"""What Control writes. EVCC reads ``pv`` back as ``smart`` (its documented alias)."""
+
+
+async def async_set_mode(hass: HomeAssistant, url: str, loadpoint: int, mode: str, api_key: str | None = None) -> None:
+    """``POST <url>/api/loadpoints/<id>/mode/<mode>``, with the user's API key (``evcc_…``) when set."""
+    session = async_get_clientsession(hass)
+    headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
+    try:
+        async with session.post(
+            f"{normalize_url(url)}/api/loadpoints/{loadpoint}/mode/{mode}", headers=headers, timeout=TIMEOUT
+        ) as response:
+            response.raise_for_status()
+    except (aiohttp.ClientError, TimeoutError) as err:
+        raise EvccError(str(err)) from err
 
 
 async def async_read_state(hass: HomeAssistant, url: str) -> dict[str, Any]:
@@ -168,6 +195,8 @@ class Loadpoint:
     remaining_wh: float | None
     plan_time: datetime | None
     plan: tuple[Slot, ...] = field(default_factory=tuple)
+    charged_kwh: float | None = None
+    """Charged in this session (EVCC's ``chargedEnergy``, Wh → kWh)."""
 
     @property
     def min_w(self) -> int:
@@ -216,4 +245,5 @@ def read_loadpoint(state: dict[str, Any], number: int) -> Loadpoint | None:
         remaining_wh=_float(lp.get("chargeRemainingEnergy")),
         plan_time=_time(lp.get("effectivePlanTime")) or _time(lp.get("planTime")),
         plan=tuple(sorted(slots, key=lambda s: s.start)),
+        charged_kwh=charged / 1000 if (charged := _float(lp.get("chargedEnergy"))) is not None else None,
     )

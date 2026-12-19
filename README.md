@@ -163,6 +163,11 @@ From each integration's own documentation; *?* = not yet seen with a real user. 
 **Wants solar (for ZEPHYR's battery):** a charger with its own solar mode (a mode select with a *solar* option, or an automation that follows the sun itself) gets a binary sensor *Wants solar*: on while a car is plugged in and the charger is in its solar mode, whoever put it there, and off once the car reached its goal. The attribute `reason` says why (`solar`, `not_solar`, `no_car`, `target_reached`, `unknown`, `external`). The sensor *Solar start power* (and the attribute `start_power`) is the surplus it needs to start: the minimum current on the phases it would use (6 A on one phase = 1380 W). Pick *Wants solar* as the condition in ZEPHYR where it lets the car go before the home battery, so the battery leaves the surplus to the charger. When Control steers the current itself (*Solar* without the charger's own solar mode), it already takes the battery's share of the sun, so the sensor stays off.
 
 ## EVCC
+
+**Who steers** (setting *Who steers* on the EVCC charger):
+- **EVCC** (default): EVCC plans and steers; Control only reads it and reports EVCC's plan to ZEPHYR, as below.
+- **Control (by ZEPHYR's plan):** the EVCC loadpoint becomes one of Control's chargers, with the modes *Plan*, *Now*, *Solar* and *Off*, your goal and *Ready by*. Control writes only EVCC's **mode** (`POST /api/loadpoints/<id>/mode/<mode>`): *now* in ZEPHYR's charging blocks, *off* outside them, *pv* (EVCC's smart mode) for *Solar*. EVCC sets current and phases itself. Control reads EVCC's state every 10 s (car, power, charged energy) and plans with EVCC's maximum power. Change EVCC's mode in EVCC yourself, and Control steps back for that session (one captain). If your EVCC protects changes, enter an **API key** (`evcc_…`); it is sent as a bearer token and never shown in the diagnostics.
+
 Does **EVCC** plan and drive your charger? Then add the charger with *EVCC (read only)*: the address of EVCC (for example `http://evcc.local:7070`), the loadpoint (1 for the first), and the charger's energy counter and power sensor. Control **never sends EVCC anything**: it reads EVCC's `/api/state` every 30 s and tells ZEPHYR when the car will charge, so ZEPHYR plans the batteries around it. Needs a ZEPHYR with *fixed blocks*; an older one hears nothing.
 
 | EVCC | What ZEPHYR hears |
