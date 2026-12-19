@@ -12,13 +12,16 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Final
 
 from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN, UnitOfEnergy, UnitOfPower
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 
 from .chargers import Charger
-from .const import CHARGE_BY_BUTTONS, CHARGE_BY_SELECT, PEBLAR
+from .const import CHARGE_BY_BUTTONS, CHARGE_BY_SELECT, LOGGER, PEBLAR
+from .evcc import MODE_SOLAR, EvccError, Loadpoint, async_read_state, async_set_mode, read_loadpoint
 
 PEBLAR_CONNECTED: Final = frozenset({"charging", "suspended"})
 PEBLAR_NOT_CONNECTED: Final = frozenset({"no_ev_connected"})
@@ -36,6 +39,13 @@ class ChargerAdapter:
     def __init__(self, hass: HomeAssistant, charger: Charger) -> None:
         self.hass = hass
         self.charger = charger
+
+    async def async_refresh(self) -> None:
+        """Before each step: fetch what the adapter cannot read from Home Assistant (EVCC)."""
+
+    def fixed_w(self) -> int | None:
+        """What the charger draws when it does not take a current from Control (EVCC: its maximum)."""
+        return None
 
     def _state(self, entity_id: str | None) -> str | None:
         if entity_id is None:
@@ -254,7 +264,67 @@ class AutomationAdapter(ChargerAdapter):
         self.amps = amps
 
 
+class EvccAdapter(ChargerAdapter):
+    """An EVCC loadpoint that Control steers: EVCC's mode is *charge* (off / now / solar).
+
+    Read from EVCC's ``/api/state`` before every step; EVCC sets current and phases itself.
+    """
+
+    def __init__(self, hass: HomeAssistant, charger: Charger) -> None:
+        super().__init__(hass, charger)
+        self.lp: Loadpoint | None = None
+
+    async def async_refresh(self) -> None:
+        c = self.charger
+        try:
+            state = await async_read_state(self.hass, str(c.evcc_url))
+        except EvccError as err:
+            if self.lp is not None:
+                LOGGER.warning("EVCC cannot be read: %s", err)
+            self.lp = None
+            return
+        self.lp = read_loadpoint(state, int(c.evcc_loadpoint or 1))
+
+    def _state(self, entity_id: str | None) -> str | None:
+        if entity_id == self.charger.charge_switch:
+            if self.lp is None:
+                return None
+            return MODE_SOLAR if self.lp.mode == "smart" else self.lp.mode  # EVCC reads its pv back as smart
+        return super()._state(entity_id)
+
+    def connected(self) -> bool | None:
+        return None if self.lp is None else self.lp.connected
+
+    def power_w(self) -> float | None:
+        own = super().power_w()  # the meter for ZEPHYR, when set
+        return own if own is not None else (None if self.lp is None else self.lp.charge_power_w)
+
+    def charging(self) -> bool | None:
+        return None if self.lp is None else self.lp.charging
+
+    def session_kwh(self) -> float | None:
+        return None if self.lp is None else self.lp.charged_kwh
+
+    def fixed_w(self) -> int | None:
+        return None if self.lp is None else self.lp.max_w
+
+    async def async_switch(self, on: bool) -> None:
+        c = self.charger
+        mode = str(self.wanted_option(on))
+        try:
+            await async_set_mode(self.hass, str(c.evcc_url), int(c.evcc_loadpoint or 1), mode, c.evcc_api_key)
+        except EvccError as err:
+            raise HomeAssistantError(f"EVCC did not take mode {mode}: {err}") from err
+        if self.lp is not None:
+            self.lp = replace(self.lp, mode="smart" if mode == MODE_SOLAR else mode)
+
+    async def async_set_current(self, amps: int) -> None:
+        return  # EVCC sets the current itself
+
+
 def charger_adapter_for(hass: HomeAssistant, charger: Charger) -> ChargerAdapter:
+    if charger.evcc:
+        return EvccAdapter(hass, charger)
     if charger.automation:
         return AutomationAdapter(hass, charger)
     return PeblarAdapter(hass, charger) if charger.adapter == PEBLAR else ChargerAdapter(hass, charger)

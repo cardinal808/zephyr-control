@@ -287,6 +287,7 @@ async def test_the_flow_adds_evcc(hass: HomeAssistant, aioclient_mock: AiohttpCl
         "loadpoint": 1,
         "energy_entity": "sensor.test_charger_energy",
         "block_battery": "hold",
+        "evcc_captain": "evcc",  # EVCC steers unless the user makes Control its captain
     }
     await hass.async_block_till_done()
     assert entry.runtime_data.chargers == {} and len(entry.runtime_data.evcc) == 1
@@ -391,3 +392,61 @@ async def test_the_batteries_hold_in_evccs_blocks(
     await _tick(hass, freezer)
     (request,) = zephyr.requests
     assert request["battery"] == "hold"  # by default the home batteries never feed the car
+
+
+async def test_control_steers_evcc_by_its_mode(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Captain Control: EVCC's loadpoint is one of Control's chargers; Control writes only its mode."""
+    Zephyr(hass)
+    evcc = Evcc(aioclient_mock)
+    evcc.serve(connected=True, mode="off", phasesActive=3, maxCurrent=16)
+    for mode in ("now", "off", "pv"):
+        aioclient_mock.post(f"{URL}/api/loadpoints/1/mode/{mode}", json={"result": mode})
+    hass.states.async_set("sensor.zephyr_grid_headroom", "20000", {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.test_charger_energy", "1000", {"unit_of_measurement": "kWh"})
+    hass.states.async_set("sensor.test_charger_power", "0", {"unit_of_measurement": "W"})
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="ZEPHYR Control",
+        subentries_data=[
+            ConfigSubentryData(
+                data={**EVCC_DATA, "evcc_captain": "control", "evcc_api_key": "evcc_testkey"},
+                subentry_type=SUBENTRY_CHARGER,
+                title="Laadpaal",
+                unique_id=None,
+                subentry_id=EID,
+            )
+        ],
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.runtime_data.evcc == {}  # not also read as EVCC's own plan
+    runner = entry.runtime_data.chargers[EID]
+    assert runner.charger.evcc and runner.fixed_w() == 16 * 3 * 230
+
+    def posted() -> list[tuple[str, str | None]]:
+        return [
+            (str(url).rsplit("/", 1)[-1], (headers or {}).get("Authorization"))
+            for method, url, _data, headers in aioclient_mock.mock_calls
+            if method == "POST"
+        ]
+
+    await runner.async_set_mode("now")
+    await _tick(hass, freezer, 10)
+    assert posted()[-1] == ("now", "Bearer evcc_testkey")
+
+    evcc.serve(mode="now", charging=True, chargePower=11000, chargedEnergy=2500)
+    for mode in ("now", "off", "pv"):
+        aioclient_mock.post(f"{URL}/api/loadpoints/1/mode/{mode}", json={"result": mode})
+    await _tick(hass, freezer, 10)
+    assert runner.adapter.session_kwh() == 2.5 and runner.adapter.charging() is True
+
+    await runner.async_set_mode("solar")
+    await _tick(hass, freezer, 10)
+    assert posted()[-1] == ("pv", "Bearer evcc_testkey")
+
+    await runner.async_set_mode("off")
+    await _tick(hass, freezer, 10)
+    assert posted()[-1] == ("off", "Bearer evcc_testkey")

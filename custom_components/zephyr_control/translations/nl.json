@@ -532,7 +532,9 @@
             "power_entity": "Vermogen",
             "sets_breaker": "Op de groep van de thuisaccu",
             "block_battery": "Thuisaccu in de blokken",
-            "block_battery_max_w": "Laden uit het net hooguit"
+            "block_battery_max_w": "Laden uit het net hooguit",
+            "evcc_captain": "Wie stuurt",
+            "evcc_api_key": "API-sleutel van EVCC"
           },
           "data_description": {
             "url": "Bijvoorbeeld {example}. Control leest alleen /api/state; het wijzigt nooit iets in EVCC.",
@@ -541,7 +543,9 @@
             "power_entity": "Het vermogen van de laadpaal. Zonder dit kan ZEPHYR niet live voorkomen dat de accu de auto voedt.",
             "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het.",
             "block_battery": "Wat de thuisaccu doet terwijl EVCC of de app laadt. Vasthouden (standaard): niet laden uit het net en niet leveren, dus nooit de auto voeden. Niet laden: niet laden uit het net, leveren aan het huis mag. Vrij: ZEPHYR kiest. Begrenzen: laden uit het net hooguit de waarde hieronder.",
-            "block_battery_max_w": "Alleen bij Begrenzen: hoeveel W de accu in totaal uit het net mag laden tijdens de blokken."
+            "block_battery_max_w": "Alleen bij Begrenzen: hoeveel W de accu in totaal uit het net mag laden tijdens de blokken.",
+            "evcc_captain": "*EVCC*: EVCC plant en stuurt, Control leest mee en meldt EVCC's plan aan ZEPHYR. *Control*: Control zet de stand van EVCC (uit, nu, zon) volgens ZEPHYR's plan, met jouw doel en klaar-om; EVCC regelt zelf stroom en fasen.",
+            "evcc_api_key": "Alleen nodig als jouw EVCC wijzigingen afschermt: een API-sleutel die begint met evcc_."
           }
         },
         "reconfigure_evcc": {
@@ -553,7 +557,9 @@
             "power_entity": "Vermogen",
             "sets_breaker": "Op de groep van de thuisaccu",
             "block_battery": "Thuisaccu in de blokken",
-            "block_battery_max_w": "Laden uit het net hooguit"
+            "block_battery_max_w": "Laden uit het net hooguit",
+            "evcc_captain": "Wie stuurt",
+            "evcc_api_key": "API-sleutel van EVCC"
           },
           "data_description": {
             "url": "Bijvoorbeeld {example}. Control leest alleen /api/state; het wijzigt nooit iets in EVCC.",
@@ -562,7 +568,9 @@
             "power_entity": "Het vermogen van de laadpaal. Zonder dit kan ZEPHYR niet live voorkomen dat de accu de auto voedt.",
             "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het.",
             "block_battery": "Wat de thuisaccu doet terwijl EVCC of de app laadt. Vasthouden (standaard): niet laden uit het net en niet leveren, dus nooit de auto voeden. Niet laden: niet laden uit het net, leveren aan het huis mag. Vrij: ZEPHYR kiest. Begrenzen: laden uit het net hooguit de waarde hieronder.",
-            "block_battery_max_w": "Alleen bij Begrenzen: hoeveel W de accu in totaal uit het net mag laden tijdens de blokken."
+            "block_battery_max_w": "Alleen bij Begrenzen: hoeveel W de accu in totaal uit het net mag laden tijdens de blokken.",
+            "evcc_captain": "*EVCC*: EVCC plant en stuurt, Control leest mee en meldt EVCC's plan aan ZEPHYR. *Control*: Control zet de stand van EVCC (uit, nu, zon) volgens ZEPHYR's plan, met jouw doel en klaar-om; EVCC regelt zelf stroom en fasen.",
+            "evcc_api_key": "Alleen nodig als jouw EVCC wijzigingen afschermt: een API-sleutel die begint met evcc_."
           }
         },
         "options": {
@@ -1037,6 +1045,12 @@
         "l2": "Ja, fase L2",
         "l3": "Ja, fase L3",
         "all": "Ja, alle drie de fasen"
+      }
+    },
+    "evcc_captain": {
+      "options": {
+        "evcc": "EVCC",
+        "control": "Control (volgens ZEPHYR's plan)"
       }
     }
   },

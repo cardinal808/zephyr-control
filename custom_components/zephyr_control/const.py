@@ -347,3 +347,12 @@ BUTTON_DOMAINS: Final = ("button", "input_button", "script")
 CONF_MAX_BOOSTS: Final = "max_boosts_per_day"
 QUOTA_PLATFORMS: Final = {"vicare": 4, "tado": 4}
 """Integrations whose cloud counts every call in a daily quota: their default limit of boosts per day."""
+
+# EVCC as the hands of ZEPHYR's plan: who steers an EVCC loadpoint.
+CONF_EVCC_CAPTAIN: Final = "evcc_captain"
+CONF_EVCC_API_KEY: Final = "evcc_api_key"
+CAPTAIN_EVCC: Final = "evcc"
+"""EVCC plans and steers; Control reads it and reports EVCC's plan to ZEPHYR (the default)."""
+CAPTAIN_CONTROL: Final = "control"
+"""Control steers EVCC by ZEPHYR's plan: it sets EVCC's mode (off, now, solar); EVCC sets current and phases."""
+EVCC_CAPTAINS: Final = (CAPTAIN_EVCC, CAPTAIN_CONTROL)

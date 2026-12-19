@@ -17,6 +17,7 @@ from .appliances import ApplianceConfigError
 from .const import (
     AUTOMATION,
     BUTTON_DOMAINS,
+    CAPTAIN_CONTROL,
     CHARGE_BY_BUTTONS,
     CHARGE_BY_SELECT,
     CHARGE_BY_SWITCH,
@@ -35,7 +36,11 @@ from .const import (
     CONF_DEVICE,
     CONF_EFFICIENCY,
     CONF_ENERGY,
+    CONF_EVCC_API_KEY,
+    CONF_EVCC_CAPTAIN,
+    CONF_EVCC_URL,
     CONF_FIXED_W,
+    CONF_LOADPOINT,
     CONF_MAX_A,
     CONF_MIN_A,
     CONF_PHASE_LINE,
@@ -66,6 +71,7 @@ from .const import (
     DEFAULT_READY_BY,
     DEFAULT_TARGET_KWH,
     DEFAULT_TARGET_SOC,
+    DOMAIN,
     EVCC,
     EXTERNAL,
     LOGGER,
@@ -127,6 +133,12 @@ class Charger:
     select_solar: str | None = None
     phase_one: str | None = None
     phase_three: str | None = None
+    evcc_url: str | None = None
+    """Set for an EVCC loadpoint that Control steers (``evcc_captain: control``): EVCC's address ..."""
+    evcc_loadpoint: int | None = None
+    """... its loadpoint (1 = the first) ..."""
+    evcc_api_key: str | None = None
+    """... and the user's EVCC API key, when EVCC asks for one (never in the diagnostics)."""
 
     @property
     def charge_by(self) -> str:
@@ -230,10 +242,49 @@ class Charger:
             phase_three=data.get(CONF_PHASE_THREE) or None,
         )
 
+    @property
+    def evcc(self) -> bool:
+        """An EVCC loadpoint that Control steers by ZEPHYR's plan (it sets EVCC's mode)."""
+        return self.evcc_url is not None and self.evcc_loadpoint is not None
+
+    @classmethod
+    def from_evcc(cls, charger_id: str, name: str, data: dict[str, Any]) -> Charger:
+        """An EVCC loadpoint as one of Control's chargers: EVCC's mode is its *charge* select
+        (off / now / solar), EVCC sets current and phases itself; the car and goal as any charger."""
+        from .evcc import MODE_NOW, MODE_OFF, MODE_SOLAR, normalize_url, validate_evcc
+
+        validate_evcc(data)
+        battery = data.get(CONF_BATTERY_KWH)
+        return cls(
+            id=charger_id,
+            name=name,
+            adapter=EVCC,
+            charge_switch=f"select.{DOMAIN}_evcc_{charger_id.lower()}",  # a name only: the adapter reads and writes EVCC's mode
+            connected_entity=None,
+            power_entity=data.get(CONF_POWER) or None,
+            energy_entity=data.get(CONF_ENERGY) or None,
+            soc_entity=data.get(CONF_SOC) or None,
+            battery_kwh=float(battery) if battery else None,
+            ready_by=time.fromisoformat(data.get(CONF_READY_BY) or DEFAULT_READY_BY),
+            target_kwh=float(data.get(CONF_TARGET_KWH, DEFAULT_TARGET_KWH)),
+            target_soc=int(data.get(CONF_TARGET_SOC, DEFAULT_TARGET_SOC)),
+            default_car=data.get(CONF_DEFAULT_CAR) or None,
+            block_battery=data.get(CONF_BLOCK_BATTERY) or None,
+            block_battery_w=int(data[CONF_BLOCK_BATTERY_W]) if data.get(CONF_BLOCK_BATTERY_W) else None,
+            sets_breaker=data.get(CONF_SETS_BREAKER) or None,
+            select_off=MODE_OFF,
+            select_charge=MODE_NOW,
+            select_solar=MODE_SOLAR,
+            evcc_url=normalize_url(str(data[CONF_EVCC_URL])),
+            evcc_loadpoint=int(data[CONF_LOADPOINT]),
+            evcc_api_key=data.get(CONF_EVCC_API_KEY) or None,
+        )
+
     def as_diagnostics(self) -> dict[str, Any]:
         """What is set, never which entity or device (B18)."""
         return {
             "adapter": self.adapter,
+            "evcc_steered": self.evcc,
             "phases": self.phases,
             "min_a": self.min_a,
             "max_a": self.max_a,
@@ -305,10 +356,15 @@ def chargers_of(entry: ConfigEntry[Any], unusable: dict[str, str] | None = None)
     """The chargers Control steers; one whose settings are not usable goes in *unusable* (id → why)."""
     found: dict[str, Charger] = {}
     for subentry in entry.subentries.values():
-        if subentry.subentry_type != SUBENTRY_CHARGER or subentry.data.get(CONF_ADAPTER) == EVCC:
+        if subentry.subentry_type != SUBENTRY_CHARGER:
+            continue
+        evcc = subentry.data.get(CONF_ADAPTER) == EVCC
+        if evcc and subentry.data.get(CONF_EVCC_CAPTAIN) != CAPTAIN_CONTROL:
             continue  # EVCC drives that charger; Control only reads it (evcc.py)
         try:
-            found[subentry.subentry_id] = Charger.from_subentry(subentry)
+            found[subentry.subentry_id] = (
+                Charger.from_evcc(subentry.subentry_id, subentry.title, dict(subentry.data)) if evcc else Charger.from_subentry(subentry)
+            )
         except (ApplianceConfigError, KeyError, TypeError, ValueError) as err:
             why = str(err) if isinstance(err, ApplianceConfigError) else f"{type(err).__name__}: {err}"
             LOGGER.warning("The settings of EV charger %s are not usable (%s); reconfigure it", subentry.title, why)

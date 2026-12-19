@@ -532,7 +532,9 @@
             "power_entity": "Power",
             "sets_breaker": "On the breaker of the home batteries",
             "block_battery": "Home batteries in its blocks",
-            "block_battery_max_w": "Charging from the grid at most"
+            "block_battery_max_w": "Charging from the grid at most",
+            "evcc_captain": "Who steers",
+            "evcc_api_key": "EVCC API key"
           },
           "data_description": {
             "url": "For example {example}. Control only reads /api/state; it never changes anything in EVCC.",
@@ -541,7 +543,9 @@
             "power_entity": "The charger's power. Without it ZEPHYR cannot keep the battery from feeding the car live.",
             "sets_breaker": "Is this device on the same breaker as the home batteries? Then ZEPHYR gives it priority on that breaker. Needs the power sensor, and ZEPHYR 0.8.498 or later. None clears it.",
             "block_battery": "What the home batteries do while EVCC or the app charges. Hold (default): no charging from the grid and no delivering, so they never feed the car. No charging: no charging from the grid, delivering to the house may. Free: ZEPHYR chooses. Limit: charging from the grid at most the value below.",
-            "block_battery_max_w": "Only with Limit: total W the batteries may charge from the grid during the blocks."
+            "block_battery_max_w": "Only with Limit: total W the batteries may charge from the grid during the blocks.",
+            "evcc_captain": "*EVCC*: EVCC plans and steers; Control reads along and reports EVCC's plan to ZEPHYR. *Control*: Control sets EVCC's mode (off, now, solar) by ZEPHYR's plan, with your goal and ready-by; EVCC sets current and phases itself.",
+            "evcc_api_key": "Only needed when your EVCC protects changes: an API key starting with evcc_."
           }
         },
         "reconfigure_evcc": {
@@ -553,7 +557,9 @@
             "power_entity": "Power",
             "sets_breaker": "On the breaker of the home batteries",
             "block_battery": "Home batteries in its blocks",
-            "block_battery_max_w": "Charging from the grid at most"
+            "block_battery_max_w": "Charging from the grid at most",
+            "evcc_captain": "Who steers",
+            "evcc_api_key": "EVCC API key"
           },
           "data_description": {
             "url": "For example {example}. Control only reads /api/state; it never changes anything in EVCC.",
@@ -562,7 +568,9 @@
             "power_entity": "The charger's power. Without it ZEPHYR cannot keep the battery from feeding the car live.",
             "sets_breaker": "Is this device on the same breaker as the home batteries? Then ZEPHYR gives it priority on that breaker. Needs the power sensor, and ZEPHYR 0.8.498 or later. None clears it.",
             "block_battery": "What the home batteries do while EVCC or the app charges. Hold (default): no charging from the grid and no delivering, so they never feed the car. No charging: no charging from the grid, delivering to the house may. Free: ZEPHYR chooses. Limit: charging from the grid at most the value below.",
-            "block_battery_max_w": "Only with Limit: total W the batteries may charge from the grid during the blocks."
+            "block_battery_max_w": "Only with Limit: total W the batteries may charge from the grid during the blocks.",
+            "evcc_captain": "*EVCC*: EVCC plans and steers; Control reads along and reports EVCC's plan to ZEPHYR. *Control*: Control sets EVCC's mode (off, now, solar) by ZEPHYR's plan, with your goal and ready-by; EVCC sets current and phases itself.",
+            "evcc_api_key": "Only needed when your EVCC protects changes: an API key starting with evcc_."
           }
         },
         "options": {
@@ -1037,6 +1045,12 @@
         "l2": "Yes, phase L2",
         "l3": "Yes, phase L3",
         "all": "Yes, all three phases"
+      }
+    },
+    "evcc_captain": {
+      "options": {
+        "evcc": "EVCC",
+        "control": "Control (by ZEPHYR's plan)"
       }
     }
   },

@@ -27,6 +27,7 @@ from .const import (
     BLOCK_BATTERY_LIMIT,
     BRAND_ADAPTERS,
     BUTTON_DOMAINS,
+    CAPTAIN_EVCC,
     CHARGER_ADAPTERS,
     CLIMATE_KINDS,
     CONF_ADAPTER,
@@ -62,6 +63,8 @@ from .const import (
     CONF_EARLIEST,
     CONF_EFFICIENCY,
     CONF_ENERGY,
+    CONF_EVCC_API_KEY,
+    CONF_EVCC_CAPTAIN,
     CONF_EVCC_URL,
     CONF_FIXED_W,
     CONF_GRACE_MIN,
@@ -139,6 +142,7 @@ from .const import (
     DOMAIN,
     ELECTROLUX,
     EVCC,
+    EVCC_CAPTAINS,
     EXTERNAL,
     GENERIC,
     HEAT_PUMP,
@@ -756,6 +760,8 @@ def _evcc_fields(values: dict[str, Any]) -> dict[Any, Any]:
         ),
         _req(CONF_ENERGY, values): _entity(["sensor"], "energy"),
         _opt(CONF_POWER, values): _entity(["sensor"], "power"),
+        vol.Required(CONF_EVCC_CAPTAIN, default=values.get(CONF_EVCC_CAPTAIN, CAPTAIN_EVCC)): _select(EVCC_CAPTAINS, "evcc_captain"),
+        _opt(CONF_EVCC_API_KEY, values): selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)),
         **_zephyr_fields(values, blocks=True),
     }
 

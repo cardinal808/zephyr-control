@@ -488,6 +488,8 @@ class ChargerRunner:
         """A charger without a current setting draws what the car draws: the car's power, else the charger's."""
         if self.charger.sets_current and not self.charger.external:
             return None
+        if (own := self.adapter.fixed_w()) is not None:
+            return own  # EVCC: its loadpoint's maximum
         car = self.car
         if car is not None and car.charge_power_w:
             return car.charge_power_w
@@ -538,6 +540,7 @@ class ChargerRunner:
             self._busy = False
 
     async def _step(self) -> None:
+        await self.adapter.async_refresh()
         now = dt_util.utcnow()
         dt = (now - self._last_loop).total_seconds() if self._last_loop else 0.0
         self._last_loop = now
@@ -794,8 +797,7 @@ class ChargerRunner:
         if not connected:
             return False, "no_car"
         if c.charge_by == CHARGE_BY_SELECT and c.select_solar:
-            own = self.hass.states.get(c.charge_switch) if c.charge_switch else None
-            solar = own is not None and own.state == c.select_solar
+            solar = self.adapter._state(c.charge_switch) == c.select_solar
         else:
             solar = c.automation and c.self_solar and self.adapter.solar
         if not solar:
