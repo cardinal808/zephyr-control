@@ -45,6 +45,7 @@ from .grid_share import GridShare
 from .importer import async_take_over, async_tell
 from .link import ZephyrLink
 from .overview import Overview
+from .previews import Previews
 from .registered import Registrations, async_remove_all
 from .runner import ApplianceRunner
 from .shadow import Shadow
@@ -138,8 +139,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrControlConfigEntry
     overview = Overview(hass, link)
     log = ActivityLog(hass)
     await log.async_load()
+    previews = Previews(hass)
+    """ZEPHYR's proposals, shared by all browsers: one at a time, kept 5 minutes."""
     for runner in runners.values():
         runner.log, runner.overview = log, overview
+        runner.previews = previews
     for charger_runner in chargers.values():
         charger_runner.log, charger_runner.overview = log, overview
     # EVCC drives a charger; Control reads it and reports its plan to ZEPHYR (read only).
@@ -182,6 +186,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrControlConfigEntry
         meters[climate_runner.climate.id] = (climate_runner.climate.energy_entity, climate_runner.load)
     entry.runtime_data = ControlRuntime(link, appliances, runners, store, chargers, overview, log, evcc, climates, cars, shadow)
     entry.async_on_unload(overview.async_start())
+    entry.async_on_unload(previews.async_start())
     entry.async_on_unload(link.async_start())
     entry.async_on_unload(link.async_add_listener(lambda: async_dispatcher_send(hass, SIGNAL_UPDATE)))
     clean_up = _clean_up_once(hass, entry, link, registrations, meters)

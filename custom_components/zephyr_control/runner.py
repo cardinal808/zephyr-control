@@ -54,6 +54,7 @@ from .const import (
 )
 from .link import ZephyrLink
 from .overview import Overview
+from .previews import Previews
 from .shadow import Shadow
 
 RETRY: Final = timedelta(seconds=30)
@@ -73,9 +74,37 @@ def _number(value: Any) -> float | None:
     return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
 
 
-def _first_run(response: Any) -> dict[str, Any]:
+def _planned(response: Any) -> list[dict[str, Any]]:
+    """The runs in ZEPHYR's answer or event (both about this one appliance), in order of start."""
     planned = response.get("planned") if isinstance(response, dict) else None
-    return planned[0] if isinstance(planned, list) and planned and isinstance(planned[0], dict) else {}
+    runs = [r for r in planned if isinstance(r, dict)] if isinstance(planned, list) else []
+    return sorted(
+        runs,
+        key=lambda r: (
+            _parse(r.get("best_start") or r.get("fixed_start")) or _parse(r.get("window_start")) or datetime.max.replace(tzinfo=dt_util.UTC)
+        ),
+    )
+
+
+def _run(raw: dict[str, Any]) -> dict[str, Any]:
+    """One planned run: its start, finish, window and ZEPHYR's figures (None where not given)."""
+    start = _parse(raw.get("best_start") or raw.get("fixed_start"))
+    finish = _parse(raw.get("finish"))
+    if finish is None and start is not None and _number(raw.get("minutes")):
+        finish = start + timedelta(minutes=float(raw["minutes"]))
+    return {
+        "start": start,
+        "finish": finish,
+        "window_start": _parse(raw.get("window_start")),
+        "window_end": _parse(raw.get("window_end")),
+        **{k: _number(raw.get(k)) for k in ("cost", "cost_now", "saving", "solar_share", "kwh", "minutes")},
+        "_given": {k for k in ("cost", "cost_now", "saving", "solar_share", "kwh", "minutes") if k in raw},
+        "reachable": raw.get("reachable", start is not None),
+    }
+
+
+def _sum(values: list[float | None]) -> float | None:
+    return round(sum(v for v in values if v is not None), 4) if values and all(v is not None for v in values) else None
 
 
 def _iso_local(value: datetime | None) -> str | None:
@@ -128,6 +157,9 @@ class ApplianceRunner:
         self.window_end: datetime | None = None
         self.plan: dict[str, Any] = {}
         """ZEPHYR's figures for the planned run when its contract has them: cost, cost_now, saving, solar_share, kwh, minutes."""
+        self.runs: list[dict[str, Any]] = []
+        """All planned runs (washing twice: two), in order; ``planned_start`` and the rest are the next one."""
+        self.previews: Previews | None = None
         self.last_finished = last_finished
         self._on_finished = on_finished
         self.log: ActivityLog | None = None
@@ -178,15 +210,47 @@ class ApplianceRunner:
         """ZEPHYR's proposal without fixing it (feature appliance_preview)."""
         if not self.link.has("appliance_preview"):
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="preview_unsupported")
-        response = await self._call_plan(earliest, done_by, runs, preview=True)
-        run = _first_run(response)
+
+        async def ask() -> dict[str, Any]:
+            return self._proposal(await self._call_plan(earliest, done_by, runs, preview=True))
+
+        if self.previews is None:
+            return await ask()
+        key = (self.appliance.id, earliest, done_by, runs)
+        return await self.previews.get(key, ask)
+
+    def _proposal(self, response: Any) -> dict[str, Any]:
+        """ZEPHYR's proposal: every run, and in sum the first start, the last finish and the costs together."""
+        found = [_run(r) for r in _planned(response)]
+        kwh = [r["kwh"] for r in found]
+        shares = [r["solar_share"] for r in found]
+        share = (
+            round(sum(s * k for s, k in zip(shares, kwh, strict=True)) / sum(kwh), 3)
+            if found and all(v is not None for v in (*shares, *kwh)) and sum(kwh) > 0
+            else (shares[0] if len(found) == 1 else None)
+        )
         return {
-            "start": _iso_local(_parse(run.get("best_start") or run.get("fixed_start"))),
-            "finish": _iso_local(_parse(run.get("finish"))),
-            "cost_eur": _number(run.get("cost")),
-            "cost_now_eur": _number(run.get("cost_now")),
-            "solar_share": _number(run.get("solar_share")),
-            "reachable": run.get("reachable", bool(run.get("best_start") or run.get("fixed_start"))),
+            "start": _iso_local(found[0]["start"]) if found else None,
+            "finish": _iso_local(found[-1]["finish"]) if found else None,
+            "cost_eur": _sum([r["cost"] for r in found]),
+            "cost_now_eur": _sum([r["cost_now"] for r in found]),
+            "solar_share": share,
+            "reachable": bool(found) and all(r["reachable"] for r in found),
+            "runs": [self._run_out(r) for r in found],
+        }
+
+    @staticmethod
+    def _run_out(run: dict[str, Any]) -> dict[str, Any]:
+        """One run for the panel and the diagnostics (local times)."""
+        return {
+            "start": _iso_local(run["start"]),
+            "finish": _iso_local(run["finish"]),
+            "window_start": _iso_local(run["window_start"]),
+            "window_end": _iso_local(run["window_end"]),
+            "cost_eur": run["cost"],
+            "cost_now_eur": run["cost_now"],
+            "saving_eur": run["saving"],
+            "solar_share": run["solar_share"],
         }
 
     async def _call_plan(self, earliest: time | None, done_by: time | None, runs: int, *, preview: bool) -> Any:
@@ -211,25 +275,36 @@ class ApplianceRunner:
             ) from err
 
     def _read_plan(self, response: Any) -> None:
-        """The run from ZEPHYR's answer or event: the window always, the chosen start and the figures when given."""
-        run = _first_run(response)
-        self.window_start = _parse(run.get("window_start"))
-        self.window_end = _parse(run.get("window_end"))
-        self.planned_start = _parse(run.get("best_start") or run.get("fixed_start"))
-        self.planned_finish = _parse(run.get("finish"))
-        if self.planned_finish is None and self.planned_start is not None and _number(run.get("minutes")):
-            self.planned_finish = self.planned_start + timedelta(minutes=float(run["minutes"]))
-        self.plan = {k: _number(run.get(k)) for k in ("cost", "cost_now", "saving", "solar_share", "kwh", "minutes") if k in run}
+        """All runs from ZEPHYR's answer or event (the list replaces the one before); the next one up front."""
+        self.runs = [_run(r) for r in _planned(response)]
+        self._show(self.runs[0] if self.runs else None)
+
+    def _show(self, run: dict[str, Any] | None) -> None:
+        """The next run in the fields that always showed one: the window, the chosen start and the figures when given."""
+        run = run or {}
+        self.window_start, self.window_end = run.get("window_start"), run.get("window_end")
+        self.planned_start, self.planned_finish = run.get("start"), run.get("finish")
+        self.plan = {k: run.get(k) for k in run.get("_given", ())}
+
+    def _next_run(self, after: datetime | None) -> dict[str, Any] | None:
+        """The first planned run that starts after *after* (the run that just ran), or None."""
+        later = [r for r in self.runs if after is None or (r["start"] or r["window_start"] or after) > after + timedelta(minutes=1)]
+        self.runs = later
+        return later[0] if later else None
 
     @callback
     def _on_plan_changed(self, event: Event[Any]) -> None:
         if not self.appliance.matches(event.data.get("appliance"), event.data.get("appliance_id")):
             return
         if self.state not in (STATE_IDLE, STATE_PLANNED):
+            # Busy with a run: keep the new list for after it, but leave the run alone.
+            busy = self.planned_start
+            self.runs = [_run(r) for r in _planned(event.data)]
+            self._next_run(busy)
             return
         if not event.data.get("planned"):
-            self.planned_start = self.planned_finish = self.window_start = self.window_end = None
-            self.plan = {}
+            self.runs = []
+            self._show(None)
             self._set(STATE_IDLE, reason=None, by=None)
             return
         self._read_plan(event.data)
@@ -238,6 +313,7 @@ class ApplianceRunner:
     async def async_start_now(self) -> None:
         """Start now, outside the plan: clear ZEPHYR's plan first so it does not start twice."""
         await self._clear_zephyr()
+        self.runs = []  # ZEPHYR's plan is cleared: no runs after this one
         self._origin = "user"
         self._begin(dt_util.utcnow())
 
@@ -247,6 +323,7 @@ class ApplianceRunner:
         self._cancel_timer()
         self.planned_start = self.planned_finish = self.window_start = self.window_end = self.deadline = None
         self.plan = {}
+        self.runs = []
         self._set(STATE_IDLE, reason=None, by=None)
 
     async def _clear_zephyr(self) -> None:
@@ -264,6 +341,8 @@ class ApplianceRunner:
         if not self.appliance.matches(event.data.get("appliance"), event.data.get("appliance_id")):
             return
         planned = _parse(event.data.get("start")) or dt_util.utcnow()
+        if self.runs:
+            self.runs.pop(0)  # ZEPHYR starts the runs in order: this is the first; the rest come after it
         self.planned_finish = _parse(event.data.get("finish")) or self.planned_finish
         self._origin = "plan"
         self._begin(planned)
@@ -375,6 +454,12 @@ class ApplianceRunner:
             if self._on_finished is not None:
                 self._on_finished(self)
             self._set(STATE_DONE, reason=None, by=self.by)
+            following = self._next_run(self.planned_start)
+            if following is not None:
+                # More runs planned (washing twice): on to the next one, waiting for ZEPHYR's start.
+                self._show(following)
+                self.deadline = self.started_at = None
+                self._set(STATE_PLANNED, reason=None, by=None)
             return
         self._schedule(WATCH_POLL)
 
@@ -477,4 +562,5 @@ class ApplianceRunner:
             "deadline": iso(self.deadline),
             "started_at": iso(self.started_at),
             "last_finished": iso(self.last_finished),
+            "runs": [self._run_out(r) for r in self.runs],
         }

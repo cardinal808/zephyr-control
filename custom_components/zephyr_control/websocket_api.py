@@ -110,6 +110,7 @@ def _appliance(runner: ApplianceRunner) -> dict[str, Any]:
         "cost_eur": plan.get("cost"),
         "cost_now_eur": plan.get("cost_now"),
         "solar_share": plan.get("solar_share"),
+        "runs": [runner._run_out(r) for r in runner.runs],
         "profile": (
             {
                 "duration_min": round(plan["minutes"]) if plan.get("minutes") is not None else None,
