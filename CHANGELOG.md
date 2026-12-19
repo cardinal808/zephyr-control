@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.1.87 — Several runs per appliance, and lighter proposals
+- When an appliance is planned to run more than once (for example washing twice), Control now keeps every run: the panel and the diagnostics show all of them, and after the first run the appliance waits for the next one instead of showing *done*.
+- A proposal in the panel now shows every run, with the first start, the last finish and the costs added up.
+- Proposals are shared by all open browsers, asked one at a time and kept for 5 minutes or until the plan changes, so Home Assistant has less to calculate.
+
 ### 0.1.86 — Rules per airco: off at a set time, off while expensive
 - New rule *Off at*: an airco that heats or cools is switched off at a set time every day (for example 23:00), once a day. Control does not switch it on again.
 - *Off while expensive* now means the quarters the panel shows red: per day, every quarter at or above the day's mean price + 10 %. Control works these out itself from known prices only, and only in winter (October – March). The room limits still apply.
