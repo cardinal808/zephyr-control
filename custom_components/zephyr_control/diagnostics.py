@@ -70,6 +70,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ZephyrC
             }
             for runner in runtime.chargers.values()
         ],
+        "unusable_chargers": sorted(runtime.unusable_chargers.values()),
         "not_taken_over": await _not_taken_over(hass, entry),
         "issues": sorted(
             (
