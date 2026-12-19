@@ -37,6 +37,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.async_on_unload(async_track_time_interval(hass, tick, timedelta(seconds=TICK_S)))
     if not hass.data.get(f"{DOMAIN}_view"):
         hass.http.register_view(EvccView())
+        hass.http.register_view(EvccModeView())
         hass.data[f"{DOMAIN}_view"] = True
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
@@ -60,3 +61,25 @@ class EvccView(HomeAssistantView):
         if sim is None:
             return web.json_response({"error": "simulator not loaded"}, status=503)
         return web.json_response(sim.evcc.state(dt_util.utcnow()))
+
+
+class EvccModeView(HomeAssistantView):
+    """EVCC's ``POST /api/loadpoints/<id>/mode/<mode>`` for the simulated loadpoint (1 only).
+
+    Accepts any API key, as an EVCC without one; a wrong loadpoint or mode is refused as EVCC would.
+    """
+
+    url = f"{EVCC_PATH}/api/loadpoints/{{loadpoint}}/mode/{{mode}}"
+    name = "zephyr_sim:evcc:mode"
+    requires_auth = False
+
+    async def post(self, request: web.Request, loadpoint: str, mode: str) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        sim: Sim | None = hass.data.get(DOMAIN)
+        if sim is None:
+            return web.json_response({"error": "simulator not loaded"}, status=503)
+        if loadpoint != "1":
+            return web.json_response({"error": f"loadpoint {loadpoint} not found"}, status=404)
+        if not sim.evcc.set_mode(mode):
+            return web.json_response({"error": f"invalid mode {mode}"}, status=400)
+        return web.json_response({"result": sim.evcc.mode})

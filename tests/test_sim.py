@@ -110,3 +110,34 @@ async def test_the_simulator_in_home_assistant(hass: HomeAssistant, simulator: N
     response = await client.get("/api/zephyr_sim/evcc/api/state")
     assert response.status == 200 and (await response.json())["result"]["loadpoints"][0]["title"] == "Simulator"
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_control_can_set_the_mode_of_sim_evcc(
+    hass: HomeAssistant, simulator: None, hass_client_no_auth: ClientSessionGenerator
+) -> None:
+    """EVCC's POST /api/loadpoints/1/mode/<mode>: Control as captain; pv reads back as smart."""
+    entry = MockConfigEntry(domain="zephyr_sim", title="ZEPHYR simulator")
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    client = await hass_client_no_auth()
+    for mode, read in (("now", "now"), ("off", "off"), ("pv", "smart")):
+        response = await client.post(f"/api/zephyr_sim/evcc/api/loadpoints/1/mode/{mode}", headers={"Authorization": "Bearer evcc_any"})
+        assert response.status == 200
+        state = await (await client.get("/api/zephyr_sim/evcc/api/state")).json()
+        assert state["result"]["loadpoints"][0]["mode"] == read
+    assert (await client.post("/api/zephyr_sim/evcc/api/loadpoints/1/mode/fast")).status == 400
+    assert (await client.post("/api/zephyr_sim/evcc/api/loadpoints/2/mode/now")).status == 404
+
+
+def test_sim_evcc_counts_the_session() -> None:
+    evcc = Evcc(mode="now")
+    now = dt_util.utcnow()
+    evcc.tick(now, 3600)
+    first = evcc.state(now)["result"]["loadpoints"][0]["chargedEnergy"]
+    assert first > 0
+    evcc.plugged = False
+    evcc.tick(now, 10)
+    evcc.plugged = True
+    evcc.tick(now, 0)
+    assert evcc.state(now)["result"]["loadpoints"][0]["chargedEnergy"] == 0  # plugged in again: a new session
