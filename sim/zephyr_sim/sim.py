@@ -4,10 +4,12 @@
   switch, a current (6–16 A) and the phases (1 or 3). While the switch is on and the car is not
   full, the power is current × phases × 230 V; the energy counter and the car's state of charge
   rise with it. A full car takes nothing (as a real one).
-- **EVCC** (for the adapter *EVCC, read only*): one loadpoint with its own car, a mode (off, now,
-  smart), a plan (a goal time and one planned window) and a target SOC. EVCC "charges" by itself:
-  in *now* at the maximum, in *smart* in the planned window; Control only reads it. Its state is
-  served as EVCC's ``/api/state`` (the field names of EVCC's public REST documentation).
+- **EVCC** (for the adapter *EVCC*): one loadpoint with its own car, a mode (off, now, smart), a
+  plan (a goal time and one planned window) and a target SOC. EVCC "charges" by itself: in *now*
+  at the maximum, in *smart* in the planned window (there is no sun in the simulator). Its state
+  is served as EVCC's ``/api/state``, and its mode can be set with
+  ``POST /api/loadpoints/1/mode/<mode>`` (the paths and field names of EVCC's public REST
+  documentation), so Control can steer it when it is the captain.
 """
 
 from __future__ import annotations
@@ -15,11 +17,14 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, time, timedelta
-from typing import Any
+from typing import Any, Final
 
 from homeassistant.util import dt as dt_util
 
 from .const import VOLTAGE
+
+EVCC_MODES: Final = {"off": "off", "now": "now", "pv": "smart", "minpv": "smart", "smart": "smart"}
+"""What EVCC's mode endpoint takes, and what it reads back (pv and minpv are aliases of smart)."""
 
 
 @dataclass
@@ -72,9 +77,12 @@ class Charger(Device):
 
 @dataclass
 class Evcc(Device):
-    """EVCC's own loadpoint: it decides itself; Control only reads it."""
+    """EVCC's own loadpoint: it decides itself; Control reads it, or sets its mode (captain Control)."""
 
     mode: str = "smart"
+    session_kwh: float = 0.0
+    """Charged since the car was plugged in (EVCC's ``chargedEnergy``)."""
+    was_plugged: bool = True
     plan_on: bool = False
     plan_start: time = time(1, 0)
     plan_end: time = time(4, 0)
@@ -110,6 +118,22 @@ class Evcc(Device):
             return window is not None and window[0] <= now < window[1]
         return False
 
+    def set_mode(self, mode: str) -> bool:
+        """``POST /api/loadpoints/1/mode/<mode>``: off, now, pv (= smart), minpv, smart. False for anything else."""
+        if mode not in EVCC_MODES:
+            return False
+        self.mode = EVCC_MODES[mode]
+        self.changed()
+        return True
+
+    def tick(self, now: datetime, seconds: float) -> None:
+        if self.plugged and not self.was_plugged:
+            self.session_kwh = 0.0  # a new session
+        self.was_plugged = self.plugged
+        before = self.energy_kwh
+        super().tick(now, seconds)
+        self.session_kwh += self.energy_kwh - before
+
     def state(self, now: datetime) -> dict[str, Any]:
         window = self.window(now)
         remaining_kwh = max(0.0, (self.target_soc - self.car.soc) / 100 * self.car.battery_kwh)
@@ -120,6 +144,7 @@ class Evcc(Device):
             "connected": self.plugged,
             "charging": self.power_w > 0,
             "chargePower": self.power_w,
+            "chargedEnergy": round(self.session_kwh * 1000),
             "phasesActive": self.phases,
             "phasesConfigured": self.phases,
             "minCurrent": self.min_a,
