@@ -450,3 +450,31 @@ async def test_control_steers_evcc_by_its_mode(
     await runner.async_set_mode("off")
     await _tick(hass, freezer, 10)
     assert posted()[-1] == ("off", "Bearer evcc_testkey")
+
+
+async def test_reconfigure_evcc_and_make_control_its_captain(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """The EVCC form could not be opened again (its step did not exist); now it can, with *Who steers*."""
+    from homeassistant.config_entries import SOURCE_RECONFIGURE
+    from homeassistant.data_entry_flow import FlowResultType
+
+    Zephyr(hass)
+    Evcc(aioclient_mock).serve(connected=True)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="ZEPHYR Control",
+        subentries_data=[ConfigSubentryData(data=EVCC_DATA, subentry_type=SUBENTRY_CHARGER, title="EVCC", unique_id=None, subentry_id=EID)],
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    result = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, SUBENTRY_CHARGER), context={"source": SOURCE_RECONFIGURE, "subentry_id": EID}
+    )
+    assert result["type"] is FlowResultType.FORM and result["step_id"] == "reconfigure_evcc"
+    assert {"evcc_captain", "evcc_api_key"} <= {str(key) for key in result["data_schema"].schema}
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"],
+        {"url": URL, "loadpoint": 1, "energy_entity": "sensor.test_charger_energy", "evcc_captain": "control", "evcc_api_key": "evcc_k"},
+    )
+    assert result["type"] is FlowResultType.ABORT and result["reason"] == "reconfigure_successful"
+    assert entry.subentries[EID].data["evcc_captain"] == "control"

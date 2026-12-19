@@ -844,6 +844,10 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
             return {CONF_LOADPOINT: "loadpoint_not_found"}
         return _counter_errors(self.hass, data)
 
+    async def async_step_reconfigure_evcc(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """The form's own step: Home Assistant sends the submitted EVCC form here."""
+        return await self._reconfigure_evcc(user_input)
+
     async def _reconfigure_evcc(self, user_input: dict[str, Any] | None) -> SubentryFlowResult:
         entry = self._get_entry()
         subentry = self._get_reconfigure_subentry()
