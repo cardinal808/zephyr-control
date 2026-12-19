@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 import pytest
@@ -17,6 +17,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, async_
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 from test_charger import ALL, Zephyr
 
+from custom_components.zephyr_control.avoid import dear_blocks
 from custom_components.zephyr_control.climate_runner import ClimateRunner
 from custom_components.zephyr_control.const import DOMAIN, SUBENTRY_CLIMATE
 
@@ -423,22 +424,28 @@ async def test_the_panel_picks_the_boost_mode(
 # --- off at expensive moments (C6d) ---------------------------------------------------------------
 
 
-class Avoid:
-    """ZEPHYR's plan_avoid: one block from now for an hour (or none)."""
+class Prices:
+    """ZEPHYR's view *Prices and plan*: two days of quarters at € 0.25, and from the quarter of now
+    (or *start*) *hours* at € 0.40: red in the panel (≥ the day's mean + 10 %)."""
 
-    def __init__(self, hass: HomeAssistant, blocks: bool = True) -> None:
-        self.requests: list[dict[str, Any]] = []
+    def __init__(self, hass: HomeAssistant, dear: bool = True, start: datetime | None = None, hours: float = 1) -> None:
+        self.cleared: list[str] = []
+        now = dt_util.utcnow()
+        begin = start or now.replace(minute=now.minute - now.minute % 15, second=0, microsecond=0)
 
-        async def plan_avoid(call: ServiceCall) -> ServiceResponse:
-            self.requests.append(dict(call.data))
-            now = dt_util.utcnow()
-            found = [{"start": (now - timedelta(minutes=1)).isoformat(), "end": (now + timedelta(hours=1)).isoformat()}] if blocks else []
-            return {"load": call.data["load"], "blocks": found, "saving_eur": 0.18}
+        async def view(call: ServiceCall) -> ServiceResponse:
+            day = dt_util.as_utc(dt_util.start_of_local_day())
+            quarters = []
+            for i in range(96 * 2):
+                q = day + timedelta(minutes=15 * i)
+                price = 0.40 if dear and begin <= q < begin + timedelta(hours=hours) else 0.25
+                quarters.append({"start": q.isoformat(), "buy": price, "indicative": False})
+            return {"quarters": quarters}
 
         async def clear_avoid(call: ServiceCall) -> None:
-            return None
+            self.cleared.append(call.data["load"])
 
-        hass.services.async_register("zephyr", "plan_avoid", plan_avoid, supports_response=SupportsResponse.ONLY)
+        hass.services.async_register("zephyr", "get_plan_view", view, supports_response=SupportsResponse.ONLY)
         hass.services.async_register("zephyr", "clear_avoid", clear_avoid)
 
 
@@ -458,19 +465,21 @@ def _hvac(hass: HomeAssistant, airco: Airco) -> list[str]:
 async def test_off_at_an_expensive_moment_and_not_on_again(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
     freezer.move_to("2026-12-14T20:00:00+00:00")  # midday in the test's time zone: no new day in the test
     Zephyr(hass, [*ALL, "plan_avoid"], power_w=1500)
-    zephyr_avoid = Avoid(hass)
+    prices = Prices(hass)
     airco = Airco(hass)
     runner = await _setup(hass)
     airco.register()
     modes = _hvac(hass, airco)
     await runner.async_set_avoid(True)
-    (request,) = zephyr_avoid.requests
-    assert (request["max_block_min"], request["max_day_min"], request["power_w"]) == (60, 120, 1500)
+    assert prices.cleared == [runner.load]  # what ZEPHYR's plan_avoid held is dropped, once
     assert modes == ["off"] and runner.state == "avoiding" and runner.reason == "expensive"
     data = runner.as_dict()
     assert data["before_off"] == {"hvac": "heat", "setpoint": 20.0} and data["avoid_until"] is not None
     assert data["avoid_limits"] == {"block_min": 60, "day_min": 120, "min_temp": 19.0, "max_temp": 27.0}
+    assert data["season"] == "winter" and data["left_off_why"] == "expensive"
+    assert len(data["dear_blocks"]) == 1 and data["avoid_blocks"] == data["dear_blocks"]
     assert airco.writes == []  # no boost in an off-block
+    assert [(line["event"], line["by"]) for line in runner.log.as_list()] == [("switched_off", "expensive")]
 
     # The block ends: Control does not switch it on (H9); a notification.
     freezer.tick(timedelta(hours=1, minutes=1))
@@ -489,7 +498,7 @@ async def test_off_at_an_expensive_moment_and_not_on_again(hass: HomeAssistant, 
 
 async def test_not_off_in_a_cold_room(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
     Zephyr(hass, [*ALL, "plan_avoid"], power_w=1500)
-    Avoid(hass)
+    Prices(hass)
     airco = Airco(hass)
     hass.states.async_set(ENTITY, "heat", {"temperature": 20.0, "current_temperature": 18.5, "target_temp_step": 0.5})
     runner = await _setup(hass)
@@ -501,7 +510,7 @@ async def test_not_off_in_a_cold_room(hass: HomeAssistant, freezer: FrozenDateTi
 
 async def test_switched_on_during_a_block_no_more_off_today(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
     Zephyr(hass, [*ALL, "plan_avoid"], power_w=1500)
-    Avoid(hass)
+    Prices(hass)
     airco = Airco(hass)
     runner = await _setup(hass)
     airco.register()
@@ -514,19 +523,19 @@ async def test_switched_on_during_a_block_no_more_off_today(hass: HomeAssistant,
     assert modes == ["off"] and runner.state != "avoiding" and runner.as_dict()["before_off"] is None
 
 
-async def test_without_zephyrs_plan_avoid_nothing_happens(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+async def test_without_prices_nothing_happens(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
     Zephyr(hass, ALL, power_w=1500)
     airco = Airco(hass)
     runner = await _setup(hass)
     airco.register()
     modes = _hvac(hass, airco)
     await runner.async_set_avoid(True)
-    assert modes == [] and runner.as_dict()["avoid"] is True
+    assert modes == [] and runner.as_dict()["avoid"] is True and runner.reason == "no_prices"
 
 
 async def test_the_panel_switches_avoid(hass: HomeAssistant, hass_ws_client: WebSocketGenerator, freezer: FrozenDateTimeFactory) -> None:
     Zephyr(hass, [*ALL, "plan_avoid"], power_w=1500)
-    Avoid(hass, blocks=False)
+    Prices(hass, dear=False)
     airco = Airco(hass)
     runner = await _setup(hass)
     airco.register()
@@ -566,14 +575,13 @@ async def test_the_flow_refuses_a_counter_per_run(hass: HomeAssistant) -> None:
 async def test_down_at_an_expensive_moment_and_back(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
     freezer.move_to("2026-12-14T20:00:00+00:00")  # midday in the test's time zone: no new day in the test
     Zephyr(hass, [*ALL, "plan_avoid"], power_w=1500)
-    zephyr_avoid = Avoid(hass)
+    Prices(hass)
     airco = Airco(hass)
     runner = await _setup(hass, {**AIRCO, "avoid_action": "lower", "avoid_lower": 2.0})
     airco.register()
     modes = _hvac(hass, airco)
     await runner.async_set_avoid(True)
     assert modes == [] and airco.writes == [18.0] and runner.state == "avoiding"  # on, but 2 °C down
-    assert (zephyr_avoid.requests[0]["action"], zephyr_avoid.requests[0]["lower_c"]) == ("lower", 2.0)
     data = runner.as_dict()
     assert data["avoid_action"] == "lower" and data["lowered"] == {"setpoint": 20.0, "written": 18.0} and data["avoid_until"]
 
@@ -587,7 +595,7 @@ async def test_down_at_an_expensive_moment_and_back(hass: HomeAssistant, freezer
 async def test_down_and_someone_changes_it(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
     freezer.move_to("2026-12-14T20:00:00+00:00")  # midday in the test's time zone: "today" lasts long enough
     Zephyr(hass, [*ALL, "plan_avoid"], power_w=1500)
-    Avoid(hass)
+    Prices(hass)
     airco = Airco(hass)
     runner = await _setup(hass, {**AIRCO, "avoid_action": "lower"})
     airco.register()
@@ -605,26 +613,88 @@ async def test_down_and_someone_changes_it(hass: HomeAssistant, freezer: FrozenD
 
 async def test_off_at_expensive_moments_is_only_for_the_airco(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
     Zephyr(hass, [*ALL, "plan_avoid"], power_w=1500)
-    Avoid(hass)
+    Prices(hass)
     Airco(hass)
     runner = await _setup(hass, {**AIRCO, "kind": "heat_pump"})
     assert runner.as_dict()["avoid"] is None  # H10
 
 
-async def test_zephyr_moves_the_expensive_moments(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
-    Zephyr(hass, [*ALL, "plan_avoid"], power_w=1500)
-    Avoid(hass, blocks=False)
+async def test_in_summer_not_off_while_expensive(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    freezer.move_to("2026-07-14T20:00:00+00:00")
+    Zephyr(hass, ALL, power_w=1500)
+    Prices(hass)
     airco = Airco(hass)
     runner = await _setup(hass)
     airco.register()
     modes = _hvac(hass, airco)
     await runner.async_set_avoid(True)
-    assert modes == [] and runner.as_dict()["avoid_blocks"] == []
-    now = dt_util.utcnow()
-    block = {"start": (now - timedelta(minutes=1)).isoformat(), "end": (now + timedelta(hours=1)).isoformat(), "saving_eur": 0.12}
-    hass.bus.async_fire("zephyr_avoid_changed", {"load": runner.load, "blocks": [block], "saving_eur": 0.12})
+    data = runner.as_dict()
+    assert modes == [] and data["season"] == "summer" and data["avoid_blocks"] == [] and len(data["dear_blocks"]) == 1
+
+
+async def test_off_at_a_set_time(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """Every day once at its time, also with boosting off; no notification; once a day."""
+    freezer.move_to("2026-12-14T20:00:00+00:00")
+    Zephyr(hass, ALL, power_w=1500)
+    Prices(hass, dear=False)
+    airco = Airco(hass)
+    runner = await _setup(hass)
+    airco.register()
+    modes = _hvac(hass, airco)
+    await runner.async_set_mode("off")
+    at = dt_util.as_local(dt_util.utcnow()) + timedelta(minutes=10)
+    await runner.async_set_rules(off_at=at.strftime("%H:%M"))
+    data = runner.as_dict()
+    assert data["off_at"] == at.strftime("%H:%M") and data["next_off"]["why"] == "time" and modes == []
+
+    freezer.tick(timedelta(minutes=11))
+    await runner._loop()
     await hass.async_block_till_done()
-    assert modes == ["off"] and runner.as_dict()["avoid_saving_eur"] == 0.12
+    assert modes == ["off"] and runner.as_dict()["left_off_why"] == "time" and runner.as_dict()["next_off"] is None
+    assert f"zephyr_control_{KID}_left_off" not in persistent_notification._async_get_or_create_notifications(hass)
+    assert [(line["event"], line["by"]) for line in runner.log.as_list()] == [("switched_off", "time")]
+
+    # The user switches it on again the same evening: not off again today.
+    airco.set("heat", 21.0)
+    freezer.tick(timedelta(minutes=5))
+    await runner._loop()
+    assert modes == ["off"] and runner.as_dict()["next_off"]["why"] == "time"  # tomorrow
+
+    # Bad time, and clearing it.
+    with pytest.raises(HomeAssistantError):
+        await runner.async_set_rules(off_at="25:99")
+    await runner.async_set_rules(off_at=None)
+    assert runner.as_dict()["off_at"] is None
+
+
+async def test_rules_only_on_solar_and_back(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> None:
+    Zephyr(hass, ALL, power_w=1500)
+    Prices(hass, dear=False)
+    Airco(hass)
+    runner = await _setup(hass)
+    assert runner.mode == "plan"
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "zephyr_control/climate_rules", "climate_id": KID, "solar": True, "avoid": True})
+    assert (await client.receive_json())["success"] and runner.mode == "solar" and runner.avoider.on
+    await client.send_json_auto_id({"type": "zephyr_control/climate_rules", "climate_id": "nope", "solar": False})
+    assert (await client.receive_json())["error"]["code"] == "unknown_climate"
+    await client.send_json_auto_id({"type": "zephyr_control/climate_rules", "climate_id": KID, "off_at": "25:99"})
+    assert (await client.receive_json())["error"]["code"] == "invalid_time"
+    await client.send_json_auto_id({"type": "zephyr_control/climate_rules", "climate_id": KID, "solar": False})
+    assert (await client.receive_json())["success"] and runner.mode == "plan"  # back to the mode from before
+
+
+def test_red_blocks_as_the_panel_colours_them() -> None:
+    day = datetime(2026, 12, 14, 8, 0, tzinfo=dt_util.UTC)
+    q = timedelta(minutes=15)
+    prices = [0.20] * 8
+    prices[2:4] = [0.30, 0.30]
+    prices[6] = 0.27  # mean 0.23375, red from 0.257: a block of its own
+    quarters = [(day + i * q, day + (i + 1) * q, p, False) for i, p in enumerate(prices)]
+    assert dear_blocks(quarters) == [(day + 2 * q, day + 4 * q), (day + 6 * q, day + 7 * q)]
+    estimated = [(s, e, p, i == 6) for i, (s, e, p, _x) in enumerate(quarters)]
+    assert dear_blocks(estimated) == [(day + 2 * q, day + 4 * q)]  # only known prices make a block
+    assert dear_blocks([(s, e, -0.1, False) for s, e, _p, _x in quarters]) == []  # a mean ≤ 0: none red
 
 
 async def test_boosts_per_day_for_a_cloud_quota(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:

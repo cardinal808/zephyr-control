@@ -1132,6 +1132,9 @@
     },
     "already_in_control": {
       "message": "This appliance is already in Control."
+    },
+    "invalid_time": {
+      "message": "Invalid time: use HH:MM."
     }
   }
 }

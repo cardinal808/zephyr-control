@@ -62,6 +62,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
         ws_plan_view,
         ws_climate_mode,
         ws_climate_avoid,
+        ws_climate_rules,
         ws_climate_turn_on,
         ws_shadow,
         ws_candidates,
@@ -425,6 +426,26 @@ async def _run_climate(hass: HomeAssistant, connection: ActiveConnection, msg: d
 async def ws_climate_avoid(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
     """The setting *off at expensive moments* (C6d)."""
     await _run_climate(hass, connection, msg, lambda r: r.async_set_avoid(msg["avoid"]))
+
+
+@websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/climate_rules",
+        vol.Required("climate_id"): str,
+        vol.Optional("off_at"): vol.Any(None, str),
+        vol.Optional("avoid"): bool,
+        vol.Optional("solar"): bool,
+    }
+)
+@async_response
+async def ws_climate_rules(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """An airco's rules: ``off_at`` (``HH:MM`` or null), ``avoid`` (off while expensive), ``solar`` (only on solar)."""
+    await _run_climate(
+        hass,
+        connection,
+        msg,
+        lambda r: r.async_set_rules(msg.get("off_at", ...), msg.get("avoid"), msg.get("solar")),
+    )
 
 
 @websocket_command({vol.Required("type"): f"{DOMAIN}/climate_turn_on", vol.Required("climate_id"): str})

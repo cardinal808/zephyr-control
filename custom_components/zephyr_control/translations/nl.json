@@ -1132,6 +1132,9 @@
     },
     "already_in_control": {
       "message": "Dit apparaat staat al in Control."
+    },
+    "invalid_time": {
+      "message": "Ongeldige tijd: gebruik UU:MM."
     }
   }
 }

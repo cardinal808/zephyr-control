@@ -164,6 +164,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrControlConfigEntry
         charger_runner.shadow = shadow
     for climate_runner in climates.values():
         climate_runner.shadow = shadow
+        climate_runner.log = log
+        climate_runner.overview = overview
     shadow.add_listener(lambda: async_dispatcher_send(hass, SIGNAL_UPDATE))
     # The loads Control made in ZEPHYR: kept, and taken out when their device is gone.
     registrations = await Registrations.async_load(hass)
