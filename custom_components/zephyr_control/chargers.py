@@ -301,7 +301,8 @@ def validate_charger(data: dict[str, Any]) -> None:
         raise ApplianceConfigError("battery_required")
 
 
-def chargers_of(entry: ConfigEntry[Any]) -> dict[str, Charger]:
+def chargers_of(entry: ConfigEntry[Any], unusable: dict[str, str] | None = None) -> dict[str, Charger]:
+    """The chargers Control steers; one whose settings are not usable goes in *unusable* (id → why)."""
     found: dict[str, Charger] = {}
     for subentry in entry.subentries.values():
         if subentry.subentry_type != SUBENTRY_CHARGER or subentry.data.get(CONF_ADAPTER) == EVCC:
@@ -309,5 +310,8 @@ def chargers_of(entry: ConfigEntry[Any]) -> dict[str, Charger]:
         try:
             found[subentry.subentry_id] = Charger.from_subentry(subentry)
         except (ApplianceConfigError, KeyError, TypeError, ValueError) as err:
-            LOGGER.warning("The charger's settings are not usable (%s); reconfigure it", err)
+            why = str(err) if isinstance(err, ApplianceConfigError) else f"{type(err).__name__}: {err}"
+            LOGGER.warning("The settings of EV charger %s are not usable (%s); reconfigure it", subentry.title, why)
+            if unusable is not None:
+                unusable[subentry.subentry_id] = why
     return found

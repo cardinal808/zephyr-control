@@ -217,6 +217,10 @@
     "assumed_state": {
       "title": "{name} is infrared",
       "description": "{name} is an infrared climate entity: Home Assistant only assumes its state, so Control cannot see whether it is on or whether someone used the remote. Control does nothing with it for now. Remove it in Control, or use an integration that reads the airco's real state."
+    },
+    "charger_unusable": {
+      "title": "EV charger {name} cannot work",
+      "description": "The settings of EV charger **{name}** are not usable ({error}), so Control does not use it and the panel does not show it. Open ZEPHYR Control in *Devices & services* and choose *Reconfigure* for this charger."
     }
   },
   "config_subentries": {

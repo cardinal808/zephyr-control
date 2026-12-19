@@ -128,6 +128,11 @@ def snapshot(entry: ZephyrControlConfigEntry) -> dict[str, Any]:
     now = dt_util.now()
     runners = sorted(runtime.runners.values(), key=lambda r: r.appliance.name.lower())
     return {
+        "unusable": [
+            {"id": sid, "name": entry.subentries[sid].title, "kind": "charger", "error": why}
+            for sid, why in runtime.unusable_chargers.items()
+            if sid in entry.subentries
+        ],
         "link": {"state": runtime.link.state, "zephyr_version": runtime.link.zephyr_version},
         "shadow": runtime.shadow.on,
         "now": now.isoformat(),

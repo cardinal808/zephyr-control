@@ -9,12 +9,13 @@ the panel (C8, websocket_api.py).
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -76,6 +77,8 @@ class ControlRuntime:
     climates: dict[str, ClimateRunner]
     cars: dict[str, Car]
     shadow: Shadow
+    unusable_chargers: dict[str, str] = field(default_factory=dict)
+    """Chargers whose settings Control cannot use: subentry id → why (shown in the panel and in Repairs)."""
 
 
 type ZephyrControlConfigEntry = ConfigEntry[ControlRuntime]
@@ -122,6 +125,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrControlConfigEntry
     # C9: more chargers share the grid room and the user's cars; the first keeps the load id it always had.
     cars = cars_of(entry)
     share = GridShare()
+    unusable: dict[str, str] = {}
     chargers = {
         sid: ChargerRunner(
             hass,
@@ -133,8 +137,23 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrControlConfigEntry
             share=share,
             load=LOAD_EV if index == 0 else f"{LOAD_EV}_{sid[-6:].lower()}",
         )
-        for index, (sid, charger) in enumerate(chargers_of(entry).items())
+        for index, (sid, charger) in enumerate(chargers_of(entry, unusable).items())
     }
+    # A charger with settings Control cannot use: a repair says which and why (else it is just missing).
+    for sid, subentry in entry.subentries.items():
+        issue = f"charger_unusable_{sid}"
+        if sid in unusable:
+            ir.async_create_issue(
+                hass,
+                DOMAIN,
+                issue,
+                is_fixable=False,
+                severity=ir.IssueSeverity.ERROR,
+                translation_key="charger_unusable",
+                translation_placeholders={"name": subentry.title, "error": unusable[sid]},
+            )
+        else:
+            ir.async_delete_issue(hass, DOMAIN, issue)
     # The panel's overview (C8): ZEPHYR's prices and solar per quarter, and what Control did today.
     overview = Overview(hass, link)
     log = ActivityLog(hass)
@@ -184,7 +203,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrControlConfigEntry
     for climate_runner in climates.values():
         climate_runner.registrations = registrations
         meters[climate_runner.climate.id] = (climate_runner.climate.energy_entity, climate_runner.load)
-    entry.runtime_data = ControlRuntime(link, appliances, runners, store, chargers, overview, log, evcc, climates, cars, shadow)
+    entry.runtime_data = ControlRuntime(link, appliances, runners, store, chargers, overview, log, evcc, climates, cars, shadow, unusable)
     entry.async_on_unload(overview.async_start())
     entry.async_on_unload(previews.async_start())
     entry.async_on_unload(link.async_start())

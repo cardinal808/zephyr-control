@@ -805,3 +805,29 @@ async def test_shadow_mode_plans_but_switches_nothing(
     assert peblar.writes == [("current", 10), ("switch", True)]  # Control takes over again
     await _tick(hass, freezer, 5)
     assert hass_storage["zephyr_control.settings"]["data"] == {"shadow": False}
+
+
+async def test_a_charger_with_unusable_settings_is_shown_not_dropped(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> None:
+    """Settings Control cannot use (here: no current entity): a repair and an entry in the panel, not just a log line."""
+    from homeassistant.helpers import issue_registry as ir
+
+    Zephyr(hass, ALL)
+    broken = {k: v for k, v in PEBLAR.items() if k not in ("current_entity", "charge_switch")}
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="ZEPHYR Control",
+        subentries_data=[
+            ConfigSubentryData(data=broken, subentry_type=SUBENTRY_CHARGER, title="Laadpaal", unique_id=None, subentry_id="01BROKEN")
+        ],
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.runtime_data.chargers == {}
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, "charger_unusable_01BROKEN")
+    assert issue is not None and issue.translation_placeholders == {"name": "Laadpaal", "error": "charger_entities_required"}
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "zephyr_control/subscribe"})
+    await client.receive_json()
+    data = (await client.receive_json())["event"]
+    assert data["unusable"] == [{"id": "01BROKEN", "name": "Laadpaal", "kind": "charger", "error": "charger_entities_required"}]
