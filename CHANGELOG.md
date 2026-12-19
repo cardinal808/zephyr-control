@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.1.88 — A charger with unusable settings is no longer silently missing
+- When the settings of an EV charger cannot be used (for example a required entity is missing after an update), Control now says so in *Repairs*, with the charger's name and the reason, instead of only leaving it out of the panel.
+- The panel and the diagnostics get the list of such chargers, so they can show them with the reason.
+
 ### 0.1.87 — Several runs per appliance, and lighter proposals
 - When an appliance is planned to run more than once (for example washing twice), Control now keeps every run: the panel and the diagnostics show all of them, and after the first run the appliance waits for the next one instead of showing *done*.
 - A proposal in the panel now shows every run, with the first start, the last finish and the costs added up.
