@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.1.91 — The settings of an EVCC charger can be changed again
+- Opening *Change* (or *Reconfigure*) on an EVCC charger failed with an error. It now opens the form, including *Who steers* and the EVCC API key.
+
 ### 0.1.90 — Simulator: Sim EVCC can be steered
 - For testing only: the simulated EVCC now accepts a new mode from Control, as a real EVCC does, and reports the energy charged in the current session. So *Who steers: Control* can be tried without an EVCC.
 
