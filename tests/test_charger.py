@@ -532,7 +532,10 @@ async def test_panel_commands_and_last_session(
 
     # A later date for this session only: that moment, up to the end of ZEPHYR's plan (at least a day
     # ahead); the past and beyond the plan are refused.
-    assert runner.latest_ready_by() - dt_util.utcnow() == timedelta(days=1)  # no plan known
+    ahead = runner.latest_ready_by() - dt_util.utcnow()
+    assert (
+        timedelta(days=1) < ahead <= timedelta(days=1, minutes=15) and runner.latest_ready_by().minute % 15 == 0
+    )  # no plan known: a day, on the quarter
     first = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
     zephyr.timeline = [{"start": (first + timedelta(minutes=15 * i)).isoformat(), "buy": 0.25} for i in range(4 * 24 * 3)]
     assert runner.overview is not None
@@ -831,3 +834,21 @@ async def test_a_charger_with_unusable_settings_is_shown_not_dropped(hass: HomeA
     await client.receive_json()
     data = (await client.receive_json())["event"]
     assert data["unusable"] == [{"id": "01BROKEN", "name": "Laadpaal", "kind": "charger", "error": "charger_entities_required"}]
+
+
+async def test_an_idle_charger_sends_the_panel_nothing_new(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """Nothing changes, so no new snapshot: the latest *ready by* moved every step, and the panel redrew every 10 s."""
+    from homeassistant.helpers.dispatcher import async_dispatcher_connect
+
+    from custom_components.zephyr_control.const import SIGNAL_UPDATE
+
+    Zephyr(hass, ALL)
+    peblar = Peblar(hass)
+    await _setup(hass)
+    peblar.register()
+    await _tick(hass, freezer)
+    sent: list[int] = []
+    async_dispatcher_connect(hass, SIGNAL_UPDATE, lambda: sent.append(1))
+    for _ in range(12):
+        await _tick(hass, freezer)
+    assert len(sent) <= 2  # at most a quarter boundary
