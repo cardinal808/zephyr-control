@@ -2,9 +2,9 @@
 import type { ApplianceView, ChargerView, ClimateView, EvccView, Snapshot } from "../api";
 import { savedOf } from "../overview-rules";
 
-/** How a block is drawn: window (light), planned (full), running, shadow (outlined),
+/** How a block is drawn: planned (full), running, shadow (outlined),
  * external (dashed: the plan of EVCC or the car's app), avoid (striped: off at an expensive moment). */
-export type LaneBlockKind = "window" | "planned" | "running" | "shadow" | "external" | "avoid";
+export type LaneBlockKind = "planned" | "running" | "shadow" | "external" | "avoid";
 
 export interface LaneBlock {
   start: string;
@@ -31,6 +31,8 @@ export interface DeviceLane {
   readyBy: string | null;
   /** An appliance that can be planned or has a plan: the lane opens the plan dialog. */
   plannable: boolean;
+  /** Until when it may run: not drawn (mock 20-12, only use on the lanes), named when the lane opens. */
+  until: string | null;
 }
 
 const APPLIANCE_KIND: Record<string, string> = {
@@ -87,13 +89,12 @@ export function applianceLane(d: Snapshot, a: ApplianceView): DeviceLane {
     if (valid(run)) blocks.push({ ...run, kind: "running" });
     note = "running";
   } else if (["planned", "waiting", "shadow"].includes(a.state)) {
-    const win = { start: a.window_start, end: a.window_end };
-    if (valid(win)) blocks.push({ ...win, kind: "window" });
     const run = { start: a.planned_start, end: a.planned_finish };
     if (valid(run)) blocks.push({ ...run, kind: shadow ? "shadow" : "planned" });
     if (blocks.length) note = shadow ? "shadow" : "plan";
   }
-  const shown = firstOf(blocks, ["running", "planned", "shadow"]) ?? firstOf(blocks, ["window"]);
+  const shown = firstOf(blocks, ["running", "planned", "shadow"]);
+  const win = { start: a.window_start, end: a.window_end };
   return {
     id: a.id,
     name: a.name,
@@ -106,6 +107,7 @@ export function applianceLane(d: Snapshot, a: ApplianceView): DeviceLane {
     saving: note === "plan" ? savedOf(a) : null,
     readyBy: note === "plan" || note === "shadow" ? readyByIso(d.now, a.done_by) : null,
     plannable: true,
+    until: blocks.length && valid(win) ? win.end : null,
   };
 }
 
@@ -140,6 +142,7 @@ export function chargerLane(d: Snapshot, c: ChargerView): DeviceLane {
     saving: null,
     readyBy: blocks.length ? readyByIso(d.now, c.ready_by) : null,
     plannable: false,
+    until: null,
   };
 }
 
@@ -159,6 +162,7 @@ export function evccLane(e: EvccView): DeviceLane {
     saving: null,
     readyBy: null,
     plannable: false,
+    until: null,
   };
 }
 
@@ -202,6 +206,7 @@ export function climateLane(d: Snapshot, c: ClimateView): DeviceLane {
     saving: null,
     readyBy: null,
     plannable: false,
+    until: null,
   };
 }
 

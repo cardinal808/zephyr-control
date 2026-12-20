@@ -307,7 +307,18 @@
       "phases": "{n} fasen",
       "note": "Control vraagt; jouw automation schakelt. Control schrijft zelf niets naar de laadpaal."
     },
-    "by_automation": "via je eigen automation"
+    "by_automation": "via je eigen automation",
+    "row": {
+      "charges": "laadt {time}",
+      "charging_now": "laadt nu {power}",
+      "app_charges": "app laadt {time}",
+      "mode": {
+        "plan": "Plan",
+        "now": "Nu",
+        "solar": "Zon",
+        "off": "Uit"
+      }
+    }
   },
   "overview": {
     "next24": "Komende 24 uur",
@@ -589,5 +600,8 @@
     "text": "Doet een apparaat niet wat je verwacht? Download de diagnose en stuur hem mee met je melding. Er staan geen namen, entiteiten, serienummers of adressen in.",
     "button": "Diagnose downloaden",
     "done": "Gedownload: {file}"
+  },
+  "charging": {
+    "title": "Laden"
   }
 }

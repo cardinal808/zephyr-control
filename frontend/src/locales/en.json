@@ -307,7 +307,18 @@
       "phases": "{n} phases",
       "note": "Control asks; your automation switches. Control writes nothing to the charger itself."
     },
-    "by_automation": "through your own automation"
+    "by_automation": "through your own automation",
+    "row": {
+      "charges": "charges {time}",
+      "charging_now": "charging now {power}",
+      "app_charges": "app charges {time}",
+      "mode": {
+        "plan": "Plan",
+        "now": "Now",
+        "solar": "Sun",
+        "off": "Off"
+      }
+    }
   },
   "overview": {
     "next24": "Next 24 hours",
@@ -589,5 +600,8 @@
     "text": "Does a device not do what you expect? Download the diagnostics and send them with your report. They contain no names, entities, serial numbers or addresses.",
     "button": "Download diagnostics",
     "done": "Downloaded: {file}"
+  },
+  "charging": {
+    "title": "Charging"
   }
 }

@@ -22,13 +22,14 @@ const snap = (over: Partial<Snapshot>): Snapshot => ({
 });
 
 describe("device lanes", () => {
-  it("draws the window light and the chosen run solid, with cost, saving and ready by", () => {
+  it("draws only the chosen run (no window), with cost, saving, ready by and until when it may run", () => {
     const [l] = deviceLanes(snap({ appliances: [appliance({
       state: "planned", window_start: "2026-12-18T21:30:00Z", window_end: "2026-12-19T06:00:00Z",
       planned_start: "2026-12-19T00:15:00Z", planned_finish: "2026-12-19T02:20:00Z",
       cost_eur: 0.21, cost_now_eur: 0.35, done_by: "07:00",
     })] }));
-    expect(l.blocks.map((b) => b.kind)).toEqual(["window", "planned"]);
+    expect(l.blocks.map((b) => b.kind)).toEqual(["planned"]);
+    expect(l.until).toBe("2026-12-19T06:00:00Z");
     expect(l.note).toBe("plan");
     expect(l.start).toBe("2026-12-19T00:15:00Z");
     expect(l.cost).toBe(0.21);

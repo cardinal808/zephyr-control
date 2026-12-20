@@ -27,6 +27,7 @@ import { element } from "./define";
 import { readyByText } from "./ready-by";
 import { clock, euro, hhmm } from "./format";
 import { t, type Lang } from "./i18n";
+import { kindBadge } from "./kinds";
 import { theme } from "./theme";
 import type { Hass } from "./types";
 
@@ -41,8 +42,11 @@ export class ChargerCard extends LitElement {
   @property({ attribute: false }) data: Snapshot | null = null;
   @property({ attribute: false }) charger: ChargerView | null = null;
   @property({ type: Boolean, reflect: true }) dark = false;
+  /** A row in *Laden* on the overview (mock 20-12): the details open by tapping it. */
+  @property({ type: Boolean, reflect: true }) compact = false;
 
   @state() private busy = false;
+  @state() private open = false;
   @state() private error = "";
   @state() private adjusting = false;
   /** The mode just chosen, shown at once until Control confirms it. */
@@ -88,6 +92,7 @@ export class ChargerCard extends LitElement {
     const c = this.charger;
     const d = this.data;
     if (!c || !d) return html``;
+    if (this.compact) return this.row(c, d);
     const lang = this.language;
     const loc = this.locale;
     const session = c.state !== "idle";
@@ -262,6 +267,120 @@ export class ChargerCard extends LitElement {
         ${c.cloud ? html`<div class="cloud muted small">${CLOUD}${t(lang, "charger.cloud")}</div>` : nothing}
         ${this.error ? html`<div class="note bad">${this.error}</div>` : nothing}
       </section>
+      ${this.adjusting
+        ? html`<zephyr-control-charger-dialog
+            .hass=${this.hass}
+            .language=${lang}
+            .charger=${c}
+            ?dark=${this.dark}
+            @closed=${() => (this.adjusting = false)}
+          ></zephyr-control-charger-dialog>`
+        : nothing}
+    `;
+  }
+
+  /** *Laden* (mock 20-12): one row with what it does, the modes and *Adjust*; the rest on tapping it.
+   * The plan's blocks are in the planner's lane above, so the row has no bar of its own. */
+  private row(c: ChargerView, d: Snapshot): TemplateResult {
+    const lang = this.language;
+    const loc = this.locale;
+    const session = c.state !== "idle";
+    const external = c.control === "external";
+    const active = c.state === "blocked" ? this.chosen : (this.chosen ?? c.mode);
+    const readyText = readyByText(c, loc);
+    const ready = readyText ? t(lang, readyText.key, readyText.params) : null;
+    const power = c.state === "done" || c.reason === "full_or_absent" ? null : kw(c.power_w, loc);
+    const pct = progressOf(c);
+    const windowLine = external ? null : windowsText(windowsOf(c.blocks), t(lang, "charger.and"));
+    const parts: string[] = [];
+    if (c.car) parts.push(c.car.name);
+    if (session) {
+      if (ready) parts.push(ready);
+      if (c.goal !== null && (c.mode === "plan" || c.mode === "solar"))
+        parts.push(c.goal_unit === "%" ? t(lang, "charger.goal_soc", { n: c.goal }) : t(lang, "charger.goal_kwh", { n: c.goal }));
+      if (c.state === "charging" && power) parts.push(t(lang, "charger.row.charging_now", { power }));
+      else if (windowLine && c.state !== "done") parts.push(t(lang, "charger.row.charges", { time: windowLine }));
+      if (c.mode === "plan" && c.cost_eur !== null) parts.push(euro(c.cost_eur, loc));
+    } else if (c.last_session?.energy_kwh != null) {
+      parts.push(
+        t(lang, "charger.last_session", {
+          energy: kwh(c.last_session.energy_kwh, loc) ?? "",
+          time: clock(c.last_session.finished_at ?? null, loc) ?? "",
+        }),
+      );
+    }
+    if (external && c.external_window)
+      parts.push(t(lang, "charger.row.app_charges", { time: `${hhmmOf(c.external_window.start)} – ${hhmmOf(c.external_window.end)}` }));
+    const notes = notesOf(c, d.chargers ?? []);
+    // A problem stays in sight; the rest is in the details.
+    const shown = this.open ? notes : notes.filter((n) => n.tone === "bad");
+    return html`
+      <div class="row">
+        <button
+          type="button"
+          class="what"
+          aria-expanded=${this.open ? "true" : "false"}
+          @click=${() => (this.open = !this.open)}
+        >
+          ${kindBadge("charger", 32)}
+          <span class="lines">
+            <span class="name"><b>${titleOf(c)}</b><span class="chip ${chargerTone(c)}">${t(lang, chipKey(c))}</span></span>
+            ${parts.length ? html`<span class="muted small">${parts.join(" · ")}</span>` : nothing}
+            ${session && pct !== null
+              ? html`<span class="track thin" aria-hidden="true"><span class="fill" style="width:${pct}%"></span></span>`
+              : nothing}
+          </span>
+        </button>
+        <span class="acts">
+          ${external
+            ? nothing
+            : html`<span class="seg" role="group" aria-label=${t(lang, "charger.modes")}>
+                ${MODES.map(
+                  (m) => html`<button
+                    class="mode ${m === active ? "on" : ""}"
+                    aria-pressed=${m === active ? "true" : "false"}
+                    title=${t(lang, `charger.mode.${m}`)}
+                    ?disabled=${this.busy}
+                    @click=${() => this.mode(m)}
+                  >
+                    ${t(lang, `charger.row.mode.${m}`)}
+                  </button>`,
+                )}
+              </span>`}
+          ${session && !external && (c.mode === "plan" || c.mode === "solar")
+            ? html`<button class="small-btn" @click=${() => (this.adjusting = true)}>${t(lang, "charger.adjust")}…</button>`
+            : nothing}
+        </span>
+      </div>
+      ${shown.map((n) => this.note(n.key, n.tone, c, ready))}
+      ${this.open
+        ? html`<div class="details">
+            ${this.cars(c)}
+            ${this.request(c)}
+            ${c.shadow && !external && c.target_w && c.state !== "done" && session
+              ? wouldLine(t(lang, "shadow_mode.would"), t(lang, "shadow_mode.would_charge", { power: kw(c.target_w, loc) ?? "" }))
+              : nothing}
+            ${external ? this.external(c) : nothing}
+            ${session && pct !== null
+              ? html`<span class="small">${t(lang, "charger.charged_of", {
+                  charged: kwh(c.charged_kwh, loc) ?? "",
+                  total: kwh((c.charged_kwh ?? 0) + (c.remaining_kwh ?? 0), loc) ?? "",
+                })}</span>`
+              : nothing}
+            ${session ? this.stats(c) : nothing}
+            ${!session && !external
+              ? html`<span class="muted small"
+                  >${c.assumed_connected
+                    ? t(lang, "charger.assumed_hint", { time: ready ?? "" })
+                    : ready
+                      ? t(lang, "charger.connect_hint", { time: ready })
+                      : t(lang, "charger.connect_hint_plain")}</span
+                >`
+              : nothing}
+            ${c.cloud ? html`<div class="cloud muted small">${CLOUD}${t(lang, "charger.cloud")}</div>` : nothing}
+          </div>`
+        : nothing}
+      ${this.error ? html`<div class="note bad">${this.error}</div>` : nothing}
       ${this.adjusting
         ? html`<zephyr-control-charger-dialog
             .hass=${this.hass}
@@ -757,6 +876,104 @@ export class ChargerCard extends LitElement {
           font-size: 28px;
         }
       }
-    `,
+          :host([compact]) {
+        display: grid;
+        gap: 8px;
+        padding: 10px 0;
+        border-top: 1px solid var(--z-border);
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 12px;
+      }
+      button.what {
+        flex: 1 1 260px;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      .lines {
+        display: grid;
+        gap: 2px;
+        min-width: 0;
+        flex: 1;
+      }
+      .name {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 8px;
+      }
+      .name b {
+        font-weight: 600;
+      }
+      .name .chip {
+        padding: 3px 10px;
+        font-size: 12px;
+      }
+      .track.thin {
+        display: block;
+        height: 6px;
+        max-width: 360px;
+        margin-top: 4px;
+      }
+      .track.thin .fill {
+        display: block;
+        background: var(--z-k-charger-fg);
+      }
+      .acts {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-left: auto;
+      }
+      .seg {
+        display: inline-flex;
+        gap: 2px;
+        padding: 3px;
+        border-radius: 12px;
+        border: 1px solid var(--z-border);
+        background: var(--z-bg);
+      }
+      .seg .mode {
+        min-height: 36px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 9px;
+      }
+      .seg .mode.on {
+        background: var(--z-accent);
+        color: var(--z-on-accent);
+        font-weight: 600;
+      }
+      .details {
+        margin-left: 44px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        border: 1px solid var(--z-border);
+        background: var(--z-bg);
+        display: grid;
+        gap: 10px;
+      }
+      @media (max-width: 600px) {
+        .details {
+          margin-left: 0;
+        }
+        .acts {
+          margin-left: 0;
+        }
+      }
+`,
   ];
 }
