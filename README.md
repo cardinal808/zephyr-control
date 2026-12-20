@@ -17,6 +17,11 @@
 
 > **Status: in development.** ZEPHYR Control works and is being tested on real installations, but is not finished. Expect changes. See the [CHANGELOG](CHANGELOG.md) for what changed.
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/cardinal808/zephyr-control/main/docs/screenshot.png" alt="The ZEPHYR Control panel: prices and plan for today and tomorrow, the devices in the plan, charging, appliances and climate" width="800">
+  <br><sub>The ZEPHYR Control panel (example data).</sub>
+</p>
+
 ## What it does
 
 **Starts your appliances**
