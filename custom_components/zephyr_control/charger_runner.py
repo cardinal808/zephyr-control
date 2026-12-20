@@ -437,7 +437,11 @@ class ChargerRunner:
         forecast days), and at least a day ahead."""
         now = dt_util.utcnow()
         horizon = self.overview.horizon_end if self.overview is not None else None
-        return max(horizon or now, now + READY_BY_ALWAYS)
+        # A day ahead, on the next quarter: a moment that moves every step would send the panel a
+        # new snapshot every 10 s (and make it draw everything again).
+        ahead = now + READY_BY_ALWAYS
+        ahead = ahead.replace(second=0, microsecond=0) + timedelta(minutes=(15 - ahead.minute % 15) % 15 or 15)
+        return max(horizon or now, ahead)
 
     async def async_set_car(self, car_id: str | None) -> None:
         """The car at this charger for this session (and the default for the next, until unplugged)."""
