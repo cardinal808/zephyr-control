@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.1.93 — The panel no longer redraws every 10 seconds
+- An EV charger sent the panel new data every 10 seconds even when nothing changed, because the latest allowed *Ready by* moved along with the clock. The panel then redrew everything, which could make it flicker. It now moves per quarter of an hour.
+
 ### 0.1.92 — Panel: everything on the overview
 - The tab *Charger* is gone. Chargers and EVCC loadpoints are rows in a new card *Charging* on the overview, like *Appliances*: status, car, ready by, goal, when it charges and the cost, a thin progress bar, the modes (Plan / Now / Sun / Off) and *Adjust…*. Tap a row for the details (car, what Control asks, progress, planned energy, cost, on time).
 - The overview no longer has a tile for the charger, and *Prices and plan* no longer says that tomorrow's prices are not known yet (the striped bars show it).
