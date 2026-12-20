@@ -7,7 +7,7 @@ import type { Snapshot } from "./api";
 import "./charger";
 import { element } from "./define";
 import "./evcc";
-import { t, type Lang } from "./i18n";
+import { t, unusableText, type Lang } from "./i18n";
 import { theme } from "./theme";
 import type { Hass } from "./types";
 
@@ -20,7 +20,8 @@ export class ChargeList extends LitElement {
 
   override render(): TemplateResult | typeof nothing {
     const d = this.data;
-    if (!d || (!d.chargers?.length && !d.evcc?.length)) return nothing;
+    const broken = (d?.unusable ?? []).filter((u) => u.kind === "charger");
+    if (!d || (!d.chargers?.length && !d.evcc?.length && !broken.length)) return nothing;
     return html`<section class="card">
       <h2>${t(this.language, "charging.title")}</h2>
       ${(d.chargers ?? []).map(
@@ -43,6 +44,17 @@ export class ChargeList extends LitElement {
           ?dark=${this.dark}
         ></zephyr-control-evcc>`,
       )}
+      ${broken.map(
+        (u) => html`<div class="broken">
+          <div class="what">
+            <span class="name">${u.name} <span class="chip bad">${t(this.language, "unusable.chip")}</span></span>
+            <span class="muted small">${unusableText(this.language, u.error)}</span>
+          </div>
+          <button @click=${() => this.dispatchEvent(new CustomEvent("open-settings", { bubbles: true, composed: true }))}>
+            ${t(this.language, "unusable.fix")}
+          </button>
+        </div>`,
+      )}
     </section>`;
   }
 
@@ -60,6 +72,45 @@ export class ChargeList extends LitElement {
         display: grid;
         color: var(--z-text);
         font-family: var(--z-font);
+      }
+      .broken {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 0;
+        border-top: 1px solid var(--z-border);
+      }
+      .broken .what {
+        display: grid;
+        gap: 2px;
+        flex: 1;
+      }
+      .broken .name {
+        font-weight: 600;
+      }
+      .chip.bad {
+        font-size: 12px;
+        font-weight: 500;
+        margin-left: 6px;
+        padding: 2px 10px;
+        border-radius: 999px;
+        background: var(--z-bad-bg, rgba(220, 80, 80, 0.18));
+        color: var(--z-bad, #e57373);
+      }
+      .muted {
+        color: var(--z-muted);
+      }
+      .small {
+        font-size: 13px;
+      }
+      button {
+        font: inherit;
+        color: var(--z-text);
+        background: transparent;
+        border: 1px solid var(--z-border);
+        border-radius: 8px;
+        padding: 6px 12px;
+        cursor: pointer;
       }
       h2 {
         margin: 0 0 10px;

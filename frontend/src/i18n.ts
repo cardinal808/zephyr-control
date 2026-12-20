@@ -30,3 +30,9 @@ export function t(
     name in params ? String(params[name]) : match,
   );
 }
+
+/** Why a charger's settings cannot be used: the form's own text for a known key, else a general line. */
+export function unusableText(lang: Lang, error: string): string {
+  const known = t(lang, `unusable.error.${error}`);
+  return known === `unusable.error.${error}` ? t(lang, "unusable.other") : known;
+}
