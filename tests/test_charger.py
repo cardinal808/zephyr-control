@@ -532,7 +532,10 @@ async def test_panel_commands_and_last_session(
 
     # A later date for this session only: that moment, up to the end of ZEPHYR's plan (at least a day
     # ahead); the past and beyond the plan are refused.
-    assert runner.latest_ready_by() - dt_util.utcnow() == timedelta(days=1)  # no plan known
+    ahead = runner.latest_ready_by() - dt_util.utcnow()
+    assert (
+        timedelta(days=1) < ahead <= timedelta(days=1, minutes=15) and runner.latest_ready_by().minute % 15 == 0
+    )  # no plan known: a day, on the quarter
     first = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
     zephyr.timeline = [{"start": (first + timedelta(minutes=15 * i)).isoformat(), "buy": 0.25} for i in range(4 * 24 * 3)]
     assert runner.overview is not None
