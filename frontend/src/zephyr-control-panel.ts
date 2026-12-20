@@ -24,10 +24,8 @@ import "./ready-list";
 import "./climate-list";
 import { dearBlocks, isRowAirco } from "./climate-list";
 import { CHANGED_EVENT } from "./settings";
-import "./charger";
-import { readyByText } from "./ready-by";
+import "./charge-list";
 import "./climate";
-import "./evcc";
 import { clock, euro } from "./format";
 import { language, t, type Lang } from "./i18n";
 import { theme } from "./theme";
@@ -63,7 +61,7 @@ export class ZephyrControlPanel extends LitElement {
   @state() private data: Snapshot | null = null;
   @state() private status: "loading" | "ok" | "reloading" | "not_loaded" = "loading";
   @state() private planning: string | null = null;
-  @state() private tab: "appliances" | "charger" | "settings" = "appliances";
+  @state() private tab: "appliances" | "settings" = "appliances";
   @state() private adding = false;
   @state() private shadowBusy = false;
   @state() private planView: PlanViewState = { kind: "unknown" };
@@ -220,15 +218,6 @@ export class ZephyrControlPanel extends LitElement {
           >
             ${t(lang, "tabs.overview")}
           </button>
-          ${this.data?.chargers?.length || this.data?.evcc?.length
-            ? html`<button
-                class="tab ${this.tab === "charger" ? "on" : ""}"
-                aria-pressed=${this.tab === "charger" ? "true" : "false"}
-                @click=${() => (this.tab = "charger")}
-              >
-                ${t(lang, "tabs.charger")}
-              </button>`
-            : nothing}
           <button
             class="tab ${this.tab === "settings" ? "on" : ""}"
             aria-pressed=${this.tab === "settings" ? "true" : "false"}
@@ -261,25 +250,7 @@ export class ZephyrControlPanel extends LitElement {
                 }
               }}
             ></zephyr-control-settings>`
-          : this.tab === "charger" && (this.data?.chargers?.length || this.data?.evcc?.length)
-            ? html`<div class="chargers ${(this.data.chargers?.length ?? 0) + (this.data.evcc?.length ?? 0) > 1 ? "two" : ""}">${(this.data.chargers ?? []).map(
-                (c) => html`<zephyr-control-charger
-                  .hass=${this.hass}
-                  .language=${lang}
-                  .data=${this.data}
-                  .charger=${c}
-                  ?dark=${Boolean(this.hass?.themes?.darkMode)}
-                ></zephyr-control-charger>`,
-              )}${(this.data.evcc ?? []).map(
-                (e) => html`<zephyr-control-evcc
-                  .hass=${this.hass}
-                  .language=${lang}
-                  .evcc=${e}
-                  .now=${this.data!.now}
-                  ?dark=${Boolean(this.hass?.themes?.darkMode)}
-                ></zephyr-control-evcc>`,
-              )}</div>`
-            : this.body(lang)}
+          : this.body(lang)}
       </main>
       ${planning
         ? html`<zephyr-control-plan-dialog
@@ -319,6 +290,12 @@ export class ZephyrControlPanel extends LitElement {
         : nothing}
       ${this.summary(lang, d)}
       ${this.pricesPlan(lang, d)}
+      <zephyr-control-charge-list
+        .hass=${this.hass}
+        .language=${lang}
+        .data=${d}
+        ?dark=${Boolean(this.hass?.themes?.darkMode)}
+      ></zephyr-control-charge-list>
       <zephyr-control-ready
         .hass=${this.hass}
         .language=${lang}
@@ -384,16 +361,7 @@ export class ZephyrControlPanel extends LitElement {
         ),
       );
     }
-    if (charger) {
-      const value =
-        charger.soc != null
-          ? `${Math.round(charger.soc)}%`
-          : charger.shadow && charger.state === "charging"
-            ? t(lang, "shadow_mode.would_charge_window")
-            : t(lang, `charger.state.${charger.state}`);
-      const ready = readyByText(charger, this.locale);
-      tiles.push(tile(t(lang, "tabs.charger"), value, ready ? t(lang, ready.key, ready.params) : null));
-    }
+    // The charger has its row in *Laden* (mock 20-12): no tile of its own.
     const saved = d.today?.saved_eur;
     if (saved != null) tiles.push(tile(t(lang, "overview.saved_today"), euro(saved, loc), t(lang, "overview.vs_now"), true));
     else if (d.today?.cost_eur != null) tiles.push(tile(t(lang, "overview.today"), euro(d.today.cost_eur, loc), null));

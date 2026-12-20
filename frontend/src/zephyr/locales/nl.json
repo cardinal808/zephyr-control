@@ -91,7 +91,7 @@
     "planned": "Gepland",
     "saves": "scheelt {value}",
     "lanes_title": "Apparaten in het plan",
-    "lanes_hint": "licht = mag draaien · vol = gekozen · streep = klaar om",
+    "lanes_hint": "vol = gepland · omlijnd = alleen plannen · gestreept = uit bij duur · streep = klaar om",
     "lane_nothing": "niets gepland",
     "lane_plan": "Plannen…",
     "lane_running": "bezig",
@@ -107,12 +107,12 @@
     "legend_normal": "normaal",
     "legend_dear": "duur",
     "legend_lane_planned": "gekozen",
-    "legend_lane_window": "mag draaien",
     "legend_lane_shadow": "alleen plannen",
     "legend_lane_external": "plan van EVCC of de app",
     "legend_lane_avoid": "uit op dure momenten",
     "lane_change": "Wijzigen…",
-    "lanes_tap": "Tik op een rij voor tijd en kosten."
+    "lanes_tap": "Tik op een rij voor tijd en kosten.",
+    "lane_until": "mag draaien tot {time}"
   },
   "action": {
     "standby": "Stand-by",

@@ -230,7 +230,7 @@ export class ZephyrControlPricesPlan extends LitElement {
             </div>`
           : nothing}
       </div>
-      ${this.notes(view, tomorrow)}
+      ${this.notes(view)}
       ${quarters.length ? this.chart(quarters) : html`<p class="empty">${this.tr("plan.no_quarters")}</p>`}
       ${this.legend(quarters)}
       <slot></slot>
@@ -333,10 +333,7 @@ export class ZephyrControlPricesPlan extends LitElement {
     </div>`;
   }
 
-  private notes(
-    view: PlanView,
-    tomorrow: PriceStats | null,
-  ): TemplateResult | typeof nothing {
+  private notes(view: PlanView): TemplateResult | typeof nothing {
     const notes: TemplateResult[] = [];
     const forced = forceChargeLine(view, Date.now(), this.timeZone);
     if (forced && view.force_charge)
@@ -365,19 +362,7 @@ export class ZephyrControlPricesPlan extends LitElement {
       notes.push(html`<p class="note warn">${this.tr("plan.no_prices")}</p>`);
     if (view.state === "price_reserve")
       notes.push(html`<p class="note">${this.tr("plan.reserve")}</p>`);
-    if (!tomorrow && this.period !== "today") {
-      // With the forecast in use, tomorrow's striped quarters are the forecast, not today's pattern.
-      const fc = view.price_forecast;
-      const key =
-        fc?.mode === "use" && fc.slots.length
-          ? "plan.indicative_forecast"
-          : "plan.indicative";
-      notes.push(
-        html`<p class="note">
-          ${this.tr(key, { name: fc?.source?.name ?? "jeroen.nl" })}
-        </p>`,
-      );
-    }
+    // No notice that tomorrow's prices are not known yet (mock 20-12): the striped bars say so.
     // Negative export prices ahead while nothing is curtailed (B45): one notice with a link to the setting.
     const neg =
       view.curtail_mode === "curtail_off"
@@ -590,6 +575,7 @@ export class ZephyrControlPricesPlan extends LitElement {
       if (l.start && l.end) parts.push(`${time(l.start)} – ${time(l.end)}`);
       if (l.cost !== null) parts.push(euro(l.cost, this.locale));
       if (l.saving !== null) parts.push(this.tr("plan.saves", { value: euro(l.saving, this.locale) }));
+      if (l.until) parts.push(this.tr("plan.lane_until", { time: time(l.until) }));
       return parts.join(" · ");
     };
     const lane = (l: DeviceLane): TemplateResult => {
@@ -815,7 +801,7 @@ export class ZephyrControlPricesPlan extends LitElement {
       ${this.lanes.length
         ? group(
             "plan.lanes_title",
-            html`${lane("planned", "plan.legend_lane_planned")}${lane("window", "plan.legend_lane_window")}${lane(
+            html`${lane("planned", "plan.legend_lane_planned")}${lane(
               "shadow",
               "plan.legend_lane_shadow",
             )}${lane("external", "plan.legend_lane_external")}${lane("avoid", "plan.legend_lane_avoid")}<span class="li"
@@ -1001,10 +987,6 @@ export class ZephyrControlPricesPlan extends LitElement {
       .lb.planned,
       .lb.running {
         background: var(--k);
-      }
-      .lb.window {
-        background: var(--k);
-        opacity: 0.25;
       }
       .lb.shadow {
         border: 1.5px solid var(--k);

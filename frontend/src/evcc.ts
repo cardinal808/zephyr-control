@@ -1,7 +1,7 @@
 // The EVCC card in the tab *Laadpaal* (OPDRACHT-control-ui-evcc, mock approved 12-12): EVCC's
 // state and plan, the power now, grid conflicts, the saving and warnings. No controls: EVCC steers.
 import { LitElement, css, html, nothing, type TemplateResult } from "lit";
-import { property } from "lit/decorators.js";
+import { property, state } from "lit/decorators.js";
 
 import type { EvccView } from "./api";
 import { hhmmOf, kw, kwh } from "./charger-rules";
@@ -26,6 +26,10 @@ export class ZephyrControlEvcc extends LitElement {
   @property({ attribute: false }) evcc: EvccView | null = null;
   @property({ attribute: false }) now = "";
   @property({ type: Boolean, reflect: true }) dark = false;
+  /** A row in *Laden* on the overview (mock 20-12): the details open by tapping it. */
+  @property({ type: Boolean, reflect: true }) compact = false;
+
+  @state() private open = false;
 
   private get locale(): string {
     return this.hass?.locale?.language ?? this.hass?.language ?? "en";
@@ -57,6 +61,45 @@ export class ZephyrControlEvcc extends LitElement {
     if (e.state !== "unreachable" && (e.charging || e.connected)) stats.push([t(lang, "evcc.power_now"), kw(e.power_w ?? 0, loc) ?? "", false]);
     if (ready && windows.length) stats.push([t(lang, "evcc.ready"), ready, false]);
     if (saving != null && saving > 0) stats.push([t(lang, "evcc.saved"), euro(saving, loc), true]);
+    if (this.compact) {
+      const line = [...sub];
+      if (plan) line.push(t(lang, "charger.row.charges", { time: plan }));
+      const notes = evccNotes(e);
+      return html`<button
+          type="button"
+          class="what"
+          aria-expanded=${this.open ? "true" : "false"}
+          @click=${() => (this.open = !this.open)}
+        >
+          ${kindBadge("charger", 32)}
+          <span class="lines">
+            <span class="name"><b>${e.name}</b><span class="chip ${chip.tone}">${t(lang, chip.key)}</span></span>
+            <span class="muted small">${line.join(" · ")}</span>
+          </span>
+        </button>
+        ${notes
+          .filter((n) => n.tone !== "info")
+          .map((n) => html`<div class="note ${n.tone}">${t(lang, n.key)}</div>`)}
+        ${this.open
+          ? html`<div class="details">
+              ${stats.length
+                ? html`<div class="stats">
+                    ${stats.map(
+                      ([l, v, good]) => html`<div class="stat"><span class="muted small">${l}</span><span class="value ${good ? "good" : ""}">${v}</span></div>`,
+                    )}
+                  </div>`
+                : nothing}
+              ${(e.conflicts ?? []).map(
+                (c) => html`<div class="note warn">
+                  ${t(lang, "evcc.note.grid_limit", { from: hhmmOf(c.start) ?? "", to: hhmmOf(c.end) ?? "" })}
+                </div>`,
+              )}
+              ${notes.filter((n) => n.tone === "info").map((n) => html`<div class="note">${t(lang, n.key)}</div>`)}
+              ${e.state === "no_car" ? html`<span class="muted small">${t(lang, "evcc.no_car")}</span>` : nothing}
+              ${e.state !== "unreachable" ? html`<span class="muted small">${t(lang, "evcc.not_steered")}</span>` : nothing}
+            </div>`
+          : nothing}`;
+    }
     return html`<section class="card">
       <div class="head">
         ${kindBadge("charger")}
@@ -196,7 +239,61 @@ export class ZephyrControlEvcc extends LitElement {
         background: var(--z-bad-bg);
         color: var(--z-bad-text);
       }
-    `,
+          :host([compact]) {
+        display: grid;
+        gap: 8px;
+        padding: 10px 0;
+        border-top: 1px solid var(--z-border);
+        color: var(--z-text);
+        font-family: var(--z-font);
+      }
+      button.what {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      .lines {
+        display: grid;
+        gap: 2px;
+        min-width: 0;
+        flex: 1;
+      }
+      .name {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 8px;
+      }
+      .name b {
+        font-weight: 600;
+      }
+      .name .chip {
+        padding: 3px 10px;
+        font-size: 12px;
+      }
+      .details {
+        margin-left: 44px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        border: 1px solid var(--z-border);
+        background: var(--z-bg);
+        display: grid;
+        gap: 10px;
+      }
+      @media (max-width: 600px) {
+        .details {
+          margin-left: 0;
+        }
+      }
+`,
   ];
 }
 

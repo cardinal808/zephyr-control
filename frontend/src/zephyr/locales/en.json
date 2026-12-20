@@ -91,7 +91,7 @@
     "planned": "Planned",
     "saves": "saves {value}",
     "lanes_title": "Devices in the plan",
-    "lanes_hint": "light = may run · solid = chosen · stripe = ready by",
+    "lanes_hint": "solid = planned · outlined = plan only · striped = off when dear · stripe = ready by",
     "lane_nothing": "nothing planned",
     "lane_plan": "Plan…",
     "lane_running": "running",
@@ -107,12 +107,12 @@
     "legend_normal": "normal",
     "legend_dear": "expensive",
     "legend_lane_planned": "chosen",
-    "legend_lane_window": "may run",
     "legend_lane_shadow": "plan only",
     "legend_lane_external": "plan of EVCC or the app",
     "legend_lane_avoid": "off at expensive moments",
     "lane_change": "Change…",
-    "lanes_tap": "Tap a lane for time and cost."
+    "lanes_tap": "Tap a lane for time and cost.",
+    "lane_until": "may run until {time}"
   },
   "action": {
     "standby": "Standby",
