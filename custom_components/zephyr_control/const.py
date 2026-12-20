@@ -277,6 +277,12 @@ DEFAULT_AVOID_BLOCK: Final = 60
 DEFAULT_AVOID_DAY: Final = 120
 DEFAULT_AVOID_MIN_TEMP: Final = 19.0
 DEFAULT_AVOID_MAX_TEMP: Final = 27.0
+CONF_AVOID_SHORTEST: Final = "avoid_shortest_min"
+"""Off while expensive: a red moment shorter than this is skipped (per airco)."""
+CONF_AVOID_JOIN: Final = "avoid_join_min"
+"""Off while expensive: red blocks at most this far apart are one block (per airco)."""
+DEFAULT_AVOID_SHORTEST: Final = 30
+DEFAULT_AVOID_JOIN: Final = 45
 
 # Shadow mode for all devices: plan, but switch nothing.
 SETTINGS_STORAGE_KEY: Final = f"{DOMAIN}.settings"

@@ -35,9 +35,11 @@ from .const import (
     CONF_AVOID_ACTION,
     CONF_AVOID_BLOCK,
     CONF_AVOID_DAY,
+    CONF_AVOID_JOIN,
     CONF_AVOID_LOWER,
     CONF_AVOID_MAX_TEMP,
     CONF_AVOID_MIN_TEMP,
+    CONF_AVOID_SHORTEST,
     CONF_BATTERY_KWH,
     CONF_BLOCK_BATTERY,
     CONF_BLOCK_BATTERY_W,
@@ -112,11 +114,11 @@ from .const import (
     CONTROL_SWITCH,
     CONTROL_WATER,
     CONTROLS,
-    DEFAULT_AVOID_BLOCK,
-    DEFAULT_AVOID_DAY,
+    DEFAULT_AVOID_JOIN,
     DEFAULT_AVOID_LOWER,
     DEFAULT_AVOID_MAX_TEMP,
     DEFAULT_AVOID_MIN_TEMP,
+    DEFAULT_AVOID_SHORTEST,
     DEFAULT_BOOST_KWH,
     DEFAULT_CLIMATE_READY_BY,
     DEFAULT_CONFIRM_MIN,
@@ -1027,8 +1029,10 @@ def _climate_fields(values: dict[str, Any]) -> dict[Any, Any]:
             )
             boost.update(
                 {
-                    vol.Required(CONF_AVOID_BLOCK, default=values.get(CONF_AVOID_BLOCK, DEFAULT_AVOID_BLOCK)): _box(15, 240, 15, "min"),
-                    vol.Required(CONF_AVOID_DAY, default=values.get(CONF_AVOID_DAY, DEFAULT_AVOID_DAY)): _box(15, 600, 15, "min"),
+                    vol.Required(CONF_AVOID_SHORTEST, default=values.get(CONF_AVOID_SHORTEST, DEFAULT_AVOID_SHORTEST)): _box(
+                        0, 120, 15, "min"
+                    ),
+                    vol.Required(CONF_AVOID_JOIN, default=values.get(CONF_AVOID_JOIN, DEFAULT_AVOID_JOIN)): _box(0, 180, 15, "min"),
                     vol.Required(CONF_AVOID_MIN_TEMP, default=values.get(CONF_AVOID_MIN_TEMP, DEFAULT_AVOID_MIN_TEMP)): _box(
                         10, 25, 0.5, "°C"
                     ),
@@ -1078,7 +1082,7 @@ def _clean_climate(base: dict[str, Any], user_input: dict[str, Any]) -> dict[str
             data[key] = float(data[key])
     if user_input.get(CONF_MAX_BOOSTS) in (None, ""):
         data.pop(CONF_MAX_BOOSTS, None)
-    for key in (CONF_POWER_W, CONF_AVOID_BLOCK, CONF_AVOID_DAY, CONF_MAX_BOOSTS):
+    for key in (CONF_POWER_W, CONF_AVOID_BLOCK, CONF_AVOID_DAY, CONF_AVOID_SHORTEST, CONF_AVOID_JOIN, CONF_MAX_BOOSTS):
         if key in data:
             data[key] = int(data[key])
     return data

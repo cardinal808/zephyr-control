@@ -17,9 +17,11 @@ from .const import (
     CONF_AVOID_ACTION,
     CONF_AVOID_BLOCK,
     CONF_AVOID_DAY,
+    CONF_AVOID_JOIN,
     CONF_AVOID_LOWER,
     CONF_AVOID_MAX_TEMP,
     CONF_AVOID_MIN_TEMP,
+    CONF_AVOID_SHORTEST,
     CONF_BOOST_KWH,
     CONF_CLIMATE,
     CONF_CONTROL,
@@ -47,9 +49,11 @@ from .const import (
     CONTROLS,
     DEFAULT_AVOID_BLOCK,
     DEFAULT_AVOID_DAY,
+    DEFAULT_AVOID_JOIN,
     DEFAULT_AVOID_LOWER,
     DEFAULT_AVOID_MAX_TEMP,
     DEFAULT_AVOID_MIN_TEMP,
+    DEFAULT_AVOID_SHORTEST,
     DEFAULT_BOOST_KWH,
     DEFAULT_CLIMATE_READY_BY,
     DEFAULT_CURVE_BOOST,
@@ -92,6 +96,10 @@ class Climate:
     avoid_action: str = AVOID_OFF
     """At an expensive moment: switch off, or turn the setpoint down by ``avoid_lower`` and back after."""
     avoid_lower: float = DEFAULT_AVOID_LOWER
+    avoid_shortest_min: int = DEFAULT_AVOID_SHORTEST
+    """Off while expensive: skip a red moment shorter than this (minutes)."""
+    avoid_join_min: int = DEFAULT_AVOID_JOIN
+    """Off while expensive: join red blocks at most this many minutes apart."""
     """The boost of a day must be done by then (the evening, before the expensive hours)."""
     zephyr_consumer: str | None = None
     curve_entity: str | None = None
@@ -140,6 +148,8 @@ class Climate:
             avoid_max_temp=float(data.get(CONF_AVOID_MAX_TEMP, DEFAULT_AVOID_MAX_TEMP)),
             avoid_action=str(data[CONF_AVOID_ACTION]) if data.get(CONF_AVOID_ACTION) in AVOID_ACTIONS else AVOID_OFF,
             avoid_lower=float(data.get(CONF_AVOID_LOWER, DEFAULT_AVOID_LOWER)),
+            avoid_shortest_min=int(data.get(CONF_AVOID_SHORTEST, DEFAULT_AVOID_SHORTEST)),
+            avoid_join_min=int(data.get(CONF_AVOID_JOIN, DEFAULT_AVOID_JOIN)),
         )
 
     def as_diagnostics(self) -> dict[str, Any]:

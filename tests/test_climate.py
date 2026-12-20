@@ -17,7 +17,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, async_
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 from test_charger import ALL, Zephyr
 
-from custom_components.zephyr_control.avoid import dear_blocks
+from custom_components.zephyr_control.avoid import dear_blocks, off_blocks
 from custom_components.zephyr_control.climate_runner import ClimateRunner
 from custom_components.zephyr_control.const import DOMAIN, SUBENTRY_CLIMATE
 
@@ -475,7 +475,7 @@ async def test_off_at_an_expensive_moment_and_not_on_again(hass: HomeAssistant, 
     assert modes == ["off"] and runner.state == "avoiding" and runner.reason == "expensive"
     data = runner.as_dict()
     assert data["before_off"] == {"hvac": "heat", "setpoint": 20.0} and data["avoid_until"] is not None
-    assert data["avoid_limits"] == {"block_min": 60, "day_min": 120, "min_temp": 19.0, "max_temp": 27.0}
+    assert data["avoid_limits"] == {"block_min": 60, "day_min": 120, "shortest_min": 30, "join_min": 45, "min_temp": 19.0, "max_temp": 27.0}
     assert data["season"] == "winter" and data["left_off_why"] == "expensive"
     assert len(data["dear_blocks"]) == 1 and data["avoid_blocks"] == data["dear_blocks"]
     assert airco.writes == []  # no boost in an off-block
@@ -757,3 +757,26 @@ async def test_an_infrared_airco_is_refused(hass: HomeAssistant, freezer: Frozen
     hass.states.async_set("climate.test_ir", "heat", {"temperature": 20, "assumed_state": True})
     result = await flows.async_configure(result["flow_id"], {**device, "climate_entity": "climate.test_ir"})
     assert result["errors"] == {"climate_entity": "assumed_state"}
+
+
+def test_off_for_whole_blocks_not_for_every_red_quarter() -> None:
+    """A red quarter alone is not worth it; red blocks close together are one block to be off for."""
+    t0 = datetime(2026, 12, 21, 12, 0, tzinfo=dt_util.UTC)
+    q = timedelta(minutes=15)
+    dear = [
+        (t0, t0 + q),  # 15 minutes alone: skipped
+        (t0 + 8 * q, t0 + 9 * q),  # three short ones with gaps of 30 and 45 minutes: one block
+        (t0 + 11 * q, t0 + 12 * q),
+        (t0 + 15 * q, t0 + 17 * q),
+        (t0 + 25 * q, t0 + 26 * q),  # an hour later and alone: skipped
+    ]
+    assert off_blocks(dear) == [(t0 + 8 * q, t0 + 17 * q)]
+
+
+def test_whole_blocks_follow_the_airco_s_own_settings() -> None:
+    t0 = datetime(2026, 12, 21, 12, 0, tzinfo=dt_util.UTC)
+    q = timedelta(minutes=15)
+    dear = [(t0, t0 + q), (t0 + 4 * q, t0 + 5 * q)]
+    assert off_blocks(dear, join=timedelta(0), shortest=timedelta(0)) == dear  # every red quarter
+    assert off_blocks(dear, join=timedelta(minutes=60), shortest=timedelta(minutes=30)) == [(t0, t0 + 5 * q)]
+    assert off_blocks(dear, join=timedelta(minutes=30), shortest=timedelta(minutes=30)) == []
