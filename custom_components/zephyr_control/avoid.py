@@ -10,7 +10,7 @@
   Control decides this itself; ZEPHYR's ``plan_avoid`` is no longer asked (and cleared once).
 - **Winter only** (October – March): in summer *off while expensive* does nothing.
 - **Off for whole blocks:** red blocks at most 45 minutes apart are one block, and a red moment
-  shorter than 30 minutes is skipped (``off_blocks``): off for a quarter, or on and off again in
+  shorter than 30 minutes is skipped (``off_blocks``; both set per airco): off for a quarter, or on and off again in
   between, is not worth it. ``dear_blocks`` stays what the chart colours; ``avoid_blocks`` is this.
 - **Off** (H6): at the start of a block, ``hvac_mode: off``, only when the airco heats or cools and
   the room is not below the lowest temperature (heating) or above the highest (cooling) (H8).
@@ -85,21 +85,20 @@ def dear_blocks(quarters: list[tuple[datetime, datetime, float | None, bool]]) -
     return blocks
 
 
-OFF_MERGE_GAP: Final = timedelta(minutes=45)
-"""Red blocks this close together are one block to switch off for: on and off again in between is no use."""
-OFF_MIN_BLOCK: Final = timedelta(minutes=30)
-"""A red moment shorter than this is not worth switching off for."""
+def off_blocks(
+    dear: list[tuple[datetime, datetime]], join: timedelta = timedelta(minutes=45), shortest: timedelta = timedelta(minutes=30)
+) -> list[tuple[datetime, datetime]]:
+    """The blocks to switch off for: red blocks at most *join* apart joined, then those shorter than *shortest* dropped.
 
-
-def off_blocks(dear: list[tuple[datetime, datetime]]) -> list[tuple[datetime, datetime]]:
-    """The blocks to switch off for: red blocks with short gaps joined, then the short ones dropped."""
+    Off for a quarter, or on and off again in between, is not worth it. Both are set per airco.
+    """
     joined: list[tuple[datetime, datetime]] = []
     for start, end in sorted(dear):
-        if joined and start - joined[-1][1] <= OFF_MERGE_GAP:
+        if joined and start - joined[-1][1] <= join:
             joined[-1] = (joined[-1][0], max(end, joined[-1][1]))
         else:
             joined.append((start, end))
-    return [(s, e) for s, e in joined if e - s >= OFF_MIN_BLOCK]
+    return [(s, e) for s, e in joined if e - s >= shortest]
 
 
 def view_quarters(view: Any) -> list[tuple[datetime, datetime, float | None, bool]]:
@@ -284,7 +283,8 @@ class Avoider:
             self.blocks = []
             return self._show_left_off(now)
         await self._clear_zephyr()
-        self.blocks = off_blocks(self.dear)
+        c = self.runner.climate
+        self.blocks = off_blocks(self.dear, timedelta(minutes=c.avoid_join_min), timedelta(minutes=c.avoid_shortest_min))
         if not has_prices and self.left_off_since is None:
             r.reason = NO_PRICES
         self.done = {d for d in self.done if (_parse(d) or now) > now - timedelta(days=2)}
@@ -521,6 +521,8 @@ class Avoider:
             "avoid_limits": {
                 "block_min": c.avoid_block_min,
                 "day_min": c.avoid_day_min,
+                "shortest_min": c.avoid_shortest_min,
+                "join_min": c.avoid_join_min,
                 "min_temp": c.avoid_min_temp,
                 "max_temp": c.avoid_max_temp,
             },

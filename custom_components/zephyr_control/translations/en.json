@@ -668,7 +668,9 @@
             "curve_offset_boost": "Offset boost",
             "curve_offset_max": "Highest offset",
             "curve_with_setpoint": "Raise the setpoint too",
-            "max_boosts_per_day": "Boosts per day at most"
+            "max_boosts_per_day": "Boosts per day at most",
+            "avoid_shortest_min": "Shorter than this: not off",
+            "avoid_join_min": "Closer together: one block"
           },
           "data_description": {
             "climate_entity": "The airco or heat pump room unit. Control only boosts while it already heats or cools; it never switches it on or off or changes its mode.",
@@ -687,7 +689,9 @@
             "curve_offset_boost": "How many K Control raises the offset in a boost block.",
             "curve_offset_max": "Never above this; empty: the entity's own maximum.",
             "curve_with_setpoint": "Off: boost only by the offset (when the setpoint steers the room compensation).",
-            "max_boosts_per_day": "Empty: no limit, except for integrations whose cloud counts every call in a daily quota (Viessmann, tado: 4). Each boost writes twice (up and back)."
+            "max_boosts_per_day": "Empty: no limit, except for integrations whose cloud counts every call in a daily quota (Viessmann, tado: 4). Each boost writes twice (up and back).",
+            "avoid_shortest_min": "An expensive moment shorter than this is skipped: off for so short is not worth it. 0 = every red quarter.",
+            "avoid_join_min": "Expensive moments at most this many minutes apart become one block: the airco stays off instead of going on in between. 0 = do not join."
           }
         },
         "climate": {
@@ -715,7 +719,9 @@
             "curve_offset_boost": "Offset boost",
             "curve_offset_max": "Highest offset",
             "curve_with_setpoint": "Raise the setpoint too",
-            "max_boosts_per_day": "Boosts per day at most"
+            "max_boosts_per_day": "Boosts per day at most",
+            "avoid_shortest_min": "Shorter than this: not off",
+            "avoid_join_min": "Closer together: one block"
           },
           "data_description": {
             "climate_entity": "The airco or heat pump room unit. Control only boosts while it already heats or cools; it never switches it on or off or changes its mode.",
@@ -734,7 +740,9 @@
             "curve_offset_boost": "How many K Control raises the offset in a boost block.",
             "curve_offset_max": "Never above this; empty: the entity's own maximum.",
             "curve_with_setpoint": "Off: boost only by the offset (when the setpoint steers the room compensation).",
-            "max_boosts_per_day": "Empty: no limit, except for integrations whose cloud counts every call in a daily quota (Viessmann, tado: 4). Each boost writes twice (up and back)."
+            "max_boosts_per_day": "Empty: no limit, except for integrations whose cloud counts every call in a daily quota (Viessmann, tado: 4). Each boost writes twice (up and back).",
+            "avoid_shortest_min": "An expensive moment shorter than this is skipped: off for so short is not worth it. 0 = every red quarter.",
+            "avoid_join_min": "Expensive moments at most this many minutes apart become one block: the airco stays off instead of going on in between. 0 = do not join."
           }
         },
         "water_heater": {
