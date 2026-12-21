@@ -44,8 +44,11 @@ export function setGoal(
   readyBy: string | null,
   goal: number | null,
   unit: string,
+  notBefore?: string | null,
 ): Promise<void> {
   const msg: Record<string, unknown> = { type: `${DOMAIN}/charger_goal`, charger_id: chargerId };
+  // *Not before*: a local date and time, null clears it, left out (undefined) stays as it is.
+  if (notBefore !== undefined) msg.not_before = notBefore;
   if (readyBy) msg.ready_by = readyBy;
   if (goal !== null) msg.goal = goal;
   return command(hass, msg, async () => {

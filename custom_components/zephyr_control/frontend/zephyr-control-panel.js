@@ -29,7 +29,7 @@ var e = globalThis, t = e.ShadowRoot && (e.ShadyCSS === void 0 || e.ShadyCSS.nat
 	let t = "";
 	for (let n of e.cssRules) t += n.cssText;
 	return a(t);
-})(e) : e, { is: l, defineProperty: u, getOwnPropertyDescriptor: d, getOwnPropertyNames: f, getOwnPropertySymbols: p, getPrototypeOf: m } = Object, h = globalThis, g = h.trustedTypes, _ = g ? g.emptyScript : "", ee = h.reactiveElementPolyfillSupport, v = (e, t) => e, te = {
+})(e) : e, { is: l, defineProperty: u, getOwnPropertyDescriptor: d, getOwnPropertyNames: f, getOwnPropertySymbols: p, getPrototypeOf: m } = Object, h = globalThis, g = h.trustedTypes, _ = g ? g.emptyScript : "", ee = h.reactiveElementPolyfillSupport, te = (e, t) => e, ne = {
 	toAttribute(e, t) {
 		switch (t) {
 			case Boolean:
@@ -58,23 +58,23 @@ var e = globalThis, t = e.ShadowRoot && (e.ShadyCSS === void 0 || e.ShadyCSS.nat
 		}
 		return n;
 	}
-}, ne = (e, t) => !l(e, t), re = {
+}, re = (e, t) => !l(e, t), ie = {
 	attribute: !0,
 	type: String,
-	converter: te,
+	converter: ne,
 	reflect: !1,
 	useDefault: !1,
-	hasChanged: ne
+	hasChanged: re
 };
 Symbol.metadata ??= Symbol("metadata"), h.litPropertyMetadata ??= /* @__PURE__ */ new WeakMap();
-var ie = class extends HTMLElement {
+var ae = class extends HTMLElement {
 	static addInitializer(e) {
 		this._$Ei(), (this.l ??= []).push(e);
 	}
 	static get observedAttributes() {
 		return this.finalize(), this._$Eh && [...this._$Eh.keys()];
 	}
-	static createProperty(e, t = re) {
+	static createProperty(e, t = ie) {
 		if (t.state && (t.attribute = !1), this._$Ei(), this.prototype.hasOwnProperty(e) && ((t = Object.create(t)).wrapped = !0), this.elementProperties.set(e, t), !t.noAccessor) {
 			let n = Symbol(), r = this.getPropertyDescriptor(e, n, t);
 			r !== void 0 && u(this.prototype, e, r);
@@ -100,16 +100,16 @@ var ie = class extends HTMLElement {
 		};
 	}
 	static getPropertyOptions(e) {
-		return this.elementProperties.get(e) ?? re;
+		return this.elementProperties.get(e) ?? ie;
 	}
 	static _$Ei() {
-		if (this.hasOwnProperty(v("elementProperties"))) return;
+		if (this.hasOwnProperty(te("elementProperties"))) return;
 		let e = m(this);
 		e.finalize(), e.l !== void 0 && (this.l = [...e.l]), this.elementProperties = new Map(e.elementProperties);
 	}
 	static finalize() {
-		if (this.hasOwnProperty(v("finalized"))) return;
-		if (this.finalized = !0, this._$Ei(), this.hasOwnProperty(v("properties"))) {
+		if (this.hasOwnProperty(te("finalized"))) return;
+		if (this.finalized = !0, this._$Ei(), this.hasOwnProperty(te("properties"))) {
 			let e = this.properties, t = [...f(e), ...p(e)];
 			for (let n of t) this.createProperty(n, e[n]);
 		}
@@ -171,14 +171,14 @@ var ie = class extends HTMLElement {
 	_$ET(e, t) {
 		let n = this.constructor.elementProperties.get(e), r = this.constructor._$Eu(e, n);
 		if (r !== void 0 && !0 === n.reflect) {
-			let i = (n.converter?.toAttribute === void 0 ? te : n.converter).toAttribute(t, n.type);
+			let i = (n.converter?.toAttribute === void 0 ? ne : n.converter).toAttribute(t, n.type);
 			this._$Em = e, i == null ? this.removeAttribute(r) : this.setAttribute(r, i), this._$Em = null;
 		}
 	}
 	_$AK(e, t) {
 		let n = this.constructor, r = n._$Eh.get(e);
 		if (r !== void 0 && this._$Em !== r) {
-			let e = n.getPropertyOptions(r), i = typeof e.converter == "function" ? { fromAttribute: e.converter } : e.converter?.fromAttribute === void 0 ? te : e.converter;
+			let e = n.getPropertyOptions(r), i = typeof e.converter == "function" ? { fromAttribute: e.converter } : e.converter?.fromAttribute === void 0 ? ne : e.converter;
 			this._$Em = r;
 			let a = i.fromAttribute(t, e.type);
 			this[r] = a ?? this._$Ej?.get(r) ?? a, this._$Em = null;
@@ -187,7 +187,7 @@ var ie = class extends HTMLElement {
 	requestUpdate(e, t, n, r = !1, i) {
 		if (e !== void 0) {
 			let a = this.constructor;
-			if (!1 === r && (i = this[e]), n ??= a.getPropertyOptions(e), !((n.hasChanged ?? ne)(i, t) || n.useDefault && n.reflect && i === this._$Ej?.get(e) && !this.hasAttribute(a._$Eu(e, n)))) return;
+			if (!1 === r && (i = this[e]), n ??= a.getPropertyOptions(e), !((n.hasChanged ?? re)(i, t) || n.useDefault && n.reflect && i === this._$Ej?.get(e) && !this.hasAttribute(a._$Eu(e, n)))) return;
 			this.C(e, t, n);
 		}
 		!1 === this.isUpdatePending && (this._$ES = this._$EP());
@@ -251,16 +251,16 @@ var ie = class extends HTMLElement {
 	updated(e) {}
 	firstUpdated(e) {}
 };
-ie.elementStyles = [], ie.shadowRootOptions = { mode: "open" }, ie[v("elementProperties")] = /* @__PURE__ */ new Map(), ie[v("finalized")] = /* @__PURE__ */ new Map(), ee?.({ ReactiveElement: ie }), (h.reactiveElementVersions ??= []).push("2.1.2");
+ae.elementStyles = [], ae.shadowRootOptions = { mode: "open" }, ae[te("elementProperties")] = /* @__PURE__ */ new Map(), ae[te("finalized")] = /* @__PURE__ */ new Map(), ee?.({ ReactiveElement: ae }), (h.reactiveElementVersions ??= []).push("2.1.2");
 // node_modules/lit-html/lit-html.js
-var ae = globalThis, oe = (e) => e, se = ae.trustedTypes, ce = se ? se.createPolicy("lit-html", { createHTML: (e) => e }) : void 0, le = "$lit$", y = `lit$${Math.random().toFixed(9).slice(2)}$`, ue = "?" + y, de = `<${ue}>`, fe = document, pe = () => fe.createComment(""), me = (e) => e === null || typeof e != "object" && typeof e != "function", he = Array.isArray, ge = (e) => he(e) || typeof e?.[Symbol.iterator] == "function", _e = "[ 	\n\f\r]", ve = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, ye = /-->/g, be = />/g, xe = RegExp(`>|${_e}(?:([^\\s"'>=/]+)(${_e}*=${_e}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`, "g"), Se = /'/g, Ce = /"/g, we = /^(?:script|style|textarea|title)$/i, Te = (e) => (t, ...n) => ({
+var oe = globalThis, se = (e) => e, ce = oe.trustedTypes, le = ce ? ce.createPolicy("lit-html", { createHTML: (e) => e }) : void 0, ue = "$lit$", v = `lit$${Math.random().toFixed(9).slice(2)}$`, de = "?" + v, fe = `<${de}>`, y = document, pe = () => y.createComment(""), me = (e) => e === null || typeof e != "object" && typeof e != "function", he = Array.isArray, ge = (e) => he(e) || typeof e?.[Symbol.iterator] == "function", _e = "[ 	\n\f\r]", ve = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, ye = /-->/g, be = />/g, xe = RegExp(`>|${_e}(?:([^\\s"'>=/]+)(${_e}*=${_e}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`, "g"), Se = /'/g, Ce = /"/g, we = /^(?:script|style|textarea|title)$/i, Te = (e) => (t, ...n) => ({
 	_$litType$: e,
 	strings: t,
 	values: n
-}), b = Te(1), x = Te(2), Ee = Symbol.for("lit-noChange"), S = Symbol.for("lit-nothing"), De = /* @__PURE__ */ new WeakMap(), Oe = fe.createTreeWalker(fe, 129);
+}), b = Te(1), x = Te(2), Ee = Symbol.for("lit-noChange"), S = Symbol.for("lit-nothing"), De = /* @__PURE__ */ new WeakMap(), Oe = y.createTreeWalker(y, 129);
 function ke(e, t) {
 	if (!he(e) || !e.hasOwnProperty("raw")) throw Error("invalid template strings array");
-	return ce === void 0 ? t : ce.createHTML(t);
+	return le === void 0 ? t : le.createHTML(t);
 }
 var Ae = (e, t) => {
 	let n = e.length - 1, r = [], i, a = t === 2 ? "<svg>" : t === 3 ? "<math>" : "", o = ve;
@@ -268,7 +268,7 @@ var Ae = (e, t) => {
 		let n = e[t], s, c, l = -1, u = 0;
 		for (; u < n.length && (o.lastIndex = u, c = o.exec(n), c !== null);) u = o.lastIndex, o === ve ? c[1] === "!--" ? o = ye : c[1] === void 0 ? c[2] === void 0 ? c[3] !== void 0 && (o = xe) : (we.test(c[2]) && (i = RegExp("</" + c[2], "g")), o = xe) : o = be : o === xe ? c[0] === ">" ? (o = i ?? ve, l = -1) : c[1] === void 0 ? l = -2 : (l = o.lastIndex - c[2].length, s = c[1], o = c[3] === void 0 ? xe : c[3] === "\"" ? Ce : Se) : o === Ce || o === Se ? o = xe : o === ye || o === be ? o = ve : (o = xe, i = void 0);
 		let d = o === xe && e[t + 1].startsWith("/>") ? " " : "";
-		a += o === ve ? n + de : l >= 0 ? (r.push(s), n.slice(0, l) + le + n.slice(l) + y + d) : n + y + (l === -2 ? t : d);
+		a += o === ve ? n + fe : l >= 0 ? (r.push(s), n.slice(0, l) + ue + n.slice(l) + v + d) : n + v + (l === -2 ? t : d);
 	}
 	return [ke(e, a + (e[n] || "<?>") + (t === 2 ? "</svg>" : t === 3 ? "</math>" : "")), r];
 }, je = class e {
@@ -282,8 +282,8 @@ var Ae = (e, t) => {
 		}
 		for (; (i = Oe.nextNode()) !== null && c.length < s;) {
 			if (i.nodeType === 1) {
-				if (i.hasAttributes()) for (let e of i.getAttributeNames()) if (e.endsWith(le)) {
-					let t = u[o++], n = i.getAttribute(e).split(y), r = /([.?@])?(.*)/.exec(t);
+				if (i.hasAttributes()) for (let e of i.getAttributeNames()) if (e.endsWith(ue)) {
+					let t = u[o++], n = i.getAttribute(e).split(v), r = /([.?@])?(.*)/.exec(t);
 					c.push({
 						type: 1,
 						index: a,
@@ -291,14 +291,14 @@ var Ae = (e, t) => {
 						strings: n,
 						ctor: r[1] === "." ? Ie : r[1] === "?" ? Le : r[1] === "@" ? Re : Fe
 					}), i.removeAttribute(e);
-				} else e.startsWith(y) && (c.push({
+				} else e.startsWith(v) && (c.push({
 					type: 6,
 					index: a
 				}), i.removeAttribute(e));
 				if (we.test(i.tagName)) {
-					let e = i.textContent.split(y), t = e.length - 1;
+					let e = i.textContent.split(v), t = e.length - 1;
 					if (t > 0) {
-						i.textContent = se ? se.emptyScript : "";
+						i.textContent = ce ? ce.emptyScript : "";
 						for (let n = 0; n < t; n++) i.append(e[n], pe()), Oe.nextNode(), c.push({
 							type: 2,
 							index: ++a
@@ -307,23 +307,23 @@ var Ae = (e, t) => {
 					}
 				}
 			} else if (i.nodeType === 8) {
-				if (i.data === ue) c.push({
+				if (i.data === de) c.push({
 					type: 2,
 					index: a
 				});
 				else {
 					let e = -1;
-					for (; (e = i.data.indexOf(y, e + 1)) !== -1;) c.push({
+					for (; (e = i.data.indexOf(v, e + 1)) !== -1;) c.push({
 						type: 7,
 						index: a
-					}), e += y.length - 1;
+					}), e += v.length - 1;
 				}
 			}
 			a++;
 		}
 	}
 	static createElement(e, t) {
-		let n = fe.createElement("template");
+		let n = y.createElement("template");
 		return n.innerHTML = e, n;
 	}
 };
@@ -343,7 +343,7 @@ var Ne = class {
 		return this._$AM._$AU;
 	}
 	u(e) {
-		let { el: { content: t }, parts: n } = this._$AD, r = (e?.creationScope ?? fe).importNode(t, !0);
+		let { el: { content: t }, parts: n } = this._$AD, r = (e?.creationScope ?? y).importNode(t, !0);
 		Oe.currentNode = r;
 		let i = Oe.nextNode(), a = 0, o = 0, s = n[0];
 		for (; s !== void 0;) {
@@ -353,7 +353,7 @@ var Ne = class {
 			}
 			a !== s?.index && (i = Oe.nextNode(), a++);
 		}
-		return Oe.currentNode = fe, r;
+		return Oe.currentNode = y, r;
 	}
 	p(e) {
 		let t = 0;
@@ -386,7 +386,7 @@ var Ne = class {
 		this._$AH !== e && (this._$AR(), this._$AH = this.O(e));
 	}
 	_(e) {
-		this._$AH !== S && me(this._$AH) ? this._$AA.nextSibling.data = e : this.T(fe.createTextNode(e)), this._$AH = e;
+		this._$AH !== S && me(this._$AH) ? this._$AA.nextSibling.data = e : this.T(y.createTextNode(e)), this._$AH = e;
 	}
 	$(e) {
 		let { values: t, _$litType$: n } = e, r = typeof n == "number" ? this._$AC(e) : (n.el === void 0 && (n.el = je.createElement(ke(n.h, n.h[0]), this.options)), n);
@@ -408,8 +408,8 @@ var Ne = class {
 	}
 	_$AR(e = this._$AA.nextSibling, t) {
 		for (this._$AP?.(!1, !0, t); e !== this._$AB;) {
-			let t = oe(e).nextSibling;
-			oe(e).remove(), e = t;
+			let t = se(e).nextSibling;
+			se(e).remove(), e = t;
 		}
 	}
 	setConnected(e) {
@@ -474,7 +474,7 @@ var Ne = class {
 		Me(this, e);
 	}
 };
-(0, ae.litHtmlPolyfillSupport)?.(je, Pe), (ae.litHtmlVersions ??= []).push("3.3.3");
+(0, oe.litHtmlPolyfillSupport)?.(je, Pe), (oe.litHtmlVersions ??= []).push("3.3.3");
 var Be = (e, t, n) => {
 	let r = n?.renderBefore ?? t, i = r._$litPart$;
 	if (i === void 0) {
@@ -482,7 +482,7 @@ var Be = (e, t, n) => {
 		r._$litPart$ = i = new Pe(t.insertBefore(pe(), e), e, void 0, n ?? {});
 	}
 	return i._$AI(e), i;
-}, Ve = globalThis, C = class extends ie {
+}, Ve = globalThis, C = class extends ae {
 	constructor() {
 		super(...arguments), this.renderOptions = { host: this }, this._$Do = void 0;
 	}
@@ -509,9 +509,9 @@ C._$litElement$ = !0, C.finalized = !0, Ve.litElementHydrateSupport?.({ LitEleme
 var He = {
 	attribute: !0,
 	type: String,
-	converter: te,
+	converter: ne,
 	reflect: !1,
-	hasChanged: ne
+	hasChanged: re
 }, Ue = (e = He, t, n) => {
 	let { kind: r, metadata: i } = n, a = globalThis.litPropertyMetadata.get(i);
 	if (a === void 0 && globalThis.litPropertyMetadata.set(i, a = /* @__PURE__ */ new Map()), r === "setter" && ((e = Object.create(e)).wrapped = !0), a.set(n.name, e), r === "accessor") {
@@ -1009,6 +1009,13 @@ var lt = {
 				ready_date: "Datum",
 				goal_kwh: "Erbij",
 				goal_soc: "Laden tot",
+				not_before: "Niet laden vóór",
+				not_before_day: "Vanaf welke dag",
+				today: "Vandaag ({date})",
+				tomorrow: "Morgen ({date})",
+				not_before_empty: "Leeg: Control laadt meteen vanaf inpluggen.",
+				not_before_window: "Control laadt alleen tussen {from} en {until}.",
+				not_before_late: "Niet laden vóór moet vóór Klaar om liggen.",
 				replan: "ZEPHYR rekent het plan opnieuw uit na opslaan.",
 				date_once: "Een andere datum geldt alleen voor deze sessie; de volgende krijgt weer het tijdstip uit de instellingen.",
 				cancel: "Annuleren",
@@ -1054,6 +1061,7 @@ var lt = {
 			by_automation: "via je eigen automation",
 			row: {
 				charges: "laadt {time}",
+				from: "vanaf {time}",
 				charging_now: "laadt nu {power}",
 				app_charges: "app laadt {time}",
 				mode: {
@@ -1614,6 +1622,13 @@ var lt = {
 				ready_date: "Date",
 				goal_kwh: "Add",
 				goal_soc: "Charge to",
+				not_before: "Not before",
+				not_before_day: "From which day",
+				today: "Today ({date})",
+				tomorrow: "Tomorrow ({date})",
+				not_before_empty: "Empty: Control charges right after plugging in.",
+				not_before_window: "Control only charges between {from} and {until}.",
+				not_before_late: "Not before must lie before Ready by.",
 				replan: "ZEPHYR plans again after saving.",
 				date_once: "A different date applies to this session only; the next one gets the time from the settings again.",
 				cancel: "Cancel",
@@ -1659,6 +1674,7 @@ var lt = {
 			by_automation: "through your own automation",
 			row: {
 				charges: "charges {time}",
+				from: "from {time}",
 				charging_now: "charging now {power}",
 				app_charges: "app charges {time}",
 				mode: {
@@ -8075,12 +8091,12 @@ function Zr(e, t, n) {
 		});
 	});
 }
-function Qr(e, t, n, r, i) {
-	let a = {
+function Qr(e, t, n, r, i, a) {
+	let o = {
 		type: `${Jr}/charger_goal`,
 		charger_id: t
 	};
-	return n && (a.ready_by = n), r !== null && (a.goal = r), Xr(e, a, async () => {
+	return a !== void 0 && (o.not_before = a), n && (o.ready_by = n), r !== null && (o.goal = r), Xr(e, o, async () => {
 		if (n) {
 			let t = Yr(e, "ready_by");
 			if (!t) throw Error("ready_by");
@@ -8144,17 +8160,33 @@ function ii(e, t, n = Date.now()) {
 		params: { time: r }
 	};
 }
+function ai(e, t, n = Date.now()) {
+	let r = new Date(n);
+	return t === "tomorrow" && r.setDate(r.getDate() + 1), `${ti(r)}T${e}`;
+}
+function oi(e, t = Date.now()) {
+	let n = ni(e ?? null);
+	return n !== null && n > ti(new Date(t)) ? "tomorrow" : "today";
+}
+function si(e, t, n = Date.now()) {
+	let r = new Date(n);
+	return e === "tomorrow" && r.setDate(r.getDate() + 1), new Intl.DateTimeFormat(t, {
+		weekday: "short",
+		day: "numeric",
+		month: "short"
+	}).format(r);
+}
 // src/charger-dialog.ts
 var X = class extends C {
 	constructor(...e) {
-		super(...e), this.language = "en", this.charger = null, this.dark = !1, this.readyBy = "", this.readyDate = "", this.dateChosen = !1, this.goal = "", this.busy = !1, this.error = "", this.onKey = (e) => {
+		super(...e), this.language = "en", this.charger = null, this.dark = !1, this.readyBy = "", this.readyDate = "", this.dateChosen = !1, this.goal = "", this.notBefore = "", this.notBeforeDay = "today", this.busy = !1, this.error = "", this.onKey = (e) => {
 			e.key === "Escape" && this.close();
 		};
 	}
 	connectedCallback() {
 		super.connectedCallback(), this.readyBy = k(this.charger?.ready_by ?? null) ?? this.charger?.default_ready_by ?? "";
 		let e = this.readyBy ? ri(this.readyBy) : "";
-		this.readyDate = ni(this.charger?.ready_by ?? null) ?? e, this.dateChosen = this.readyDate !== e, this.goal = this.charger?.goal == null ? "" : String(this.charger.goal), this.addEventListener("keydown", this.onKey);
+		this.readyDate = ni(this.charger?.ready_by ?? null) ?? e, this.dateChosen = this.readyDate !== e, this.goal = this.charger?.goal == null ? "" : String(this.charger.goal), this.notBefore = k(this.charger?.not_before ?? null) ?? "", this.notBeforeDay = oi(this.charger?.not_before), this.addEventListener("keydown", this.onKey);
 	}
 	disconnectedCallback() {
 		super.disconnectedCallback(), this.removeEventListener("keydown", this.onKey);
@@ -8173,18 +8205,40 @@ var X = class extends C {
 		if (!this.hass || !e) return;
 		let t = k(e.ready_by), n = ni(e.ready_by), r = null;
 		this.dateChosen && this.readyDate && this.readyBy ? (this.readyDate !== n || this.readyBy !== t) && (r = `${this.readyDate}T${this.readyBy}`) : this.readyBy && this.readyBy !== t && (r = this.readyBy);
-		let i = this.goal === "" ? null : Number(this.goal);
+		let i = this.goal === "" ? null : Number(this.goal), a = this.notBefore ? ai(this.notBefore, this.notBeforeDay) : null, o = e.not_before ? `${ni(e.not_before)}T${k(e.not_before)}` : null;
 		this.busy = !0, this.error = "";
 		try {
-			await Qr(this.hass, e.id, r, i !== null && !Number.isNaN(i) && i !== e.goal ? i : null, e.goal_unit), this.close();
+			await Qr(this.hass, e.id, r, i !== null && !Number.isNaN(i) && i !== e.goal ? i : null, e.goal_unit, a === o ? void 0 : a), this.close();
 		} catch (e) {
 			this.error = N(this.language, "failed", { error: E(e) });
 		} finally {
 			this.busy = !1;
 		}
 	}
+	readyMs() {
+		return this.readyBy ? (/* @__PURE__ */ new Date(`${this.readyDate || ri(this.readyBy)}T${this.readyBy}`)).getTime() : NaN;
+	}
+	window(e) {
+		if (!this.notBefore) return {
+			text: N(e, "charger.dialog.not_before_empty"),
+			bad: !1
+		};
+		let t = ai(this.notBefore, this.notBeforeDay), n = this.readyMs();
+		if (Number.isNaN(n) || new Date(t).getTime() >= n) return {
+			text: N(e, "charger.dialog.not_before_late"),
+			bad: !0
+		};
+		let r = this.hass?.locale?.language ?? this.hass?.language ?? e, i = (e) => j(new Date(e).toISOString(), r, NaN) ?? "";
+		return {
+			text: N(e, "charger.dialog.not_before_window", {
+				from: i(new Date(t).getTime()),
+				until: i(n)
+			}),
+			bad: !1
+		};
+	}
 	render() {
-		let e = this.language, t = this.charger?.goal_unit === "%", n = /* @__PURE__ */ new Date(), r = ni(this.charger?.latest_ready_by ?? null) ?? ti(new Date(n.getTime() + 864e5)), i = !!this.readyBy && !!this.readyDate && this.readyDate !== ri(this.readyBy);
+		let e = this.language, t = this.hass?.locale?.language ?? this.hass?.language ?? e, n = this.window(e), r = this.charger?.goal_unit === "%", i = /* @__PURE__ */ new Date(), a = ni(this.charger?.latest_ready_by ?? null) ?? ti(new Date(i.getTime() + 864e5)), o = !!this.readyBy && !!this.readyDate && this.readyDate !== ri(this.readyBy);
 		return b`
       <div class="scrim" @click=${this.close}></div>
       <form
@@ -8202,8 +8256,8 @@ var X = class extends C {
             >${N(e, "charger.dialog.ready_date")}
             <input
               type="date"
-              min=${ti(n)}
-              max=${r}
+              min=${ti(i)}
+              max=${a}
               .value=${this.readyDate}
               @input=${(e) => {
 			this.readyDate = e.target.value, this.dateChosen = !0;
@@ -8218,20 +8272,39 @@ var X = class extends C {
         </div>
         <div class="two">
           <label
-            >${N(e, t ? "charger.dialog.goal_soc" : "charger.dialog.goal_kwh")}
+            >${N(e, "charger.dialog.not_before")}
+            ${Un(e, this.notBefore, (e) => this.notBefore = e)}</label
+          >
+          <label
+            >${N(e, "charger.dialog.not_before_day")}
+            <select
+              .value=${this.notBeforeDay}
+              ?disabled=${!this.notBefore}
+              @change=${(e) => this.notBeforeDay = e.target.value}
+            >
+              ${["today", "tomorrow"].map((n) => b`<option value=${n} ?selected=${n === this.notBeforeDay}>
+                    ${N(e, `charger.dialog.${n}`, { date: si(n, t) })}
+                  </option>`)}
+            </select></label
+          >
+        </div>
+        <div class="info ${n.bad ? "bad" : ""}">${n.text}</div>
+        <div class="two">
+          <label
+            >${N(e, r ? "charger.dialog.goal_soc" : "charger.dialog.goal_kwh")}
             <span class="with-unit"
               ><input
                 type="number"
-                min=${t ? 10 : 1}
-                max=${t ? 100 : 150}
-                step=${t ? 5 : 1}
+                min=${r ? 10 : 1}
+                max=${r ? 100 : 150}
+                step=${r ? 5 : 1}
                 .value=${this.goal}
                 @input=${(e) => this.goal = e.target.value}
-              /><span class="unit">${t ? "%" : "kWh"}</span></span
+              /><span class="unit">${r ? "%" : "kWh"}</span></span
             >
           </label>
         </div>
-        ${t ? S : b`<div class="quick">
+        ${r ? S : b`<div class="quick">
               ${[
 			10,
 			20,
@@ -8244,14 +8317,14 @@ var X = class extends C {
                   +${e} kWh
                 </button>`)}
             </div>`}
-        ${i ? b`<div class="info">${N(e, "charger.dialog.date_once")}</div>` : S}
+        ${o ? b`<div class="info">${N(e, "charger.dialog.date_once")}</div>` : S}
         <div class="info">${N(e, "charger.dialog.replan")}</div>
         ${this.error ? b`<div class="note bad">${this.error}</div>` : S}
         <div class="actions">
           <button type="button" class="quiet" @click=${this.close}>
             ${N(e, "charger.dialog.cancel")}
           </button>
-          <button type="submit" class="main" ?disabled=${this.busy}>
+          <button type="submit" class="main" ?disabled=${this.busy || n.bad}>
             ${N(e, "charger.dialog.save")}
           </button>
         </div>
@@ -8301,7 +8374,8 @@ var X = class extends C {
         font-size: 13px;
         color: var(--z-muted);
       }
-      input {
+      input,
+      select {
         min-height: 44px;
         width: 100%;
         box-sizing: border-box;
@@ -8314,7 +8388,8 @@ var X = class extends C {
         font-size: 16px;
         color-scheme: light;
       }
-      :host([dark]) input {
+      :host([dark]) input,
+      :host([dark]) select {
         color-scheme: dark;
       }
       .with-unit {
@@ -8353,6 +8428,10 @@ var X = class extends C {
         background: var(--z-bg);
         color: var(--z-muted);
         font-size: 14px;
+      }
+      .info.bad {
+        background: var(--z-bad-bg);
+        color: var(--z-bad-text);
       }
       .note.bad {
         padding: 10px 12px;
@@ -8393,9 +8472,9 @@ var X = class extends C {
 I([w({ attribute: !1 })], X.prototype, "hass", void 0), I([w({ attribute: !1 })], X.prototype, "language", void 0), I([w({ attribute: !1 })], X.prototype, "charger", void 0), I([w({
 	type: Boolean,
 	reflect: !0
-})], X.prototype, "dark", void 0), I([T()], X.prototype, "readyBy", void 0), I([T()], X.prototype, "readyDate", void 0), I([T()], X.prototype, "goal", void 0), I([T()], X.prototype, "busy", void 0), I([T()], X.prototype, "error", void 0), X = I([A("zephyr-control-charger-dialog")], X);
+})], X.prototype, "dark", void 0), I([T()], X.prototype, "readyBy", void 0), I([T()], X.prototype, "readyDate", void 0), I([T()], X.prototype, "goal", void 0), I([T()], X.prototype, "notBefore", void 0), I([T()], X.prototype, "notBeforeDay", void 0), I([T()], X.prototype, "busy", void 0), I([T()], X.prototype, "error", void 0), X = I([A("zephyr-control-charger-dialog")], X);
 // src/charger.ts
-var ai = b`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 9.1 4.5 4.5 0 0 0 7 18z" /></svg>`, oi = b`<svg class="icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="3" width="11" height="18" rx="2" /><path d="M7 7h5" /><path d="M10.5 10 8 14h3l-2 4" /><path d="M15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-2-2" /></svg>`, Z = class extends C {
+var ci = b`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 9.1 4.5 4.5 0 0 0 7 18z" /></svg>`, li = b`<svg class="icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="3" width="11" height="18" rx="2" /><path d="M7 7h5" /><path d="M10.5 10 8 14h3l-2 4" /><path d="M15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-2-2" /></svg>`, Z = class extends C {
 	constructor(...e) {
 		super(...e), this.language = "en", this.data = null, this.charger = null, this.dark = !1, this.compact = !1, this.busy = !1, this.open = !1, this.error = "", this.adjusting = !1, this.chosen = null;
 	}
@@ -8440,11 +8519,11 @@ var ai = b`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="c
 			power_w: 0
 		}]) : [], d = e.control === "external" ? u(e.external_window) : [], f = e.control === "external" && e.advice && (e.advice.saving_eur ?? 0) > 0 ? u(e.advice) : [], p = Qe(t.now, t.horizon_end, e.ready_by), m = ii(e, r), h = m ? N(n, m.key, m.params) : null, g = e.control === "external", _ = [e.car ? e.name : null];
 		e.control === "switch" && _.push(N(n, "charger.by_switch")), e.control === "automation" && _.push(N(n, "charger.by_automation")), e.phase_line && _.push(N(n, "charger.one_phase", { line: e.phase_line })), g && _.push(N(n, "charger.app_steers", { car: e.car?.name ?? N(n, "charger.the_car") }));
-		let ee = _.filter(Boolean).join(" · "), v = et(g ? [] : $e(e.blocks), N(n, "charger.and")), te = t.chargers ?? [];
+		let ee = _.filter(Boolean).join(" · "), te = et(g ? [] : $e(e.blocks), N(n, "charger.and")), ne = t.chargers ?? [];
 		return b`
       <section class="card">
         <div class="head">
-          ${oi}
+          ${li}
           <div class="title">
             <h2>${tt(e)}</h2>
             ${ee ? b`<span class="muted small">${ee}</span>` : S}
@@ -8456,11 +8535,11 @@ var ai = b`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="c
         ${this.request(e)}
         ${e.shadow && !g && e.target_w && e.state !== "done" && e.state !== "idle" ? it(N(n, "shadow_mode.would"), N(n, "shadow_mode.would_charge", { power: D(e.target_w, r) ?? "" })) : S}
         ${g ? this.external(e) : S}
-        ${!g && v && i && e.state !== "done" ? b`<div class="window">
+        ${!g && te && i && e.state !== "done" ? b`<div class="window">
               <span class="muted small">${N(n, e.shadow ? "shadow_mode.would_charge_window" : "charger.charges")}</span>
-              <span class="big">${v}${e.planned_kwh == null ? "" : ` · ${O(e.planned_kwh, r)}`}</span>
+              <span class="big">${te}${e.planned_kwh == null ? "" : ` · ${O(e.planned_kwh, r)}`}</span>
             </div>` : S}
-        ${Ye(e, te).filter((e) => e.key === "charger.reason.other_captain").map((t) => this.note(t.key, t.tone, e, h))}
+        ${Ye(e, ne).filter((e) => e.key === "charger.reason.other_captain").map((t) => this.note(t.key, t.tone, e, h))}
         ${i && s && !g && e.mode === "solar" ? b`<div class="power">
               <div class="pv"><span class="muted small">${N(n, "charger.charging")}</span><span class="big">${s}</span></div>
               ${e.follows_solar ? b`<div class="pv"><span class="muted small">${N(n, "charger.sun")}</span><span class="own-sun good">${N(n, "charger.follows_solar")}</span></div>` : e.solar_surplus_w == null ? S : b`<div class="pv"><span class="muted small">${N(n, "charger.solar_over")}</span><span class="big good">${D(e.solar_surplus_w, r)}</span></div>`}
@@ -8492,7 +8571,7 @@ var ai = b`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="c
         ${!i && !g ? b`<span class="muted small"
               >${e.assumed_connected ? N(n, "charger.assumed_hint", { time: h ?? "" }) : h ? N(n, "charger.connect_hint", { time: h }) : N(n, "charger.connect_hint_plain")}</span
             >` : S}
-        ${Ye(e, te).filter((e) => e.key !== "charger.reason.other_captain").map((t) => this.note(t.key, t.tone, e, h))}
+        ${Ye(e, ne).filter((e) => e.key !== "charger.reason.other_captain").map((t) => this.note(t.key, t.tone, e, h))}
         ${i && c !== null ? b`<div class="progress">
               <div class="progress-text">
                 <span
@@ -8523,7 +8602,7 @@ var ai = b`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="c
                 ${p === null ? S : b`<span><i class="goal-line"></i>${N(n, "charger.legend_ready")}</span>`}
               </div>
             </div>` : S}
-        ${e.cloud ? b`<div class="cloud muted small">${ai}${N(n, "charger.cloud")}</div>` : S}
+        ${e.cloud ? b`<div class="cloud muted small">${ci}${N(n, "charger.cloud")}</div>` : S}
         ${this.error ? b`<div class="note bad">${this.error}</div>` : S}
       </section>
       ${this.adjusting ? b`<zephyr-control-charger-dialog
@@ -8537,10 +8616,15 @@ var ai = b`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="c
 	}
 	row(e, t) {
 		let n = this.language, r = this.locale, i = e.state !== "idle", a = e.control === "external", o = e.state === "blocked" ? this.chosen : this.chosen ?? e.mode, s = ii(e, r), c = s ? N(n, s.key, s.params) : null, l = e.state === "done" || e.reason === "full_or_absent" ? null : D(e.power_w, r), u = Xe(e), d = a ? null : et($e(e.blocks), N(n, "charger.and")), f = [];
-		e.car && f.push(e.car.name), i ? (c && f.push(c), e.goal !== null && (e.mode === "plan" || e.mode === "solar") && f.push(e.goal_unit === "%" ? N(n, "charger.goal_soc", { n: e.goal }) : N(n, "charger.goal_kwh", { n: e.goal })), e.state === "charging" && l ? f.push(N(n, "charger.row.charging_now", { power: l })) : d && e.state !== "done" && f.push(N(n, "charger.row.charges", { time: d })), e.mode === "plan" && e.cost_eur !== null && f.push(M(e.cost_eur, r))) : e.last_session?.energy_kwh != null && f.push(N(n, "charger.last_session", {
+		if (e.car && f.push(e.car.name), i) {
+			c && f.push(c);
+			let t = e.not_before && Date.parse(e.not_before) > Date.now() ? j(e.not_before, r) : null;
+			t && e.state !== "done" && f.push(N(n, "charger.row.from", { time: t })), e.goal !== null && (e.mode === "plan" || e.mode === "solar") && f.push(e.goal_unit === "%" ? N(n, "charger.goal_soc", { n: e.goal }) : N(n, "charger.goal_kwh", { n: e.goal })), e.state === "charging" && l ? f.push(N(n, "charger.row.charging_now", { power: l })) : d && e.state !== "done" && f.push(N(n, "charger.row.charges", { time: d })), e.mode === "plan" && e.cost_eur !== null && f.push(M(e.cost_eur, r));
+		} else e.last_session?.energy_kwh != null && f.push(N(n, "charger.last_session", {
 			energy: O(e.last_session.energy_kwh, r) ?? "",
 			time: j(e.last_session.finished_at ?? null, r) ?? ""
-		})), a && e.external_window && f.push(N(n, "charger.row.app_charges", { time: `${k(e.external_window.start)} – ${k(e.external_window.end)}` }));
+		}));
+		a && e.external_window && f.push(N(n, "charger.row.app_charges", { time: `${k(e.external_window.start)} – ${k(e.external_window.end)}` }));
 		let p = Ye(e, t.chargers ?? []), m = this.open ? p : p.filter((e) => e.tone === "bad");
 		return b`
       <div class="row">
@@ -8586,7 +8670,7 @@ var ai = b`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="c
             ${!i && !a ? b`<span class="muted small"
                   >${e.assumed_connected ? N(n, "charger.assumed_hint", { time: c ?? "" }) : c ? N(n, "charger.connect_hint", { time: c }) : N(n, "charger.connect_hint_plain")}</span
                 >` : S}
-            ${e.cloud ? b`<div class="cloud muted small">${ai}${N(n, "charger.cloud")}</div>` : S}
+            ${e.cloud ? b`<div class="cloud muted small">${ci}${N(n, "charger.cloud")}</div>` : S}
           </div>` : S}
       ${this.error ? b`<div class="note bad">${this.error}</div>` : S}
       ${this.adjusting ? b`<zephyr-control-charger-dialog
@@ -9147,7 +9231,7 @@ I([w({ attribute: !1 })], Z.prototype, "hass", void 0), I([w({ attribute: !1 })]
 	reflect: !0
 })], Z.prototype, "compact", void 0), I([T()], Z.prototype, "busy", void 0), I([T()], Z.prototype, "open", void 0), I([T()], Z.prototype, "error", void 0), I([T()], Z.prototype, "adjusting", void 0), I([T()], Z.prototype, "chosen", void 0), Z = I([A("zephyr-control-charger")], Z);
 // src/evcc-rules.ts
-function si(e) {
+function ui(e) {
 	if (e.state === "unreachable") return {
 		key: "evcc.state.unreachable",
 		tone: "bad"
@@ -9191,17 +9275,17 @@ function si(e) {
 		tone: "neutral"
 	};
 }
-function ci(e) {
+function di(e) {
 	return e ? `evcc.mode.${e}` : null;
 }
-function li(e) {
+function fi(e) {
 	return $e((e.blocks ?? []).map((e) => ({
 		start: e.start,
 		end: e.end,
 		power_w: e.power_w ?? 0
 	})));
 }
-function ui(e) {
+function pi(e) {
 	let t = [];
 	return e.state === "unreachable" ? (t.push({
 		key: e.reason === "loadpoint_not_found" ? "evcc.note.loadpoint_not_found" : "evcc.note.unreachable",
@@ -9218,7 +9302,7 @@ function ui(e) {
 	}), t);
 }
 // src/evcc.ts
-function di(e, t, n) {
+function mi(e, t, n) {
 	return `${Date.parse(e.start) <= t ? n : k(e.start) ?? ""} – ${k(e.end) ?? ""}`;
 }
 var Q = class extends C {
@@ -9231,18 +9315,18 @@ var Q = class extends C {
 	render() {
 		let e = this.evcc;
 		if (!e) return S;
-		let t = this.language, n = this.locale, r = Date.parse(this.now || (/* @__PURE__ */ new Date()).toISOString()), i = si(e), a = [];
+		let t = this.language, n = this.locale, r = Date.parse(this.now || (/* @__PURE__ */ new Date()).toISOString()), i = ui(e), a = [];
 		if (e.state === "unreachable") a.push(N(t, "evcc.no_answer"));
 		else {
 			a.push(N(t, "evcc.steers_itself"));
-			let n = ci(e.evcc_mode);
+			let n = di(e.evcc_mode);
 			if (n) {
 				let r = N(t, n);
 				a.push(N(t, "evcc.mode_is", { mode: r === n ? e.evcc_mode ?? "" : r }));
 			}
 			e.connected && a.push(N(t, "evcc.car_connected"));
 		}
-		let o = li(e).filter((e) => Date.parse(e.end) > r), s = o.map((e) => di(e, r, N(t, "evcc.now_word"))).join(` ${N(t, "charger.and")} `), c = k(e.plan_time), l = e.feedback?.saving_eur, u = [];
+		let o = fi(e).filter((e) => Date.parse(e.end) > r), s = o.map((e) => mi(e, r, N(t, "evcc.now_word"))).join(` ${N(t, "charger.and")} `), c = k(e.plan_time), l = e.feedback?.saving_eur, u = [];
 		if (e.state !== "unreachable" && (e.charging || e.connected) && u.push([
 			N(t, "evcc.power_now"),
 			D(e.power_w ?? 0, n) ?? "",
@@ -9258,7 +9342,7 @@ var Q = class extends C {
 		]), this.compact) {
 			let n = [...a];
 			s && n.push(N(t, "charger.row.charges", { time: s }));
-			let r = ui(e);
+			let r = pi(e);
 			return b`<button
           type="button"
           class="what"
@@ -9296,7 +9380,7 @@ var Q = class extends C {
         </div>
         <span class="chip ${i.tone}">${N(t, i.key)}</span>
       </div>
-      ${ui(e).filter((e) => e.tone !== "info").map((e) => b`<div class="note ${e.tone}">${N(t, e.key)}</div>`)}
+      ${pi(e).filter((e) => e.tone !== "info").map((e) => b`<div class="note ${e.tone}">${N(t, e.key)}</div>`)}
       ${s ? b`<div class="window">
             <span class="muted small">${N(t, "evcc.charges")}</span>
             <span class="big">${s}${e.planned_kwh == null ? "" : ` · ${O(e.planned_kwh, n)}`}</span>
@@ -9310,7 +9394,7 @@ var Q = class extends C {
 			to: k(e.end) ?? ""
 		})}
         </div>`)}
-      ${ui(e).filter((e) => e.tone === "info").map((e) => b`<div class="note">${N(t, e.key)}</div>`)}
+      ${pi(e).filter((e) => e.tone === "info").map((e) => b`<div class="note">${N(t, e.key)}</div>`)}
       ${e.state === "no_car" ? b`<span class="muted small">${N(t, "evcc.no_car")}</span>` : S}
       ${e.state === "unreachable" ? S : b`<span class="muted small">${N(t, "evcc.not_steered")}</span>`}
     </section>`;
@@ -9480,7 +9564,7 @@ I([w({ attribute: !1 })], Q.prototype, "hass", void 0), I([w({ attribute: !1 })]
 	reflect: !0
 })], Q.prototype, "compact", void 0), I([T()], Q.prototype, "open", void 0), Q = I([A("zephyr-control-evcc")], Q);
 // src/charge-list.ts
-var fi = class extends C {
+var hi = class extends C {
 	constructor(...e) {
 		super(...e), this.language = "en", this.data = null, this.dark = !1;
 	}
@@ -9528,13 +9612,13 @@ var fi = class extends C {
     `];
 	}
 };
-I([w({ attribute: !1 })], fi.prototype, "hass", void 0), I([w({ attribute: !1 })], fi.prototype, "language", void 0), I([w({ attribute: !1 })], fi.prototype, "data", void 0), I([w({
+I([w({ attribute: !1 })], hi.prototype, "hass", void 0), I([w({ attribute: !1 })], hi.prototype, "language", void 0), I([w({ attribute: !1 })], hi.prototype, "data", void 0), I([w({
 	type: Boolean,
 	reflect: !0
-})], fi.prototype, "dark", void 0), fi = I([A("zephyr-control-charge-list")], fi);
+})], hi.prototype, "dark", void 0), hi = I([A("zephyr-control-charge-list")], hi);
 // src/logo.ts
-var pi = "M7.49 20.82C7.49 20.80 8.19 19.78 8.72 19.03C9.95 17.30 11.04 15.73 11.20 15.46C11.22 15.42 11.16 15.41 10.83 15.43C9.35 15.51 8.52 15.56 8.36 15.56L8.18 15.56L8.30 15.41C8.41 15.27 8.92 14.62 10.90 12.10L11.51 11.31L12.59 10.73C14.08 9.94 15.54 9.18 15.58 9.18C15.62 9.18 14.06 11.25 12.81 12.85L12.24 13.59L13.96 13.60L15.69 13.62L14.68 14.58C11.88 17.25 7.47 21.07 7.49 20.82ZM20.20 20.70C19.98 20.62 19.80 20.48 19.70 20.32L19.61 20.16L17.30 20.16L14.99 20.16L14.90 20.05C14.77 19.91 14.78 19.76 14.91 19.63L15.01 19.53L17.31 19.53L19.62 19.53L19.69 19.40C19.99 18.81 20.88 18.78 21.20 19.35L21.31 19.53L22.09 19.53L22.86 19.53L22.95 19.62C23.07 19.74 23.07 19.94 22.94 20.07L22.85 20.16L22.08 20.16L21.31 20.16L21.24 20.28C21.05 20.64 20.57 20.83 20.20 20.70ZM17.01 18.71C16.81 18.65 16.63 18.51 16.51 18.31L16.40 18.14L15.65 18.14C14.91 18.14 14.91 18.14 14.82 18.05C14.66 17.89 14.67 17.66 14.85 17.53C14.94 17.46 15.01 17.46 15.69 17.45L16.43 17.43L16.52 17.28C16.78 16.88 17.32 16.75 17.76 16.98C17.91 17.06 18.10 17.25 18.14 17.37C18.16 17.44 18.18 17.44 20.51 17.45L22.87 17.46L22.97 17.57C23.11 17.73 23.11 17.90 22.97 18.03L22.87 18.14L20.53 18.14L18.20 18.14L18.15 18.24C18.00 18.61 17.44 18.85 17.01 18.71ZM20.17 16.59C19.90 16.49 19.62 16.23 19.62 16.09C19.62 16.05 19.09 16.04 17.35 16.04C15.86 16.04 15.06 16.03 15.01 16.01C14.79 15.89 14.80 15.49 15.03 15.39C15.10 15.36 15.70 15.35 17.35 15.35L19.57 15.35L19.69 15.16C19.88 14.87 20.08 14.77 20.45 14.77C20.82 14.77 21.03 14.87 21.22 15.16L21.33 15.33L22.10 15.35L22.87 15.36L22.95 15.46C23.07 15.61 23.07 15.81 22.93 15.94L22.83 16.04L22.08 16.04L21.34 16.04L21.24 16.20C21.02 16.55 20.55 16.72 20.17 16.59ZM5.90 13.92C5.38 13.87 4.80 13.71 4.34 13.48C4.07 13.34 3.72 13.14 3.72 13.11C3.72 13.10 3.87 13.12 4.06 13.14C4.60 13.22 5.80 13.18 6.44 13.07C7.36 12.91 8.45 12.58 9.32 12.21C9.54 12.11 9.74 12.04 9.75 12.05C9.79 12.10 8.86 12.96 8.55 13.17C7.69 13.76 6.84 14.00 5.90 13.92ZM18.42 13.02C17.04 12.82 16.00 11.89 15.90 10.77C15.80 9.59 16.92 8.55 18.05 8.78L18.16 8.80L17.93 9.04C17.54 9.44 17.39 9.91 17.50 10.33C17.82 11.48 19.41 11.67 20.46 10.68C21.05 10.12 21.34 9.44 21.34 8.57C21.34 6.10 18.67 4.51 15.79 5.26C14.97 5.47 14.36 5.78 11.91 7.23C10.57 8.02 9.70 8.47 8.79 8.84C6.40 9.82 4.06 9.89 2.43 9.05C2.08 8.87 1.66 8.59 1.63 8.52C1.62 8.49 1.63 8.48 1.66 8.49C1.76 8.56 2.53 8.76 2.99 8.84C5.22 9.24 7.42 8.83 9.49 7.64C10.26 7.20 10.97 6.70 12.05 5.83C14.38 3.96 15.79 3.34 17.68 3.34C20.68 3.35 22.82 5.41 22.92 8.39C23.00 10.89 21.23 12.97 18.97 13.03C18.72 13.03 18.47 13.03 18.42 13.02ZM4.64 12.24C3.78 12.15 2.85 11.89 2.10 11.51C1.65 11.29 1.04 10.90 1.08 10.86C1.09 10.85 1.22 10.88 1.38 10.92C3.11 11.36 5.30 11.19 7.55 10.44C8.91 9.99 9.99 9.49 12.63 8.11C15.63 6.53 17.13 6.13 18.56 6.55C19.86 6.92 20.62 8.03 20.33 9.12C20.22 9.57 19.80 10.06 19.46 10.17C19.39 10.19 19.39 10.18 19.48 9.99C19.92 9.11 19.36 8.17 18.22 7.86C17.90 7.78 17.03 7.78 16.62 7.86C15.57 8.09 14.35 8.64 11.81 10.03C8.25 11.98 6.71 12.45 4.64 12.24Z", mi = 6e4, hi = 2e3, gi = 1e4, _i = [1e3, 4e3], vi = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></svg>`, yi = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>`;
-function bi(e, t) {
+var gi = "M7.49 20.82C7.49 20.80 8.19 19.78 8.72 19.03C9.95 17.30 11.04 15.73 11.20 15.46C11.22 15.42 11.16 15.41 10.83 15.43C9.35 15.51 8.52 15.56 8.36 15.56L8.18 15.56L8.30 15.41C8.41 15.27 8.92 14.62 10.90 12.10L11.51 11.31L12.59 10.73C14.08 9.94 15.54 9.18 15.58 9.18C15.62 9.18 14.06 11.25 12.81 12.85L12.24 13.59L13.96 13.60L15.69 13.62L14.68 14.58C11.88 17.25 7.47 21.07 7.49 20.82ZM20.20 20.70C19.98 20.62 19.80 20.48 19.70 20.32L19.61 20.16L17.30 20.16L14.99 20.16L14.90 20.05C14.77 19.91 14.78 19.76 14.91 19.63L15.01 19.53L17.31 19.53L19.62 19.53L19.69 19.40C19.99 18.81 20.88 18.78 21.20 19.35L21.31 19.53L22.09 19.53L22.86 19.53L22.95 19.62C23.07 19.74 23.07 19.94 22.94 20.07L22.85 20.16L22.08 20.16L21.31 20.16L21.24 20.28C21.05 20.64 20.57 20.83 20.20 20.70ZM17.01 18.71C16.81 18.65 16.63 18.51 16.51 18.31L16.40 18.14L15.65 18.14C14.91 18.14 14.91 18.14 14.82 18.05C14.66 17.89 14.67 17.66 14.85 17.53C14.94 17.46 15.01 17.46 15.69 17.45L16.43 17.43L16.52 17.28C16.78 16.88 17.32 16.75 17.76 16.98C17.91 17.06 18.10 17.25 18.14 17.37C18.16 17.44 18.18 17.44 20.51 17.45L22.87 17.46L22.97 17.57C23.11 17.73 23.11 17.90 22.97 18.03L22.87 18.14L20.53 18.14L18.20 18.14L18.15 18.24C18.00 18.61 17.44 18.85 17.01 18.71ZM20.17 16.59C19.90 16.49 19.62 16.23 19.62 16.09C19.62 16.05 19.09 16.04 17.35 16.04C15.86 16.04 15.06 16.03 15.01 16.01C14.79 15.89 14.80 15.49 15.03 15.39C15.10 15.36 15.70 15.35 17.35 15.35L19.57 15.35L19.69 15.16C19.88 14.87 20.08 14.77 20.45 14.77C20.82 14.77 21.03 14.87 21.22 15.16L21.33 15.33L22.10 15.35L22.87 15.36L22.95 15.46C23.07 15.61 23.07 15.81 22.93 15.94L22.83 16.04L22.08 16.04L21.34 16.04L21.24 16.20C21.02 16.55 20.55 16.72 20.17 16.59ZM5.90 13.92C5.38 13.87 4.80 13.71 4.34 13.48C4.07 13.34 3.72 13.14 3.72 13.11C3.72 13.10 3.87 13.12 4.06 13.14C4.60 13.22 5.80 13.18 6.44 13.07C7.36 12.91 8.45 12.58 9.32 12.21C9.54 12.11 9.74 12.04 9.75 12.05C9.79 12.10 8.86 12.96 8.55 13.17C7.69 13.76 6.84 14.00 5.90 13.92ZM18.42 13.02C17.04 12.82 16.00 11.89 15.90 10.77C15.80 9.59 16.92 8.55 18.05 8.78L18.16 8.80L17.93 9.04C17.54 9.44 17.39 9.91 17.50 10.33C17.82 11.48 19.41 11.67 20.46 10.68C21.05 10.12 21.34 9.44 21.34 8.57C21.34 6.10 18.67 4.51 15.79 5.26C14.97 5.47 14.36 5.78 11.91 7.23C10.57 8.02 9.70 8.47 8.79 8.84C6.40 9.82 4.06 9.89 2.43 9.05C2.08 8.87 1.66 8.59 1.63 8.52C1.62 8.49 1.63 8.48 1.66 8.49C1.76 8.56 2.53 8.76 2.99 8.84C5.22 9.24 7.42 8.83 9.49 7.64C10.26 7.20 10.97 6.70 12.05 5.83C14.38 3.96 15.79 3.34 17.68 3.34C20.68 3.35 22.82 5.41 22.92 8.39C23.00 10.89 21.23 12.97 18.97 13.03C18.72 13.03 18.47 13.03 18.42 13.02ZM4.64 12.24C3.78 12.15 2.85 11.89 2.10 11.51C1.65 11.29 1.04 10.90 1.08 10.86C1.09 10.85 1.22 10.88 1.38 10.92C3.11 11.36 5.30 11.19 7.55 10.44C8.91 9.99 9.99 9.49 12.63 8.11C15.63 6.53 17.13 6.13 18.56 6.55C19.86 6.92 20.62 8.03 20.33 9.12C20.22 9.57 19.80 10.06 19.46 10.17C19.39 10.19 19.39 10.18 19.48 9.99C19.92 9.11 19.36 8.17 18.22 7.86C17.90 7.78 17.03 7.78 16.62 7.86C15.57 8.09 14.35 8.64 11.81 10.03C8.25 11.98 6.71 12.45 4.64 12.24Z", _i = 6e4, vi = 2e3, yi = 1e4, bi = [1e3, 4e3], xi = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></svg>`, Si = b`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>`;
+function Ci(e, t) {
 	let n = Math.floor(e / 60), r = e % 60;
 	return n ? N(t, "overview.hm", {
 		h: n,
@@ -9544,7 +9628,7 @@ function bi(e, t) {
 var $ = class extends C {
 	constructor(...e) {
 		super(...e), this.narrow = !1, this.data = null, this.status = "loading", this.planning = null, this.tab = "appliances", this.adding = !1, this.shadowBusy = !1, this.planView = { kind: "unknown" }, this.planViewAsked = 0, this.subscribing = !1, this.since = null, this.onChanged = () => {
-			for (let e of _i) window.setTimeout(() => void this.resubscribe(), e);
+			for (let e of bi) window.setTimeout(() => void this.resubscribe(), e);
 		};
 	}
 	get language() {
@@ -9591,10 +9675,10 @@ var $ = class extends C {
 			} catch (e) {
 				let t = Date.now();
 				this.since ??= t;
-				let n = t - this.since < mi;
+				let n = t - this.since < _i;
 				this.status = We(e) === "not_loaded" && !n ? "not_loaded" : "reloading", this.retry = window.setTimeout(() => {
 					this.retry = void 0, this.subscribe();
-				}, n ? hi : gi);
+				}, n ? vi : yi);
 			} finally {
 				this.subscribing = !1;
 			}
@@ -9646,7 +9730,7 @@ var $ = class extends C {
             aria-pressed=${this.tab === "settings" ? "true" : "false"}
             @click=${() => this.tab = "settings"}
           >
-            ${vi}${N(e, "tabs.settings")}
+            ${xi}${N(e, "tabs.settings")}
           </button>
         </nav>
         ${t === "ok" ? b`<span class="link" title=${N(e, "link.ok")}
@@ -9734,7 +9818,7 @@ var $ = class extends C {
       </div>`;
 		if (i) {
 			let t = yt(i.planned_finish, r);
-			s.push(c(N(e, "overview.now"), i.name, t === null ? N(e, "state.running") : N(e, "overview.running_left", { time: bi(t, e) })));
+			s.push(c(N(e, "overview.now"), i.name, t === null ? N(e, "state.running") : N(e, "overview.running_left", { time: Ci(t, e) })));
 		} else o?.state === "charging" && s.push(c(N(e, "overview.now"), o.name, `${N(e, o.shadow ? "shadow_mode.would_charge_window" : "charger.state.charging")}${o.power_w ? ", " + D(o.power_w, n) : ""}`));
 		if (a) {
 			let t = j(a.planned_start ?? null, n), r = j(a.window_start, n);
@@ -9747,7 +9831,7 @@ var $ = class extends C {
 		let t = !!this.hass?.user?.is_admin;
 		return b`<div class="empty">
       <svg width="72" height="72" viewBox="0 0 24 24" aria-hidden="true">
-        <path fill="currentColor" fill-rule="evenodd" d=${pi} />
+        <path fill="currentColor" fill-rule="evenodd" d=${gi} />
       </svg>
       <h2>${N(e, "empty_title")}</h2>
       <p>${N(e, "empty_text")}</p>
@@ -9757,7 +9841,7 @@ var $ = class extends C {
 			this.adding = !0, this.tab = "settings";
 		}}
           >
-            ${yi}${N(e, "settings.add")}
+            ${Si}${N(e, "settings.add")}
           </button>` : b`<p class="muted">${N(e, "empty_ask_admin")}</p>`}
     </div>`;
 	}
@@ -10226,4 +10310,4 @@ var $ = class extends C {
 	}
 };
 I([w({ attribute: !1 })], $.prototype, "hass", void 0), I([w({ type: Boolean })], $.prototype, "narrow", void 0), I([w({ attribute: !1 })], $.prototype, "panel", void 0), I([T()], $.prototype, "data", void 0), I([T()], $.prototype, "status", void 0), I([T()], $.prototype, "planning", void 0), I([T()], $.prototype, "tab", void 0), I([T()], $.prototype, "adding", void 0), I([T()], $.prototype, "shadowBusy", void 0), I([T()], $.prototype, "planView", void 0), $ = I([A("zephyr-control-panel")], $);
-export { _i as RESUBSCRIBE_AFTER_MS, $ as ZephyrControlPanel };
+export { bi as RESUBSCRIBE_AFTER_MS, $ as ZephyrControlPanel };

@@ -169,6 +169,8 @@ export interface ChargerView {
   default_ready_by?: string | null;
   /** The latest *ready by* a session may get: the end of ZEPHYR's plan, at least a day ahead. */
   latest_ready_by?: string | null;
+  /** No charging before this moment (this session only); null: from plugging in. */
+  not_before?: string | null;
   /** OPDRACHT-control-api-overview §3: the car's battery in %. */
   soc?: number | null;
   soc_target?: number | null;

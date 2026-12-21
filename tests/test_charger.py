@@ -852,3 +852,41 @@ async def test_an_idle_charger_sends_the_panel_nothing_new(hass: HomeAssistant, 
     for _ in range(12):
         await _tick(hass, freezer)
     assert len(sent) <= 2  # at most a quarter boundary
+
+
+async def test_not_before_for_this_session(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, hass_storage: dict[str, Any], freezer: FrozenDateTimeFactory
+) -> None:
+    """*Not before*: ZEPHYR plans from that moment; for this session only, before *ready by*."""
+    hass.config.language = "nl"
+    zephyr = Zephyr(hass, ALL)
+    peblar = Peblar(hass)
+    hass.states.async_set("sensor.zephyr_grid_headroom", "9000")
+    runner = await _setup(hass)
+    peblar.register()
+    client = await hass_ws_client(hass)
+    peblar.plug_in()
+    await _tick(hass, freezer)
+    assert "earliest" not in zephyr.requests[-1]
+
+    ready = (dt_util.now() + timedelta(days=1)).replace(hour=7, minute=0, second=0, microsecond=0)
+    start = (dt_util.now() + timedelta(hours=1)).replace(minute=0, second=0, microsecond=0)
+    goal = {"type": "zephyr_control/charger_goal", "charger_id": CID, "ready_by": ready.strftime("%Y-%m-%dT%H:%M")}
+    await client.send_json_auto_id({**goal, "not_before": start.strftime("%Y-%m-%dT%H:%M")})
+    assert (await client.receive_json())["success"]
+    assert dt_util.parse_datetime(zephyr.requests[-1]["earliest"]) == start
+    assert runner.as_dict()["not_before"] == start.isoformat()
+    assert runner.session is not None and runner.session.from_store(runner.session.as_store()).not_before == runner.session.not_before  # type: ignore[union-attr]
+
+    # Left out: unchanged. After *ready by*: refused.
+    await client.send_json_auto_id({"type": "zephyr_control/charger_goal", "charger_id": CID, "goal": 12})
+    assert (await client.receive_json())["success"] and dt_util.parse_datetime(zephyr.requests[-1]["earliest"]) == start
+    after = (ready + timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M")
+    await client.send_json_auto_id({"type": "zephyr_control/charger_goal", "charger_id": CID, "not_before": after})
+    error = (await client.receive_json())["error"]
+    assert error["code"] == "not_before_after_ready_by" and error["message"].startswith("Niet laden vóór")
+
+    # Null clears it.
+    await client.send_json_auto_id({"type": "zephyr_control/charger_goal", "charger_id": CID, "not_before": None})
+    assert (await client.receive_json())["success"]
+    assert "earliest" not in zephyr.requests[-1] and runner.as_dict()["not_before"] is None

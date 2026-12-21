@@ -30,6 +30,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
+from .charger_runner import UNCHANGED
 from .const import DOMAIN, LOGGER, SIGNAL_UPDATE, ZEPHYR
 from .consumers import async_get_appliances
 from .importer import async_candidates, async_take_over_one
@@ -309,12 +310,20 @@ async def ws_charger_mode(hass: HomeAssistant, connection: ActiveConnection, msg
         vol.Required("charger_id"): str,
         vol.Optional("ready_by"): vol.Any(None, _TIME, _date_time),
         vol.Optional("goal"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=200))),
+        vol.Optional("not_before"): vol.Any(None, _date_time),
     }
 )
 @async_response
 async def ws_charger_goal(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
     """*Ready by* (a time, or a date and time for this session) and the goal together: one new plan for both."""
-    await _run_charger(hass, connection, msg, lambda r: r.async_set_goal(ready_by=_ready_by(msg.get("ready_by")), target=msg.get("goal")))
+    # *not_before*: a date and time for this session only; null clears it; left out: unchanged.
+    not_before = dt_util.parse_datetime(msg["not_before"]) if msg.get("not_before") else (None if "not_before" in msg else UNCHANGED)
+    await _run_charger(
+        hass,
+        connection,
+        msg,
+        lambda r: r.async_set_goal(ready_by=_ready_by(msg.get("ready_by")), target=msg.get("goal"), not_before=not_before),
+    )
 
 
 @websocket_command(
