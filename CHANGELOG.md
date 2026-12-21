@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.1.96 — Simulator: no more thread warnings
+- For testing only: the simulator now updates its devices in Home Assistant's event loop. Before, it did so from a worker thread every 10 seconds, which filled the log with warnings and could leave its entities out of date.
+
 ### 0.1.95 — Airco off while expensive: whole blocks, not every red quarter
 - A short expensive moment (less than 30 minutes) no longer switches the airco off.
 - Expensive moments at most 45 minutes apart are joined into one block, so the airco stays off instead of going off and on again in between.
