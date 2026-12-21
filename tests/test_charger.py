@@ -852,3 +852,33 @@ async def test_an_idle_charger_sends_the_panel_nothing_new(hass: HomeAssistant, 
     for _ in range(12):
         await _tick(hass, freezer)
     assert len(sent) <= 2  # at most a quarter boundary
+
+
+async def test_replans_only_at_the_start_of_a_quarter(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """A plan asked halfway a quarter gets that quarter at a lower power (and under the minimum, off).
+
+    Charging itself is no reason to ask again: the plan already counts on it. Control asks again
+    at the start of each next quarter, where the whole quarter is ahead.
+    """
+    freezer.move_to("2026-12-21 10:07:00+00:00")
+    zephyr = Zephyr(hass, ALL, power_w=11040)
+    peblar = Peblar(hass)
+    hass.states.async_set("sensor.zephyr_grid_headroom", "20000")
+    runner = await _setup(hass)
+    peblar.register()
+    peblar.plug_in()
+    await _tick(hass, freezer)
+    assert len(zephyr.requests) == 1  # plugged in: a plan at once
+
+    # Charging 1.5 kWh in the rest of the quarter: no new plan before 10:15.
+    peblar.plug_in(charging_w=11040)
+    for kwh in ("0.5", "1.0", "1.5"):
+        hass.states.async_set("sensor.test_session_energy", kwh, {"unit_of_measurement": "kWh"})
+        await _tick(hass, freezer, 120)
+    assert dt_util.utcnow().minute == 13 and len(zephyr.requests) == 1
+
+    # The next quarter: the plan for what is left.
+    await _tick(hass, freezer, 125)
+    assert len(zephyr.requests) == 2 and zephyr.requests[1]["energy_kwh"] == runner.remaining_kwh()
+    await _tick(hass, freezer, 60)
+    assert len(zephyr.requests) == 2  # once per quarter
