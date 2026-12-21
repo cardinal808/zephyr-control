@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.1.101 — Not before: plug in now, charge later
+The dialog *Adjust charging* has a new field *Not before*, with today or tomorrow. The charger then only charges between that moment and *Ready by*, for this session only. Leave it empty to charge right after plugging in. The charger row shows the moment.
+
 ### 0.1.100 — A test switch to find a part of the panel that hangs or flickers
 Add `?zephyr_control_off=` with one or more parts to the panel's address (`summary`, `chart`, `charge`, `ready`, `climate`, `log`, `live`, `planview`, `hass`, or `all`) to leave those parts out. The panel shows which parts are off.
 
