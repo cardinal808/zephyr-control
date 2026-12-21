@@ -1,5 +1,10 @@
 // Times and money in the user's notation (like the ZEPHYR panel: € 0,21 / €0.21).
 
+/** Dutch (and any language but English) always on 24 hours; English as its locale does (AM/PM is fine). */
+function hours(locale: string): Intl.DateTimeFormatOptions {
+  return locale.toLowerCase().startsWith("en") ? {} : { hourCycle: "h23" };
+}
+
 /** HH:MM, with the weekday when it is not today; null for no or a bad time. */
 export function clock(iso: string | null, locale: string, nowMs = Date.now()): string | null {
   if (!iso) return null;
@@ -10,12 +15,13 @@ export function clock(iso: string | null, locale: string, nowMs = Date.now()): s
     ...(sameDay ? {} : { weekday: "short" }),
     hour: "2-digit",
     minute: "2-digit",
+    ...hours(locale),
   }).format(d);
 }
 
 /** HH:MM without the weekday, for the bar's labels. */
 export function hhmm(ms: number, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(
+  return new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", ...hours(locale) }).format(
     new Date(ms),
   );
 }
