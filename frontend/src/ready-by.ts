@@ -41,3 +41,25 @@ export function readyByText(
   }
   return { key: "charger.ready_by", params: { time } };
 }
+
+export type Day = "today" | "tomorrow";
+
+/** *Not before* as the panel sends it: HH:MM today or tomorrow, local (`YYYY-MM-DDTHH:MM`). */
+export function notBeforeOf(time: string, day: Day, nowMs = Date.now()): string {
+  const d = new Date(nowMs);
+  if (day === "tomorrow") d.setDate(d.getDate() + 1);
+  return `${ymd(d)}T${time}`;
+}
+
+/** The day of a saved *not before*: tomorrow when its date is after today. */
+export function dayOf(iso: string | null | undefined, nowMs = Date.now()): Day {
+  const date = ymdOf(iso ?? null);
+  return date !== null && date > ymd(new Date(nowMs)) ? "tomorrow" : "today";
+}
+
+/** Today's or tomorrow's date, short with the weekday (*ma 21 dec*). */
+export function dayLabel(day: Day, locale: string, nowMs = Date.now()): string {
+  const d = new Date(nowMs);
+  if (day === "tomorrow") d.setDate(d.getDate() + 1);
+  return new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short" }).format(d);
+}

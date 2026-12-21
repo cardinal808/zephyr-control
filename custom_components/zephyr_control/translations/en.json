@@ -1108,6 +1108,9 @@
     "unknown_mode": {
       "message": "Unknown charging mode."
     },
+    "not_before_after_ready_by": {
+      "message": "Not before must lie before ready by."
+    },
     "ready_by_past": {
       "message": "Ready by lies in the past: pick a later moment."
     },

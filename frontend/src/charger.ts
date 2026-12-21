@@ -298,6 +298,8 @@ export class ChargerCard extends LitElement {
     if (c.car) parts.push(c.car.name);
     if (session) {
       if (ready) parts.push(ready);
+      const from = c.not_before && Date.parse(c.not_before) > Date.now() ? clock(c.not_before, loc) : null;
+      if (from && c.state !== "done") parts.push(t(lang, "charger.row.from", { time: from }));
       if (c.goal !== null && (c.mode === "plan" || c.mode === "solar"))
         parts.push(c.goal_unit === "%" ? t(lang, "charger.goal_soc", { n: c.goal }) : t(lang, "charger.goal_kwh", { n: c.goal }));
       if (c.state === "charging" && power) parts.push(t(lang, "charger.row.charging_now", { power }));

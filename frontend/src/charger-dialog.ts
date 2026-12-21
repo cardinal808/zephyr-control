@@ -7,7 +7,8 @@ import { property, state } from "lit/decorators.js";
 import { errorText, type ChargerView } from "./api";
 import { setGoal } from "./charger-control";
 import { hhmmOf } from "./charger-rules";
-import { nextDateOf, ymd, ymdOf } from "./ready-by";
+import { clock } from "./format";
+import { dayLabel, dayOf, nextDateOf, notBeforeOf, ymd, ymdOf, type Day } from "./ready-by";
 import { element } from "./define";
 import { t, type Lang } from "./i18n";
 import { timeField } from "./time-field";
@@ -26,6 +27,9 @@ export class ChargerDialog extends LitElement {
   /** A date of its own (picked now or before): kept when the time changes. */
   private dateChosen = false;
   @state() private goal = "";
+  /** *Niet laden vóór*: HH:MM, empty for from plugging in; on today or tomorrow. */
+  @state() private notBefore = "";
+  @state() private notBeforeDay: Day = "today";
   @state() private busy = false;
   @state() private error = "";
 
@@ -40,6 +44,8 @@ export class ChargerDialog extends LitElement {
     this.readyDate = ymdOf(this.charger?.ready_by ?? null) ?? next;
     this.dateChosen = this.readyDate !== next;
     this.goal = this.charger?.goal != null ? String(this.charger.goal) : "";
+    this.notBefore = hhmmOf(this.charger?.not_before ?? null) ?? "";
+    this.notBeforeDay = dayOf(this.charger?.not_before);
     this.addEventListener("keydown", this.onKey);
   }
 
@@ -66,6 +72,8 @@ export class ChargerDialog extends LitElement {
       if (this.readyDate !== oldDate || this.readyBy !== oldTime) ready = `${this.readyDate}T${this.readyBy}`;
     } else if (this.readyBy && this.readyBy !== oldTime) ready = this.readyBy;
     const goal = this.goal === "" ? null : Number(this.goal);
+    const notBefore = this.notBefore ? notBeforeOf(this.notBefore, this.notBeforeDay) : null;
+    const oldNotBefore = c.not_before ? `${ymdOf(c.not_before)}T${hhmmOf(c.not_before)}` : null;
     this.busy = true;
     this.error = "";
     try {
@@ -75,6 +83,7 @@ export class ChargerDialog extends LitElement {
         ready,
         goal !== null && !Number.isNaN(goal) && goal !== c.goal ? goal : null,
         c.goal_unit,
+        notBefore !== oldNotBefore ? notBefore : undefined,
       );
       this.close();
     } catch (err) {
@@ -84,8 +93,32 @@ export class ChargerDialog extends LitElement {
     }
   }
 
+  /** The moment *ready by* in the dialog points at (local ms), or NaN. */
+  private readyMs(): number {
+    if (!this.readyBy) return NaN;
+    return new Date(`${this.readyDate || nextDateOf(this.readyBy)}T${this.readyBy}`).getTime();
+  }
+
+  /** The line under *Niet laden vóór*: from plugging in, the window, or why it cannot be. */
+  private window(lang: Lang): { text: string; bad: boolean } {
+    if (!this.notBefore) return { text: t(lang, "charger.dialog.not_before_empty"), bad: false };
+    const from = notBeforeOf(this.notBefore, this.notBeforeDay);
+    const ready = this.readyMs();
+    if (Number.isNaN(ready) || new Date(from).getTime() >= ready)
+      return { text: t(lang, "charger.dialog.not_before_late"), bad: true };
+    const loc = this.hass?.locale?.language ?? this.hass?.language ?? lang;
+    // Always with the weekday (no *today* to compare with), so a window over midnight reads well.
+    const at = (ms: number) => clock(new Date(ms).toISOString(), loc, NaN) ?? "";
+    return {
+      text: t(lang, "charger.dialog.not_before_window", { from: at(new Date(from).getTime()), until: at(ready) }),
+      bad: false,
+    };
+  }
+
   override render(): TemplateResult {
     const lang = this.language;
+    const loc = this.hass?.locale?.language ?? this.hass?.language ?? lang;
+    const window = this.window(lang);
     const soc = this.charger?.goal_unit === "%";
     const today = new Date();
     const last = ymdOf(this.charger?.latest_ready_by ?? null) ?? ymd(new Date(today.getTime() + 24 * 3600 * 1000));
@@ -126,6 +159,28 @@ export class ChargerDialog extends LitElement {
         </div>
         <div class="two">
           <label
+            >${t(lang, "charger.dialog.not_before")}
+            ${timeField(lang, this.notBefore, (v) => (this.notBefore = v))}</label
+          >
+          <label
+            >${t(lang, "charger.dialog.not_before_day")}
+            <select
+              .value=${this.notBeforeDay}
+              ?disabled=${!this.notBefore}
+              @change=${(e: Event) => (this.notBeforeDay = (e.target as HTMLSelectElement).value as Day)}
+            >
+              ${(["today", "tomorrow"] as const).map(
+                (d) =>
+                  html`<option value=${d} ?selected=${d === this.notBeforeDay}>
+                    ${t(lang, `charger.dialog.${d}`, { date: dayLabel(d, loc) })}
+                  </option>`,
+              )}
+            </select></label
+          >
+        </div>
+        <div class="info ${window.bad ? "bad" : ""}">${window.text}</div>
+        <div class="two">
+          <label
             >${t(lang, soc ? "charger.dialog.goal_soc" : "charger.dialog.goal_kwh")}
             <span class="with-unit"
               ><input
@@ -159,7 +214,7 @@ export class ChargerDialog extends LitElement {
           <button type="button" class="quiet" @click=${this.close}>
             ${t(lang, "charger.dialog.cancel")}
           </button>
-          <button type="submit" class="main" ?disabled=${this.busy}>
+          <button type="submit" class="main" ?disabled=${this.busy || window.bad}>
             ${t(lang, "charger.dialog.save")}
           </button>
         </div>
@@ -211,7 +266,8 @@ export class ChargerDialog extends LitElement {
         font-size: 13px;
         color: var(--z-muted);
       }
-      input {
+      input,
+      select {
         min-height: 44px;
         width: 100%;
         box-sizing: border-box;
@@ -224,7 +280,8 @@ export class ChargerDialog extends LitElement {
         font-size: 16px;
         color-scheme: light;
       }
-      :host([dark]) input {
+      :host([dark]) input,
+      :host([dark]) select {
         color-scheme: dark;
       }
       .with-unit {
@@ -263,6 +320,10 @@ export class ChargerDialog extends LitElement {
         background: var(--z-bg);
         color: var(--z-muted);
         font-size: 14px;
+      }
+      .info.bad {
+        background: var(--z-bad-bg);
+        color: var(--z-bad-text);
       }
       .note.bad {
         padding: 10px 12px;

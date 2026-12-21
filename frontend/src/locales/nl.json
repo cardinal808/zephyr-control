@@ -268,6 +268,13 @@
       "ready_date": "Datum",
       "goal_kwh": "Erbij",
       "goal_soc": "Laden tot",
+      "not_before": "Niet laden vóór",
+      "not_before_day": "Vanaf welke dag",
+      "today": "Vandaag ({date})",
+      "tomorrow": "Morgen ({date})",
+      "not_before_empty": "Leeg: Control laadt meteen vanaf inpluggen.",
+      "not_before_window": "Control laadt alleen tussen {from} en {until}.",
+      "not_before_late": "Niet laden vóór moet vóór Klaar om liggen.",
       "replan": "ZEPHYR rekent het plan opnieuw uit na opslaan.",
       "date_once": "Een andere datum geldt alleen voor deze sessie; de volgende krijgt weer het tijdstip uit de instellingen.",
       "cancel": "Annuleren",
@@ -313,6 +320,7 @@
     "by_automation": "via je eigen automation",
     "row": {
       "charges": "laadt {time}",
+      "from": "vanaf {time}",
       "charging_now": "laadt nu {power}",
       "app_charges": "app laadt {time}",
       "mode": {

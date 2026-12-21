@@ -1108,6 +1108,9 @@
     "unknown_mode": {
       "message": "Onbekende laadstand."
     },
+    "not_before_after_ready_by": {
+      "message": "Niet laden vóór moet vóór Klaar om liggen."
+    },
     "ready_by_past": {
       "message": "Klaar om ligt in het verleden: kies een later moment."
     },

@@ -268,6 +268,13 @@
       "ready_date": "Date",
       "goal_kwh": "Add",
       "goal_soc": "Charge to",
+      "not_before": "Not before",
+      "not_before_day": "From which day",
+      "today": "Today ({date})",
+      "tomorrow": "Tomorrow ({date})",
+      "not_before_empty": "Empty: Control charges right after plugging in.",
+      "not_before_window": "Control only charges between {from} and {until}.",
+      "not_before_late": "Not before must lie before Ready by.",
       "replan": "ZEPHYR plans again after saving.",
       "date_once": "A different date applies to this session only; the next one gets the time from the settings again.",
       "cancel": "Cancel",
@@ -313,6 +320,7 @@
     "by_automation": "through your own automation",
     "row": {
       "charges": "charges {time}",
+      "from": "from {time}",
       "charging_now": "charging now {power}",
       "app_charges": "app charges {time}",
       "mode": {
