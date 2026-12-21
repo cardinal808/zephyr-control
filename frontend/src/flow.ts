@@ -1,6 +1,7 @@
 // Adding, changing and removing an appliance from the panel (mock C8, Instellingen).
 // The panel drives Control's own subentry flow through Home Assistant's flow API, so the questions,
 // the checks and the defaults stay in one place (config_flow.py); the panel only draws them.
+import { normalizeTime } from "./time-field";
 import type { Hass } from "./types";
 
 export const DOMAIN = "zephyr_control";
@@ -128,7 +129,8 @@ export function payload(
       if (!Number.isNaN(n)) out[f.name] = n;
     } else if (kindOf(f) === "time") {
       // HA's time selector wants HH:MM:SS
-      out[f.name] = /^\d{1,2}:\d{2}$/.test(String(v)) ? `${v}:00` : v;
+      const hm = normalizeTime(String(v));
+      out[f.name] = hm ? `${hm}:00` : v;
     } else out[f.name] = v;
   }
   return out;

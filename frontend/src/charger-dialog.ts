@@ -10,6 +10,7 @@ import { hhmmOf } from "./charger-rules";
 import { nextDateOf, ymd, ymdOf } from "./ready-by";
 import { element } from "./define";
 import { t, type Lang } from "./i18n";
+import { timeField } from "./time-field";
 import { theme } from "./theme";
 import type { Hass } from "./types";
 
@@ -117,14 +118,11 @@ export class ChargerDialog extends LitElement {
           /></label>
           <label
             >${t(lang, "charger.dialog.ready_by")}
-            <input
-              type="time"
-              .value=${this.readyBy}
-              @input=${(e: Event) => {
-                this.readyBy = (e.target as HTMLInputElement).value;
-                if (!this.dateChosen && this.readyBy) this.readyDate = nextDateOf(this.readyBy);
-              }}
-          /></label>
+            ${timeField(lang, this.readyBy, (v) => {
+              this.readyBy = v;
+              if (!this.dateChosen && this.readyBy) this.readyDate = nextDateOf(this.readyBy);
+            })}</label
+          >
         </div>
         <div class="two">
           <label
