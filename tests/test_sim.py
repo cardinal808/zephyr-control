@@ -11,10 +11,11 @@ from datetime import time, timedelta
 from pathlib import Path
 
 import pytest
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant import loader
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 
 from sim.zephyr_sim.sim import Charger, Evcc
@@ -141,3 +142,21 @@ def test_sim_evcc_counts_the_session() -> None:
     evcc.plugged = True
     evcc.tick(now, 0)
     assert evcc.state(now)["result"]["loadpoints"][0]["chargedEnergy"] == 0  # plugged in again: a new session
+
+
+async def test_the_simulator_ticks_in_the_event_loop(
+    hass: HomeAssistant, simulator: None, freezer: FrozenDateTimeFactory, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Every 10 s the devices change and their entities are written: from the event loop, not a worker thread."""
+    entry = MockConfigEntry(domain="zephyr_sim", title="ZEPHYR simulator")
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    sim = entry.runtime_data
+    sim.evcc.mode = "now"
+    before = sim.evcc.energy_kwh
+    freezer.tick(timedelta(seconds=10))
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+    assert sim.evcc.energy_kwh > before
+    assert "from a thread" not in caplog.text and "thread other than the event loop" not in caplog.text
