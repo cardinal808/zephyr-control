@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.1.99 — The panel shows chargers with unusable settings, and who steers EVCC
+- A charger whose settings cannot be used now appears under *Charging* and in *Settings* with the reason and a way to change it, instead of being missing.
+- A charger that Control steers through EVCC says so (*via EVCC*); in *Settings* an EVCC charge point shows whether EVCC or Control steers it.
+- The EVCC card explains how to let Control steer EVCC by ZEPHYR's plan.
+
 ### 0.1.98 — Charging no longer slows down or stops halfway a quarter
 A charging session asked for a new plan after every kWh charged, often halfway a quarter. The charger then got a lower power for the rest of that quarter, or stopped when that fell under its minimum current, and could miss its goal. The plan is now only renewed at the start of a quarter.
 
