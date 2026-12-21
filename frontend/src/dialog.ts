@@ -13,6 +13,7 @@ import { actionsOf } from "./appliances";
 import { element } from "./define";
 import { clock, euro, number } from "./format";
 import { t, type Lang } from "./i18n";
+import { timeField } from "./time-field";
 import { theme } from "./theme";
 import type { Hass } from "./types";
 
@@ -153,25 +154,17 @@ export class PlanDialog extends LitElement {
         <div class="two">
           <label
             >${t(lang, "dialog.earliest")}
-            <input
-              type="time"
-              .value=${this.earliest}
-              @change=${(e: Event) => {
-                this.earliest = (e.target as HTMLInputElement).value;
-                this.ask();
-              }}
-            />${this.earliest ? nothing : html`<span class="hint">${t(lang, "dialog.earliest_hint")}</span>`}</label
+            ${timeField(lang, this.earliest, (v) => {
+              this.earliest = v;
+              this.ask();
+            })}${this.earliest ? nothing : html`<span class="hint">${t(lang, "dialog.earliest_hint")}</span>`}</label
           >
           <label
             >${t(lang, "dialog.done_by")}
-            <input
-              type="time"
-              .value=${this.doneBy}
-              @change=${(e: Event) => {
-                this.doneBy = (e.target as HTMLInputElement).value;
-                this.ask();
-              }}
-            />${this.doneBy ? nothing : html`<span class="hint">${t(lang, "dialog.done_by_hint")}</span>`}</label
+            ${timeField(lang, this.doneBy, (v) => {
+              this.doneBy = v;
+              this.ask();
+            })}${this.doneBy ? nothing : html`<span class="hint">${t(lang, "dialog.done_by_hint")}</span>`}</label
           >
         </div>
         <label

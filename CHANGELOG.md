@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### 0.1.98 — Charging no longer slows down or stops halfway a quarter
+A charging session asked for a new plan after every kWh charged, often halfway a quarter. The charger then got a lower power for the rest of that quarter, or stopped when that fell under its minimum current, and could miss its goal. The plan is now only renewed at the start of a quarter.
+
+### 0.1.97 — Times in Dutch always on 24 hours
+- In Dutch, every time you type in the panel (off at, ready by, not before, done by, and the time fields in the settings) is now a 24-hour field (for example 07:30 or 23:00), also on a browser or computer set to English. Typing 2300 or 7.30 works too.
+- Times the panel shows are on 24 hours in Dutch. In English the browser's own time picker stays (AM/PM).
+
+### 0.1.96 — Simulator: no more thread warnings
+- For testing only: the simulator now updates its devices in Home Assistant's event loop. Before, it did so from a worker thread every 10 seconds, which filled the log with warnings and could leave its entities out of date.
+
+### 0.1.95 — Airco off while expensive: whole blocks, not every red quarter
+- A short expensive moment (less than 30 minutes) no longer switches the airco off.
+- Expensive moments at most 45 minutes apart are joined into one block, so the airco stays off instead of going off and on again in between.
+- Both are set per airco (*Shorter than this: not off*, *Closer together: one block*); 0 turns them off. The old settings *Off at most in one go* and *per day* are gone from the form, as they no longer did anything.
+- The chart still shows every red quarter; the airco's lane shows the blocks it is really switched off for.
+
 ### 0.1.94 — A screenshot in the README
 - The README now shows the ZEPHYR Control panel, with example data.
 

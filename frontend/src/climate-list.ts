@@ -10,6 +10,7 @@ import { setAvoid, setClimateMode, turnBackOn } from "./climate";
 import { element } from "./define";
 import { clock, number } from "./format";
 import { t, type Lang } from "./i18n";
+import { timeField } from "./time-field";
 import { kindBadge } from "./kinds";
 import { theme } from "./theme";
 import type { Hass } from "./types";
@@ -231,11 +232,7 @@ export class ClimateList extends LitElement {
             d.offAtOn,
             (v) => upd({ offAtOn: v }),
             html`${t(lang, "climate_rows.off_at")}
-              <input
-                type="time"
-                .value=${d.offAt ?? "23:00"}
-                @change=${(e: Event) => upd({ offAt: (e.target as HTMLInputElement).value || null, offAtOn: true })}
-              />`,
+              ${timeField(lang, d.offAt ?? "23:00", (v) => upd({ offAt: v || null, offAtOn: true }))}`,
             t(lang, "climate_rows.off_at_sub"),
           )
         : nothing}

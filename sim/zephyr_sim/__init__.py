@@ -9,7 +9,7 @@ from aiohttp import web
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
 
@@ -30,7 +30,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.runtime_data = sim
     hass.data[DOMAIN] = sim
 
+    @callback
     def tick(now: datetime) -> None:
+        # In the event loop: without @callback Home Assistant runs a plain function in a worker
+        # thread, and the entities' async_write_ha_state from there is refused (and not written).
         sim.charger.tick(now, TICK_S)
         sim.evcc.tick(now, TICK_S)
 

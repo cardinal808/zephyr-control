@@ -29,6 +29,7 @@ import {
   type FlowStep,
 } from "./flow";
 import { t, type Lang } from "./i18n";
+import { timeField } from "./time-field";
 import { theme } from "./theme";
 import type { Hass } from "./types";
 
@@ -362,19 +363,25 @@ export class FlowDialog extends LitElement {
     }
     if (kind === "entity")
       return this.select(f, label, entitiesFor(this.hass!, f.selector?.entity), below);
+    if (kind === "time")
+      return html`<label class="field">
+        <span>${label}</span>
+        <span class="input-wrap">${timeField(this.language, timeInput(value), (v) => this.set(f.name, v), { name: f.name })}</span>
+        ${below}
+      </label>`;
     const unit = kind === "number" ? unitOf(f) : null;
     const nums = kind === "number" ? numberAttrs(f) : null;
     return html`<label class="field">
       <span>${label}</span>
       <span class="input-wrap">
         <input
-          type=${kind === "time" ? "time" : kind === "number" ? "number" : "text"}
+          type=${kind === "number" ? "number" : "text"}
           step=${nums?.step ?? nothing}
           min=${nums?.min ?? nothing}
           max=${nums?.max ?? nothing}
           inputmode=${nums ? (nums.step === "any" || nums.step.includes(".") ? "decimal" : "numeric") : nothing}
-          .value=${kind === "time" ? timeInput(value) : String(value ?? "")}
-          ?required=${Boolean(f.required) && kind !== "time"}
+          .value=${String(value ?? "")}
+          ?required=${Boolean(f.required)}
           @input=${(e: Event) => this.set(f.name, (e.target as HTMLInputElement).value)}
         />${unit ? html`<span class="unit">${unit}</span>` : nothing}
       </span>

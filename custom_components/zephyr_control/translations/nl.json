@@ -668,7 +668,9 @@
             "curve_offset_boost": "Offset-boost",
             "curve_offset_max": "Hoogste offset",
             "curve_with_setpoint": "Setpoint ook verhogen",
-            "max_boosts_per_day": "Hooguit zo vaak boosten per dag"
+            "max_boosts_per_day": "Hooguit zo vaak boosten per dag",
+            "avoid_shortest_min": "Korter dan dit: niet uitzetten",
+            "avoid_join_min": "Dichter bij elkaar: één blok"
           },
           "data_description": {
             "climate_entity": "De airco of de kamerunit van de warmtepomp. Control boost alleen als hij al verwarmt of koelt; hij zet hem nooit aan of uit en verandert de modus niet.",
@@ -687,7 +689,9 @@
             "curve_offset_boost": "Hoeveel K Control de offset verhoogt in een boostblok.",
             "curve_offset_max": "Nooit hoger dan dit; leeg: het maximum van de entiteit zelf.",
             "curve_with_setpoint": "Uit: alleen boosten via de offset (als het setpoint de kamercompensatie stuurt).",
-            "max_boosts_per_day": "Leeg: geen grens, behalve bij integraties waarvan de cloud elke call telt in een dagquotum (Viessmann, tado: 4). Elke boost schrijft twee keer (omhoog en terug)."
+            "max_boosts_per_day": "Leeg: geen grens, behalve bij integraties waarvan de cloud elke call telt in een dagquotum (Viessmann, tado: 4). Elke boost schrijft twee keer (omhoog en terug).",
+            "avoid_shortest_min": "Een duur moment korter dan dit slaat Control over: zo kort uit is de moeite niet. 0 = elk rood kwartier.",
+            "avoid_join_min": "Dure momenten die hooguit zoveel minuten uit elkaar liggen, worden één blok: de airco blijft uit in plaats van tussendoor aan te gaan. 0 = niet samenvoegen."
           }
         },
         "climate": {
@@ -715,7 +719,9 @@
             "curve_offset_boost": "Offset-boost",
             "curve_offset_max": "Hoogste offset",
             "curve_with_setpoint": "Setpoint ook verhogen",
-            "max_boosts_per_day": "Hooguit zo vaak boosten per dag"
+            "max_boosts_per_day": "Hooguit zo vaak boosten per dag",
+            "avoid_shortest_min": "Korter dan dit: niet uitzetten",
+            "avoid_join_min": "Dichter bij elkaar: één blok"
           },
           "data_description": {
             "climate_entity": "De airco of de kamerunit van de warmtepomp. Control boost alleen als hij al verwarmt of koelt; hij zet hem nooit aan of uit en verandert de modus niet.",
@@ -734,7 +740,9 @@
             "curve_offset_boost": "Hoeveel K Control de offset verhoogt in een boostblok.",
             "curve_offset_max": "Nooit hoger dan dit; leeg: het maximum van de entiteit zelf.",
             "curve_with_setpoint": "Uit: alleen boosten via de offset (als het setpoint de kamercompensatie stuurt).",
-            "max_boosts_per_day": "Leeg: geen grens, behalve bij integraties waarvan de cloud elke call telt in een dagquotum (Viessmann, tado: 4). Elke boost schrijft twee keer (omhoog en terug)."
+            "max_boosts_per_day": "Leeg: geen grens, behalve bij integraties waarvan de cloud elke call telt in een dagquotum (Viessmann, tado: 4). Elke boost schrijft twee keer (omhoog en terug).",
+            "avoid_shortest_min": "Een duur moment korter dan dit slaat Control over: zo kort uit is de moeite niet. 0 = elk rood kwartier.",
+            "avoid_join_min": "Dure momenten die hooguit zoveel minuten uit elkaar liggen, worden één blok: de airco blijft uit in plaats van tussendoor aan te gaan. 0 = niet samenvoegen."
           }
         },
         "water_heater": {
