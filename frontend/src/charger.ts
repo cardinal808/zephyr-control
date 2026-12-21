@@ -122,6 +122,7 @@ export class ChargerCard extends LitElement {
     const about = [c.car ? c.name : null];
     if (c.control === "switch") about.push(t(lang, "charger.by_switch"));
     if (c.control === "automation") about.push(t(lang, "charger.by_automation"));
+    if (c.control === "evcc") about.push(t(lang, "charger.via_evcc"));
     if (c.phase_line) about.push(t(lang, "charger.one_phase", { line: c.phase_line }));
     if (external) about.push(t(lang, "charger.app_steers", { car: c.car?.name ?? t(lang, "charger.the_car") }));
     const head = about.filter(Boolean).join(" · ");
@@ -293,6 +294,7 @@ export class ChargerCard extends LitElement {
     const pct = progressOf(c);
     const windowLine = external ? null : windowsText(windowsOf(c.blocks), t(lang, "charger.and"));
     const parts: string[] = [];
+    if (c.control === "evcc") parts.push(t(lang, "charger.via_evcc"));
     if (c.car) parts.push(c.car.name);
     if (session) {
       if (ready) parts.push(ready);

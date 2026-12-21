@@ -13,7 +13,7 @@ import { setShadow } from "./shadow";
 import { setClimateMode } from "./climate";
 import { candidateKey, isStartable, loadCandidates, takeOver, type Candidate } from "./candidates";
 import "./flow-dialog";
-import { t, type Lang } from "./i18n";
+import { t, unusableText, type Lang } from "./i18n";
 import { theme } from "./theme";
 import type { Hass } from "./types";
 
@@ -32,6 +32,8 @@ interface Row {
   shadow: boolean;
   /** A climate: its boost mode (plan, solar, shadow, off), chosen here since 19-12. */
   mode?: string;
+  /** A charger whose settings Control cannot use (snapshot `unusable`). */
+  broken?: boolean;
 }
 
 /** The badge of a kind of subentry, until the snapshot says more (an airco or a washer). */
@@ -320,8 +322,16 @@ export class Settings extends LitElement {
         }
       } else if (type === "charger") {
         const c = d?.chargers?.find((x) => x.id === id);
+        const broken = d?.unusable?.find((x) => x.id === id);
+        if (broken) {
+          row.broken = true;
+          row.about = t(lang, "unusable.settings", { why: unusableText(lang, broken.error) });
+        } else if (d?.evcc?.some((x) => x.id === id)) {
+          row.about = t(lang, "settings.steered_by_evcc");
+        }
         if (c) {
           const parts: string[] = [];
+          if (c.control === "evcc") parts.push(t(lang, "settings.steered_by_control"));
           if (c.control === "external") parts.push(t(lang, "charger.app_steers", { car: t(lang, "charger.the_car") }));
           else if (c.control === "switch") parts.push(t(lang, "charger.by_switch"));
           if (c.phase_line) parts.push(t(lang, "charger.one_phase", { line: c.phase_line }));
@@ -466,7 +476,8 @@ export class Settings extends LitElement {
       <div class="what">
         <span class="name"
           >${r.name}
-          ${r.shadow ? html`<span class="chip warn">${t(lang, "settings.shadow")}</span>` : nothing}</span
+          ${r.shadow ? html`<span class="chip warn">${t(lang, "settings.shadow")}</span>` : nothing}
+          ${r.broken ? html`<span class="chip bad">${t(lang, "unusable.chip")}</span>` : nothing}</span
         >
         ${r.about ? html`<span class="muted small">${r.about}</span>` : nothing}
       </div>
@@ -724,6 +735,10 @@ export class Settings extends LitElement {
       .chip.warn {
         background: var(--z-warn-bg);
         color: var(--z-warn-text);
+      }
+      .chip.bad {
+        background: var(--z-bad-bg, rgba(220, 80, 80, 0.18));
+        color: var(--z-bad, #e57373);
       }
       .ask {
         flex-basis: 100%;

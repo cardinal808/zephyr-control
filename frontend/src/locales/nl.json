@@ -120,7 +120,9 @@
       "climate": "airco, warmtepomp, boiler",
       "car": "accu en laadvermogen, voor de laadpaal"
     },
-    "charges_with": "laadt met {power}"
+    "charges_with": "laadt met {power}",
+    "steered_by_evcc": "EVCC stuurt zelf",
+    "steered_by_control": "Control stuurt via EVCC"
   },
   "kind": {
     "washer": "Wasmachine",
@@ -326,7 +328,8 @@
         "solar": "Zon",
         "off": "Uit"
       }
-    }
+    },
+    "via_evcc": "via EVCC (Control stuurt)"
   },
   "overview": {
     "next24": "Komende 24 uur",
@@ -537,7 +540,7 @@
     "ready": "Klaar om",
     "saved": "Bespaard",
     "no_car": "Geen auto aangesloten.",
-    "not_steered": "Control stuurt EVCC niet: het plan van EVCC telt mee bij ZEPHYR (accu en netruimte).",
+    "not_steered": "Wil je dat Control EVCC volgens ZEPHYR's plan stuurt? Kies bij Instellingen → Wijzigen van dit laadpunt: Wie stuurt = Control.",
     "note": {
       "unreachable": "EVCC is niet bereikbaar. ZEPHYR rekent zonder het plan van EVCC tot hij terug is.",
       "loadpoint_not_found": "EVCC antwoordt, maar dit laadpunt bestaat daar niet (meer). Kijk bij Wijzigen welk laadpunt is gekozen.",
@@ -611,5 +614,24 @@
   },
   "charging": {
     "title": "Laden"
+  },
+  "unusable": {
+    "chip": "Instellingen niet bruikbaar",
+    "fix": "Wijzigen…",
+    "settings": "Instellingen niet bruikbaar: {why}",
+    "other": "Control kan deze instellingen niet gebruiken. Open Wijzigen om te zien wat er ontbreekt.",
+    "error": {
+      "charger_entities_required": "De schakelaar ontbreekt, of auto verbonden / er is altijd een auto.",
+      "connected_states_required": "Er is geen toestand gekozen die auto verbonden betekent.",
+      "select_options_required": "Het is niet gekozen welke standen van de select uit en laden betekenen.",
+      "stop_required": "De knop of het script om te stoppen ontbreekt.",
+      "phase_options_required": "Het is niet gekozen welke opties één en drie fasen betekenen.",
+      "power_entity_required": "De vermogenssensor van de laadpaal ontbreekt.",
+      "current_range": "De minimum- en maximumstroom kloppen niet (6–63 A).",
+      "phases_1_or_3": "Het aantal fasen moet 1 of 3 zijn.",
+      "battery_required": "Bij een accustand-sensor ontbreekt de accugrootte.",
+      "evcc_url_required": "Het adres van EVCC ontbreekt.",
+      "unknown_adapter": "Het soort laadpaal is onbekend."
+    }
   }
 }
