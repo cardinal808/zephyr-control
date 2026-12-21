@@ -110,7 +110,6 @@ from .shadow import Shadow
 from .zephyr_fields import sets_breaker
 
 LOOP: Final = timedelta(seconds=10)
-REPLAN: Final = timedelta(minutes=15)
 READY_BY_ALWAYS: Final = timedelta(days=1)
 """*Ready by* within a day may always be set, also beyond ZEPHYR's plan (as a time alone lands)."""
 RESUME_WAIT: Final = timedelta(minutes=5)
@@ -154,6 +153,11 @@ def _parse(value: Any) -> datetime | None:
         return None
     parsed = dt_util.parse_datetime(str(value))
     return dt_util.as_utc(parsed) if parsed is not None else None
+
+
+def _quarter(at: datetime) -> datetime:
+    """The start of the quarter ``at`` is in."""
+    return at.replace(minute=at.minute - at.minute % 15, second=0, microsecond=0)
 
 
 def _next(at: time, after: datetime | None = None) -> datetime:
@@ -707,9 +711,10 @@ class ChargerRunner:
             return False
         if session.planned_at is None:
             return True
-        if now - session.planned_at >= REPLAN:
-            return True
-        return session.asked_kwh is not None and abs(session.asked_kwh - remaining) >= 1.0
+        # Again at the start of each next quarter, never halfway one: a plan asked halfway gives
+        # that quarter a lower power, under the minimum even off. Charging is no reason: the plan
+        # counts on it; how much is left goes along at the next quarter.
+        return _quarter(now) > session.planned_at
 
     async def _plan(self, remaining: float) -> None:
         session = self.session
