@@ -44,6 +44,16 @@ export interface Snapshot {
   cars?: CarView[];
   /** OPDRACHT-control-ui-klimaat (C6a–c): aircos, heat pumps and boilers that Control boosts. */
   climates?: ClimateView[];
+  /** Chargers whose settings Control cannot use (so it does not run them), with why. Absent with an older Control. */
+  unusable?: UnusableView[];
+}
+
+export interface UnusableView {
+  id: string;
+  name: string;
+  kind: "charger" | string;
+  /** A key of the charger form's errors (for example `charger_entities_required`), or a technical text. */
+  error: string;
 }
 
 export interface ClimateView {
