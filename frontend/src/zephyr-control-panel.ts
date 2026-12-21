@@ -10,6 +10,7 @@ import { errorCode, errorText, type Snapshot } from "./api";
 import { kw } from "./charger-rules";
 import { setShadow, wouldStyles } from "./shadow";
 import "./log";
+import { currentOff, type Part } from "./off";
 import {
   minutesTo,
   nowAndNext,
@@ -66,6 +67,8 @@ export class ZephyrControlPanel extends LitElement {
   @state() private shadowBusy = false;
   @state() private planView: PlanViewState = { kind: "unknown" };
   private planViewAsked = 0;
+  /** The test switch `?zephyr_control_off=` (read once, when the panel opens). */
+  private readonly off: ReadonlySet<Part> = new Set(currentOff());
   private planViewTimer?: number;
 
   private unsub?: () => Promise<void> | void;
@@ -96,6 +99,12 @@ export class ZephyrControlPanel extends LitElement {
     this.unsub = undefined;
   }
 
+  override shouldUpdate(changed: Map<string, unknown>): boolean {
+    // Test switch *hass*: a new hass alone (states changing) does not draw again.
+    if (this.off.has("hass") && this.data && changed.size === 1 && changed.has("hass")) return false;
+    return true;
+  }
+
   override updated(changed: Map<string, unknown>): void {
     this.toggleAttribute("dark", Boolean(this.hass?.themes?.darkMode));
     if (changed.has("hass") && !this.unsub && !this.subscribing && !this.retry)
@@ -124,7 +133,7 @@ export class ZephyrControlPanel extends LitElement {
 
   /** ZEPHYR's plan view via Control, at most every 30 s and at least every 5 minutes. */
   private async loadPlanView(force = false): Promise<void> {
-    if (!this.hass || this.planView.kind === "unsupported" || pushedView(this.data)) return;
+    if (!this.hass || this.off.has("planview") || this.planView.kind === "unsupported" || pushedView(this.data)) return;
     const now = Date.now();
     if (!force && now - this.planViewAsked < PLAN_VIEW_MIN_MS) return;
     this.planViewAsked = now;
@@ -143,6 +152,7 @@ export class ZephyrControlPanel extends LitElement {
     try {
       this.unsub = await conn.subscribeMessage<Snapshot>(
         (data) => {
+          if (this.off.has("live") && this.data) return; // test switch: the first snapshot only
           this.data = data;
           this.status = "ok";
           this.since = null;
@@ -288,32 +298,35 @@ export class ZephyrControlPanel extends LitElement {
       ${d.link.state !== "ok"
         ? html`<div class="note bad">${t(lang, `link.${d.link.state}`)}</div>`
         : nothing}
-      ${this.summary(lang, d)}
-      ${this.pricesPlan(lang, d)}
-      <zephyr-control-charge-list
+      ${this.off.size
+        ? html`<div class="note">${t(lang, "test_off")}: ${[...this.off].join(", ")}</div>`
+        : nothing}
+      ${this.off.has("summary") ? nothing : this.summary(lang, d)}
+      ${this.off.has("chart") ? nothing : this.pricesPlan(lang, d)}
+      ${this.off.has("charge") ? nothing : html`<zephyr-control-charge-list
         .hass=${this.hass}
         .language=${lang}
         .data=${d}
         ?dark=${Boolean(this.hass?.themes?.darkMode)}
         @open-settings=${() => (this.tab = "settings")}
-      ></zephyr-control-charge-list>
-      <zephyr-control-ready
+      ></zephyr-control-charge-list>`}
+      ${this.off.has("ready") ? nothing : html`<zephyr-control-ready
         .hass=${this.hass}
         .language=${lang}
         .appliances=${d.appliances}
         ?dark=${Boolean(this.hass?.themes?.darkMode)}
         @plan-appliance=${(e: CustomEvent<{ id: string }>) => (this.planning = e.detail.id)}
-      ></zephyr-control-ready>
+      ></zephyr-control-ready>`}
 
-      <zephyr-control-climate-list
+      ${this.off.has("climate") ? nothing : html`<zephyr-control-climate-list
         .hass=${this.hass}
         .language=${lang}
         .climates=${(d.climates ?? []).filter(isRowAirco)}
         .now=${d.now}
         .dear=${this.dear(d)}
         ?dark=${Boolean(this.hass?.themes?.darkMode)}
-      ></zephyr-control-climate-list>
-      ${others.length
+      ></zephyr-control-climate-list>`}
+      ${!this.off.has("climate") && others.length
         ? html`<div class="grid">
               ${others.map(
                 (c) => html`<zephyr-control-climate
@@ -326,7 +339,7 @@ export class ZephyrControlPanel extends LitElement {
               )}
             </div>`
         : nothing}
-      <zephyr-control-log ?dark=${Boolean(this.hass?.themes?.darkMode)} .hass=${this.hass} .language=${lang} .data=${d}></zephyr-control-log>
+      ${this.off.has("log") ? nothing : html`<zephyr-control-log ?dark=${Boolean(this.hass?.themes?.darkMode)} .hass=${this.hass} .language=${lang} .data=${d}></zephyr-control-log>`}
     `;
   }
 

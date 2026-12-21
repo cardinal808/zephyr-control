@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.1.100 — A test switch to find a part of the panel that hangs or flickers
+Add `?zephyr_control_off=` with one or more parts to the panel's address (`summary`, `chart`, `charge`, `ready`, `climate`, `log`, `live`, `planview`, `hass`, or `all`) to leave those parts out. The panel shows which parts are off.
+
 ### 0.1.99 — The panel shows chargers with unusable settings, and who steers EVCC
 - A charger whose settings cannot be used now appears under *Charging* and in *Settings* with the reason and a way to change it, instead of being missing.
 - A charger that Control steers through EVCC says so (*via EVCC*); in *Settings* an EVCC charge point shows whether EVCC or Control steers it.
