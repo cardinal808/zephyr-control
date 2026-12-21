@@ -14,6 +14,7 @@
     "error": "Geen verbinding met ZEPHYR."
   },
   "loading": "Laden…",
+  "test_off": "Testmodus, uit",
   "reloading": "Zephyr Control wordt opnieuw geladen…",
   "not_loaded": "Zephyr Control is niet geladen. Kijk bij Instellingen → Apparaten en diensten.",
   "state": {
