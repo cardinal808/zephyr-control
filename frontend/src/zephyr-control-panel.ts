@@ -308,6 +308,7 @@ export class ZephyrControlPanel extends LitElement {
         .language=${lang}
         .data=${d}
         ?dark=${Boolean(this.hass?.themes?.darkMode)}
+        @open-settings=${() => (this.tab = "settings")}
       ></zephyr-control-charge-list>`}
       ${this.off.has("ready") ? nothing : html`<zephyr-control-ready
         .hass=${this.hass}

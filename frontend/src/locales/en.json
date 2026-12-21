@@ -121,7 +121,9 @@
       "climate": "air conditioner, heat pump, boiler",
       "car": "battery and charging power, for the charger"
     },
-    "charges_with": "charges at {power}"
+    "charges_with": "charges at {power}",
+    "steered_by_evcc": "EVCC steers itself",
+    "steered_by_control": "Control steers via EVCC"
   },
   "kind": {
     "washer": "Washer",
@@ -319,7 +321,8 @@
         "solar": "Sun",
         "off": "Off"
       }
-    }
+    },
+    "via_evcc": "via EVCC (Control steers)"
   },
   "overview": {
     "next24": "Next 24 hours",
@@ -530,7 +533,7 @@
     "ready": "Ready by",
     "saved": "Saved",
     "no_car": "No car connected.",
-    "not_steered": "Control does not steer EVCC: EVCC's plan counts with ZEPHYR (battery and grid room).",
+    "not_steered": "Want Control to steer EVCC by ZEPHYR's plan? In Settings → Change for this charge point, choose Who steers = Control.",
     "note": {
       "unreachable": "EVCC is unreachable. ZEPHYR plans without EVCC's plan until it is back.",
       "loadpoint_not_found": "EVCC answers, but this loadpoint does not exist there (any more). Check the loadpoint under Change.",
@@ -604,5 +607,24 @@
   },
   "charging": {
     "title": "Charging"
+  },
+  "unusable": {
+    "chip": "Settings not usable",
+    "fix": "Change…",
+    "settings": "Settings not usable: {why}",
+    "other": "Control cannot use these settings. Open Change to see what is missing.",
+    "error": {
+      "charger_entities_required": "The switch is missing, or car connected / a car is always there.",
+      "connected_states_required": "No state is chosen that means car connected.",
+      "select_options_required": "It is not chosen which modes of the select mean off and charge.",
+      "stop_required": "The button or script that stops charging is missing.",
+      "phase_options_required": "It is not chosen which options mean one and three phases.",
+      "power_entity_required": "The charger's power sensor is missing.",
+      "current_range": "The minimum and maximum current do not fit (6–63 A).",
+      "phases_1_or_3": "The number of phases must be 1 or 3.",
+      "battery_required": "With a battery sensor, the battery size is missing.",
+      "evcc_url_required": "The address of EVCC is missing.",
+      "unknown_adapter": "The kind of charger is unknown."
+    }
   }
 }
