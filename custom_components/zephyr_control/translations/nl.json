@@ -374,7 +374,7 @@
           "title": "Entiteiten van de laadpaal",
           "data": {
             "charge_switch": "Laden (schakelaar, stand-select of startknop)",
-            "current_entity": "Laadstroom (A)",
+            "current_entity": "Laadstroom instellen (A)",
             "connected_entity": "Auto aangesloten",
             "power_entity": "Vermogen",
             "session_energy_entity": "Energie deze sessie",
@@ -390,7 +390,7 @@
           },
           "data_description": {
             "charge_switch": "Start en pauzeert het laden: een schakelaar; een select met de laadstanden (daarna kies je welke stand uit, laden en zon is); of een startknop of script (kies dan ook de stopknop).",
-            "current_entity": "De laadstroom in A: een getal, of een script dat de variabele `amps` krijgt (voor laadpalen die de stroom met een actie zetten, bijv. een dynamische stroomgrens).",
+            "current_entity": "Waarmee Control de laadstroom instelt, in A: een getal, of een script dat de variabele `amps` krijgt (voor laadpalen die de stroom met een actie zetten, bijv. een dynamische stroomgrens). Geen sensor die de stroom meet. Bij sommige laadpalen staat dit getal op een ander apparaat, bijv. de installatie.",
             "connected_entity": "Peblar: State. Anders: een binaire sensor die aan is zolang er een auto aangesloten is, of een statussensor (de volgende stap vraagt welke standen aangesloten betekenen).",
             "power_entity": "Voor de netruimte en om te zien dat de auto laadt.",
             "session_energy_entity": "kWh van deze sessie.",
@@ -445,7 +445,7 @@
           "title": "Laadpaal wijzigen",
           "data": {
             "charge_switch": "Laden (schakelaar, stand-select of startknop)",
-            "current_entity": "Laadstroom (A)",
+            "current_entity": "Laadstroom instellen (A)",
             "connected_entity": "Auto aangesloten",
             "power_entity": "Vermogen",
             "session_energy_entity": "Energie deze sessie",
@@ -483,7 +483,7 @@
           },
           "data_description": {
             "charge_switch": "Start en pauzeert het laden: een schakelaar; een select met de laadstanden (daarna kies je welke stand uit, laden en zon is); of een startknop of script (kies dan ook de stopknop).",
-            "current_entity": "De laadstroom in A: een getal, of een script dat de variabele `amps` krijgt (voor laadpalen die de stroom met een actie zetten, bijv. een dynamische stroomgrens).",
+            "current_entity": "Waarmee Control de laadstroom instelt, in A: een getal, of een script dat de variabele `amps` krijgt (voor laadpalen die de stroom met een actie zetten, bijv. een dynamische stroomgrens). Geen sensor die de stroom meet. Bij sommige laadpalen staat dit getal op een ander apparaat, bijv. de installatie.",
             "connected_entity": "Peblar: State. Anders: een binaire sensor die aan is zolang er een auto aangesloten is, of een statussensor (de volgende stap vraagt welke standen aangesloten betekenen).",
             "power_entity": "Voor de netruimte en om te zien dat de auto laadt.",
             "session_energy_entity": "kWh van deze sessie.",
