@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.1.102 — Clearer charging current field
+The charger's field *Charging current (A)* is now *Set the charging current (A)*. Its help says it is what Control sets the current with, not a sensor that measures it, and that on some chargers this number sits on another device, such as the installation.
+
 ### 0.1.101 — Not before: plug in now, charge later
 The dialog *Adjust charging* has a new field *Not before*, with today or tomorrow. The charger then only charges between that moment and *Ready by*, for this session only. Leave it empty to charge right after plugging in. The charger row shows the moment.
 
