@@ -374,7 +374,7 @@
           "title": "Entities of the charger",
           "data": {
             "charge_switch": "Charge (switch, mode select or start button)",
-            "current_entity": "Charging current (A)",
+            "current_entity": "Set the charging current (A)",
             "connected_entity": "Car connected",
             "power_entity": "Power",
             "session_energy_entity": "Session energy",
@@ -390,7 +390,7 @@
           },
           "data_description": {
             "charge_switch": "Starts and pauses charging: a switch; a select with the charging modes (you pick which mode is off, charge and solar next); or a start button or script (then also choose the stop button).",
-            "current_entity": "The charging current in A: a number, or a script that gets the variable `amps` (for chargers that set the current with an action, e.g. a dynamic current limit).",
+            "current_entity": "What Control sets the charging current with, in A: a number, or a script that gets the variable `amps` (for chargers that set the current with an action, e.g. a dynamic current limit). Not a sensor that measures the current. On some chargers this number sits on another device, e.g. the installation.",
             "connected_entity": "Peblar: State. Other: a binary sensor that is on while a car is plugged in, or a status sensor (the next step asks which of its states mean connected).",
             "power_entity": "For the grid room and to see that the car charges.",
             "session_energy_entity": "kWh of this session.",
@@ -445,7 +445,7 @@
           "title": "Change EV charger",
           "data": {
             "charge_switch": "Charge (switch, mode select or start button)",
-            "current_entity": "Charging current (A)",
+            "current_entity": "Set the charging current (A)",
             "connected_entity": "Car connected",
             "power_entity": "Power",
             "session_energy_entity": "Session energy",
@@ -483,7 +483,7 @@
           },
           "data_description": {
             "charge_switch": "Starts and pauses charging: a switch; a select with the charging modes (you pick which mode is off, charge and solar next); or a start button or script (then also choose the stop button).",
-            "current_entity": "The charging current in A: a number, or a script that gets the variable `amps` (for chargers that set the current with an action, e.g. a dynamic current limit).",
+            "current_entity": "What Control sets the charging current with, in A: a number, or a script that gets the variable `amps` (for chargers that set the current with an action, e.g. a dynamic current limit). Not a sensor that measures the current. On some chargers this number sits on another device, e.g. the installation.",
             "connected_entity": "Peblar: State. Other: a binary sensor that is on while a car is plugged in, or a status sensor (the next step asks which of its states mean connected).",
             "power_entity": "For the grid room and to see that the car charges.",
             "session_energy_entity": "kWh of this session.",
