@@ -155,6 +155,13 @@ export interface ChargerBlock {
   power_w: number;
 }
 
+export interface NextGoalView {
+  ready_by: string | null;
+  goal: number | null;
+  not_before: string | null;
+  fixed_current: number | null;
+}
+
 export interface ChargerView {
   id: string;
   name: string;
@@ -181,6 +188,14 @@ export interface ChargerView {
   latest_ready_by?: string | null;
   /** No charging before this moment (this session only); null: from plugging in. */
   not_before?: string | null;
+  /** A fixed current for this session (A); null: the range of the settings. */
+  fixed_current?: number | null;
+  /** The phases it charges on now (1 when switched to one phase). */
+  phases?: number;
+  /** The settings' current range [min, max] A; null when Control does not set the current. */
+  current_range?: [number, number] | null;
+  /** Set without a car, for the next session. */
+  next?: NextGoalView | null;
   /** OPDRACHT-control-api-overview §3: the car's battery in %. */
   soc?: number | null;
   soc_target?: number | null;

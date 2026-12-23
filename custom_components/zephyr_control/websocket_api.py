@@ -311,18 +311,27 @@ async def ws_charger_mode(hass: HomeAssistant, connection: ActiveConnection, msg
         vol.Optional("ready_by"): vol.Any(None, _TIME, _date_time),
         vol.Optional("goal"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=200))),
         vol.Optional("not_before"): vol.Any(None, _date_time),
+        vol.Optional("fixed_current"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=1, max=80))),
+        vol.Optional("clear_next"): bool,
     }
 )
 @async_response
 async def ws_charger_goal(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
-    """*Ready by* (a time, or a date and time for this session) and the goal together: one new plan for both."""
+    """*Ready by* (a time, or a date and time for this session), the goal, *not before* and a fixed
+    current together: one new plan for all. Without a car: for the next session (*clear_next* forgets it)."""
     # *not_before*: a date and time for this session only; null clears it; left out: unchanged.
     not_before = dt_util.parse_datetime(msg["not_before"]) if msg.get("not_before") else (None if "not_before" in msg else UNCHANGED)
     await _run_charger(
         hass,
         connection,
         msg,
-        lambda r: r.async_set_goal(ready_by=_ready_by(msg.get("ready_by")), target=msg.get("goal"), not_before=not_before),
+        lambda r: r.async_set_goal(
+            ready_by=_ready_by(msg.get("ready_by")),
+            target=msg.get("goal"),
+            not_before=not_before,
+            fixed_a=msg.get("fixed_current", UNCHANGED),
+            clear_next=bool(msg.get("clear_next")),
+        ),
     )
 
 
