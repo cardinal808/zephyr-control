@@ -144,6 +144,18 @@ NOT_REACHABLE: Final = "not_reachable"
 NO_SURPLUS: Final = "no_surplus"
 
 
+def _utc(at: datetime) -> datetime:
+    """A moment in UTC; naive means local time."""
+    return dt_util.as_utc(at if at.tzinfo else at.replace(tzinfo=dt_util.get_default_time_zone()))
+
+
+def _int(value: Any) -> int | None:
+    try:
+        return int(value) if value is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
 UNCHANGED: Final = object()
 """``async_set_goal``: leave *not before* as it is."""
 
@@ -197,6 +209,8 @@ class Session:
     """The car stopped taking power (full, or no car on a charger without *car connected*)."""
     not_before: datetime | None = None
     """No charging before this moment (this session only); None: from plugging in."""
+    fixed_a: int | None = None
+    """A fixed current for this session (A); None: the range of the settings."""
 
     def as_store(self) -> dict[str, Any]:
         data = asdict(self)
@@ -223,6 +237,35 @@ class Session:
             car_id=data.get("car_id"),
             full=bool(data.get("full")),
             not_before=_parse(data.get("not_before")),
+            fixed_a=_int(data.get("fixed_a")),
+        )
+
+
+@dataclass
+class NextGoal:
+    """What the user set without a car: used by the next session that starts, then gone."""
+
+    ready_by: datetime | None = None
+    target: float | None = None
+    not_before: datetime | None = None
+    fixed_a: int | None = None
+
+    def as_store(self) -> dict[str, Any]:
+        return {
+            "ready_by": self.ready_by.isoformat() if self.ready_by else None,
+            "target": self.target,
+            "not_before": self.not_before.isoformat() if self.not_before else None,
+            "fixed_a": self.fixed_a,
+        }
+
+    @classmethod
+    def from_store(cls, data: dict[str, Any]) -> NextGoal:
+        target = data.get("target")
+        return cls(
+            ready_by=_parse(data.get("ready_by")),
+            target=float(target) if target is not None else None,
+            not_before=_parse(data.get("not_before")),
+            fixed_a=_int(data.get("fixed_a")),
         )
 
 
@@ -272,6 +315,8 @@ class ChargerRunner:
             {"energy_kwh": float(last["energy_kwh"]), "finished_at": _parse(last.get("finished_at"))} if "energy_kwh" in last else None
         )
         """The last session: kWh charged and when it finished (goal reached, otherwise unplugged)."""
+        self.next: NextGoal | None = NextGoal.from_store(stored["next"]) if stored.get("next") else None
+        """Set without a car: for the next session."""
         self.state = EV_IDLE
         self.blocked: str | None = None
         self.target_w = 0
@@ -417,18 +462,50 @@ class ChargerRunner:
         ready_by: time | datetime | None = None,
         target: float | None = None,
         not_before: datetime | object | None = UNCHANGED,
+        fixed_a: int | object | None = UNCHANGED,
+        clear_next: bool = False,
     ) -> None:
-        """Change the goal of this session (no car: nothing to change).
+        """Change the goal of this session; without a car, the goal of the next session.
 
         *ready_by* as a time: its next moment (the default of the session). As a date and time: that
-        moment, for this session only, e.g. a later day; naive means local time.
+        moment, for this session only, e.g. a later day; naive means local time. *fixed_a*: a fixed
+        current (A), None for the range of the settings. *clear_next*: forget the goal set without a car.
         """
-        if self.session is None:
-            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="no_session")
+        if clear_next:
+            self.next = None
+        else:
+            session = self.session
+            goal = NextGoal() if self.next is None else self.next
+            ready = self._new_ready_by(ready_by, session, goal)
+            start = goal.not_before if session is None else session.not_before
+            if isinstance(not_before, datetime):
+                start = _utc(not_before)
+                until = ready or dt_util.as_utc(_next(self.charger.ready_by, after=start))
+                if start >= until:
+                    raise HomeAssistantError(translation_domain=DOMAIN, translation_key="not_before_after_ready_by")
+            elif not_before is None:
+                start = None
+            if session is not None:
+                session.ready_by = ready or session.ready_by
+                session.target = float(target) if target is not None else session.target
+                session.not_before = start
+                session.fixed_a = session.fixed_a if fixed_a is UNCHANGED else _int(fixed_a)
+                session.planned_at = None
+            else:
+                goal.ready_by = ready
+                goal.target = float(target) if target is not None else goal.target
+                goal.not_before = start
+                goal.fixed_a = goal.fixed_a if fixed_a is UNCHANGED else _int(fixed_a)
+                self.next = goal
+        self._persist()
+        await self._loop()
+
+    def _new_ready_by(self, ready_by: time | datetime | None, session: Session | None, goal: NextGoal) -> datetime | None:
+        """*Ready by* after a change: a date and time as given (in the future, within the plan), a time
+        its next moment; None for no change (or, without a car, none set)."""
         if isinstance(ready_by, datetime):
-            at = dt_util.as_utc(ready_by if ready_by.tzinfo else ready_by.replace(tzinfo=dt_util.get_default_time_zone()))
-            now = dt_util.utcnow()
-            if at <= now:
+            at = _utc(ready_by)
+            if at <= dt_util.utcnow():
                 raise HomeAssistantError(translation_domain=DOMAIN, translation_key="ready_by_past")
             latest = self.latest_ready_by()
             if at > latest:
@@ -437,23 +514,13 @@ class ChargerRunner:
                     translation_key="ready_by_too_far",
                     translation_placeholders={"until": dt_util.as_local(latest).strftime("%d-%m %H:%M")},
                 )
-            self.session.ready_by = at
-        elif ready_by is not None:
-            self.session.ready_by = dt_util.as_utc(_next(ready_by, after=self.session.connected_at))
-            if self.session.ready_by <= dt_util.utcnow():
-                self.session.ready_by = dt_util.as_utc(_next(ready_by))
-        if target is not None:
-            self.session.target = float(target)
-        if isinstance(not_before, datetime):
-            at = dt_util.as_utc(not_before if not_before.tzinfo else not_before.replace(tzinfo=dt_util.get_default_time_zone()))
-            if at >= self.session.ready_by:
-                raise HomeAssistantError(translation_domain=DOMAIN, translation_key="not_before_after_ready_by")
-            self.session.not_before = at
-        elif not_before is None:
-            self.session.not_before = None
-        self.session.planned_at = None
-        self._persist()
-        await self._loop()
+            return at
+        if ready_by is None:
+            return session.ready_by if session is not None else goal.ready_by
+        if session is None:
+            return dt_util.as_utc(_next(ready_by))
+        at = dt_util.as_utc(_next(ready_by, after=session.connected_at))
+        return at if at > dt_util.utcnow() else dt_util.as_utc(_next(ready_by))
 
     def latest_ready_by(self) -> datetime:
         """The latest *ready by* a session may get: the end of ZEPHYR's plan (its known prices plus its
@@ -639,6 +706,16 @@ class ChargerRunner:
             car_id=c.default_car if c.default_car in self.cars else None,
         )
         self.session.target = self._default_target()
+        if (n := self.next) is not None:
+            # Set without a car: this session takes it; a moment that has passed is left out.
+            if n.ready_by is not None and n.ready_by > now:
+                self.session.ready_by = n.ready_by
+            if n.target is not None:
+                self.session.target = n.target
+            if n.not_before is not None and now < n.not_before < self.session.ready_by:
+                self.session.not_before = n.not_before
+            self.session.fixed_a = n.fixed_a
+            self.next = None
         self._written_on = self._written_amps = None
         if self.reason != EVCC_FOUND:
             self.reason = None
@@ -851,13 +928,21 @@ class ChargerRunner:
     def _wpa(self) -> int:
         return VOLTAGE * (1 if self._single() else self.charger.phases)
 
+    def fixed_a(self) -> int | None:
+        """The fixed current of this session, within the range of the settings (those stay the limit)."""
+        c, session = self.charger, self.session
+        if session is None or session.fixed_a is None or not c.sets_current:
+            return None
+        return min(c.max_a, max(c.min_a, session.fixed_a))
+
     def _min_w(self) -> int:
+        """The least power to plan with: a fixed current plans with exactly that."""
         fixed = self.fixed_w()
-        return fixed if fixed else self.charger.min_a * self._wpa()
+        return fixed if fixed else (self.fixed_a() or self.charger.min_a) * self._wpa()
 
     def _max_w(self) -> int:
         fixed = self.fixed_w()
-        return fixed if fixed else self.charger.max_a * self._wpa()
+        return fixed if fixed else (self.fixed_a() or self.charger.max_a) * self._wpa()
 
     def _decide_phases(self, now: datetime, available: float) -> None:
         """Solar mode: one phase when the surplus stays below the three-phase minimum, three when well above."""
@@ -980,10 +1065,11 @@ class ChargerRunner:
     async def _apply(self, watts: int, now: datetime) -> None:
         c = self.charger
         wpa = self._wpa()
-        on = watts >= self._min_w()
+        # On from the charger's own minimum, also with a fixed current: the grid may need it lower.
+        on = watts >= (self.fixed_w() or c.min_a * wpa)
         if on and self._written_on is False and self._off_at is not None and now - self._off_at < OFF_BEFORE_ON:
             on = False  # just switched off: wait a minute before starting again
-        amps = min(c.max_a, max(c.min_a, math.floor(watts / wpa))) if on else None
+        amps = min(self.fixed_a() or c.max_a, max(c.min_a, math.floor(watts / wpa))) if on else None
         self.target_w = (self.fixed_w() or amps * wpa) if amps is not None else 0
         if self.in_shadow:
             # Shadow: what it would do is in target_w; nothing is written, and nothing is ours to watch.
@@ -1132,6 +1218,7 @@ class ChargerRunner:
                 {
                     "mode": self.mode,
                     "session": self.session.as_store() if self.session else None,
+                    "next": self.next.as_store() if self.next else None,
                     "power_estimate_w": self.power_estimate_w,
                     "accepted_power_w": self.accepted_power_w,
                     "last_session": (
@@ -1167,6 +1254,7 @@ class ChargerRunner:
             "load": self.load,
             "cloud": self.cloud,
             "phases": 1 if self._single() else self.charger.phases,
+            "current_range": [self.charger.min_a, self.charger.max_a] if self.charger.sets_current and not self.charger.external else None,
             "solar_surplus_w": self.surplus_w if self.mode == CHARGE_SOLAR else None,
             "soc": self.soc(),
             "soc_target": (session.target if session else float(self.charger.target_soc)) if self.uses_soc() else None,
@@ -1195,6 +1283,17 @@ class ChargerRunner:
             "connected_at": iso(session.connected_at) if session else None,
             "ready_by": iso(session.ready_by) if session else None,
             "not_before": iso(session.not_before) if session and session.not_before else None,
+            "fixed_current": session.fixed_a if session else None,
+            "next": (
+                {
+                    "ready_by": iso(self.next.ready_by) if self.next.ready_by else None,
+                    "goal": self.next.target,
+                    "not_before": iso(self.next.not_before) if self.next.not_before else None,
+                    "fixed_current": self.next.fixed_a,
+                }
+                if self.next
+                else None
+            ),
             "goal": session.target if session else None,
             "goal_unit": "%" if self.uses_soc() else "kWh",
             "charged_kwh": round(session.charged_kwh, 2) if session else None,

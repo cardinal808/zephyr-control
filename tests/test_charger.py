@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
+import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigSubentryData
 from homeassistant.core import Event, HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse, callback
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
@@ -510,10 +512,11 @@ async def test_panel_commands_and_last_session(
     peblar.register()
     client = await hass_ws_client(hass)
 
-    # No car: the goal belongs to a session (translated), unknown charger, the default ready by.
+    # No car: the goal is for the next session (and can be forgotten), unknown charger, the default ready by.
     await client.send_json_auto_id({"type": "zephyr_control/charger_goal", "charger_id": CID, "goal": 30})
-    error = (await client.receive_json())["error"]
-    assert error["code"] == "no_session" and error["message"].startswith("Er is geen auto aangesloten")
+    assert (await client.receive_json())["success"] and runner.as_dict()["next"]["goal"] == 30
+    await client.send_json_auto_id({"type": "zephyr_control/charger_goal", "charger_id": CID, "clear_next": True})
+    assert (await client.receive_json())["success"] and runner.as_dict()["next"] is None
     await client.send_json_auto_id({"type": "zephyr_control/charger_mode", "charger_id": "nope", "mode": "now"})
     assert (await client.receive_json())["error"]["code"] == "unknown_charger"
     await client.send_json_auto_id({"type": "zephyr_control/charger_mode", "charger_id": CID, "mode": "fast"})
@@ -920,3 +923,62 @@ async def test_replans_only_at_the_start_of_a_quarter(hass: HomeAssistant, freez
     assert len(zephyr.requests) == 2 and zephyr.requests[1]["energy_kwh"] == runner.remaining_kwh()
     await _tick(hass, freezer, 60)
     assert len(zephyr.requests) == 2  # once per quarter
+
+
+async def test_goal_without_a_car_is_for_the_next_session(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """Set without a car: the next session takes *ready by*, the goal, *not before* and the current, once."""
+    await hass.config.async_set_time_zone("Europe/Amsterdam")
+    freezer.move_to("2026-12-23 15:00:00+00:00")  # 16:00 local
+    zephyr = Zephyr(hass, ALL)
+    peblar = Peblar(hass)
+    hass.states.async_set("sensor.zephyr_grid_headroom", "20000")
+    runner = await _setup(hass)
+    peblar.register()
+    local = dt_util.get_default_time_zone()
+    ready = datetime(2026, 12, 24, 7, 0, tzinfo=local)
+    await runner.async_set_goal(ready_by=ready, target=12, not_before=datetime(2026, 12, 23, 20, 0), fixed_a=10)
+    nxt = runner.as_dict()["next"]
+    assert nxt["goal"] == 12 and nxt["fixed_current"] == 10 and nxt["not_before"].startswith("2026-12-23T20:00")
+    # *Not before* after *ready by*: refused, also without a car.
+    with pytest.raises(HomeAssistantError) as refused:
+        await runner.async_set_goal(not_before=datetime(2026, 12, 24, 8, 0))
+    assert refused.value.translation_key == "not_before_after_ready_by"
+
+    # Plugged in later than *not before*: charge now, until the known *ready by*; the goal is used once.
+    freezer.move_to("2026-12-23 20:30:00+00:00")
+    peblar.plug_in()
+    await _tick(hass, freezer)
+    view = runner.as_dict()
+    assert view["goal"] == 12 and view["fixed_current"] == 10 and view["not_before"] is None and view["next"] is None
+    assert dt_util.parse_datetime(view["ready_by"]) == ready
+    request = zephyr.requests[-1]
+    assert "earliest" not in request and request["max_w"] == request["min_w"] == 10 * 230 * 3
+
+
+async def test_fixed_current_for_this_session(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, freezer: FrozenDateTimeFactory
+) -> None:
+    """A fixed current: ZEPHYR plans with exactly that, the charger gets it, and the grid can still take it lower."""
+    zephyr = Zephyr(hass, ALL, power_w=6900)
+    peblar = Peblar(hass)
+    hass.states.async_set("sensor.zephyr_grid_headroom", "20000")
+    runner = await _setup(hass)
+    peblar.register()
+    client = await hass_ws_client(hass)
+    peblar.plug_in()
+    await _tick(hass, freezer)
+    await client.send_json_auto_id({"type": "zephyr_control/charger_goal", "charger_id": CID, "fixed_current": 10})
+    assert (await client.receive_json())["success"]
+    await _tick(hass, freezer)
+    assert zephyr.requests[-1]["max_w"] == zephyr.requests[-1]["min_w"] == 6900
+    assert float(hass.states.get("number.test_charge_limit").state) == 10  # type: ignore[union-attr]
+
+    # More than the settings allow: the settings stay the limit.
+    await client.send_json_auto_id({"type": "zephyr_control/charger_goal", "charger_id": CID, "fixed_current": 40})
+    assert (await client.receive_json())["success"]
+    assert runner.fixed_a() == runner.charger.max_a
+
+    # Null: back to the range of the settings.
+    await client.send_json_auto_id({"type": "zephyr_control/charger_goal", "charger_id": CID, "fixed_current": None})
+    assert (await client.receive_json())["success"] and runner.fixed_a() is None
+    assert zephyr.requests[-1]["min_w"] == runner.charger.min_a * 230 * 3

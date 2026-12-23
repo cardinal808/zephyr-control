@@ -187,6 +187,12 @@ export class ChargerCard extends LitElement {
             </button>`,
           )}
         </div>
+        ${!session && c.control !== "external" && (c.mode === "plan" || c.mode === "solar")
+          ? html`<div class="session">
+              <span>${c.next ? nextText(c, lang, loc) : t(lang, "charger.dialog.title_next")}</span>
+              <button class="small-btn" @click=${() => (this.adjusting = true)}>${t(lang, "charger.adjust")}</button>
+            </div>`
+          : nothing}
         ${session && (c.mode === "plan" || c.mode === "solar")
           ? html`<div class="session">
               <span
@@ -305,6 +311,9 @@ export class ChargerCard extends LitElement {
       if (c.state === "charging" && power) parts.push(t(lang, "charger.row.charging_now", { power }));
       else if (windowLine && c.state !== "done") parts.push(t(lang, "charger.row.charges", { time: windowLine }));
       if (c.mode === "plan" && c.cost_eur !== null) parts.push(euro(c.cost_eur, loc));
+      if (c.fixed_current != null) parts.push(t(lang, "charger.row.amps", { a: c.fixed_current }));
+    } else if (c.next) {
+      parts.push(nextText(c, lang, loc));
     } else if (c.last_session?.energy_kwh != null) {
       parts.push(
         t(lang, "charger.last_session", {
@@ -351,7 +360,7 @@ export class ChargerCard extends LitElement {
                   </button>`,
                 )}
               </span>`}
-          ${session && !external && (c.mode === "plan" || c.mode === "solar")
+          ${!external && (c.mode === "plan" || c.mode === "solar")
             ? html`<button class="small-btn" @click=${() => (this.adjusting = true)}>${t(lang, "charger.adjust")}…</button>`
             : nothing}
         </span>
@@ -980,4 +989,17 @@ export class ChargerCard extends LitElement {
       }
 `,
   ];
+}
+
+/** What is set for the next session, in one line: *Volgende keer: vanaf 20:00 · klaar om 07:00 · +10 kWh erbij · 10 A*. */
+export function nextText(c: ChargerView, lang: Lang, loc: string): string {
+  const n = c.next;
+  if (!n) return "";
+  const parts: string[] = [];
+  if (n.not_before) parts.push(t(lang, "charger.row.from", { time: clock(n.not_before, loc) ?? "" }));
+  if (n.ready_by) parts.push(t(lang, "charger.row.ready_short", { time: clock(n.ready_by, loc) ?? "" }));
+  if (n.goal != null)
+    parts.push(c.goal_unit === "%" ? t(lang, "charger.goal_soc", { n: n.goal }) : t(lang, "charger.goal_kwh", { n: n.goal }));
+  if (n.fixed_current != null) parts.push(t(lang, "charger.row.amps", { a: n.fixed_current }));
+  return t(lang, "charger.row.next", { parts: parts.join(" · ") });
 }
