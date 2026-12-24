@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.1.105 — Appliances card no longer blinks when ZEPHYR gives no proposal
+When ZEPHYR refused a proposal for an appliance, the *Appliances* card asked again with every change in Home Assistant and blinked between *Asking ZEPHYR for a proposal…* and *No proposal*. It now shows ZEPHYR's reason and asks again after 15 minutes or when the appliances change.
+
 ### 0.1.104 — Choose the language and the theme
 Settings has a new card *Display*. Language: Automatic (your Home Assistant profile), Nederlands or English. Theme: Automatic (Home Assistant), Light or Dark. Both hold for this browser only. Texts of Home Assistant itself, such as the forms and notifications, keep following your profile.
 
