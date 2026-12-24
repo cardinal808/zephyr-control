@@ -59,7 +59,7 @@ def _zephyr(hass: HomeAssistant) -> list[dict[str, Any]]:
 async def test_adds_what_zephyr_does_not_know_and_keeps_its_id(hass: HomeAssistant) -> None:
     entry = _entry(hass)
     calls = _zephyr(hass)
-    listed = [{"id": "wm_1", "name": "Wasmachine"}]
+    listed = [{"appliance_id": "wm_1", "name": "Wasmachine"}]  # as get_appliances gives it
     added = await async_add_missing(hass, entry, Link("add_appliance"), listed)  # type: ignore[arg-type]
     assert added == ["Vaatwasser"]
     assert calls == [{"name": "Vaatwasser", "kind": "dishwasher"}]  # the washer is known by its id
@@ -67,7 +67,7 @@ async def test_adds_what_zephyr_does_not_know_and_keeps_its_id(hass: HomeAssista
 
     # Known now, also by its id after a rename in ZEPHYR: not again.
     calls.clear()
-    renamed = [{"id": "wm_1", "name": "Wasmachine"}, {"id": "app_7", "name": "Bosch"}]
+    renamed = [{"appliance_id": "wm_1", "name": "Wasmachine"}, {"appliance_id": "app_7", "name": "Bosch"}]
     assert await async_add_missing(hass, entry, Link("add_appliance"), renamed) == []  # type: ignore[arg-type]
     assert calls == []
 

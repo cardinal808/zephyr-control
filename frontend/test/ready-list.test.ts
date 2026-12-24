@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ApplianceView, Preview } from "../src/api";
-import { PROPOSAL_MAX_AGE_MS, readyToPlan, stale } from "../src/ready-list";
+import { PROPOSAL_MAX_AGE_MS, PROPOSAL_PASSED_RETRY_MS, readyToPlan, stale } from "../src/ready-list";
 
 const now = Date.parse("2026-12-18T22:00:00Z");
 const preview = (start: string): Preview => ({ start, finish: null, cost_eur: 0.31, cost_now_eur: null, solar_share: null, reachable: true });
@@ -16,6 +16,12 @@ describe("ready to plan", () => {
     expect(stale(p, now + PROPOSAL_MAX_AGE_MS)).toBe(true);
     const soon = { kind: "ok" as const, preview: preview("2026-12-18T22:05:00Z"), at: now };
     expect(stale(soon, now + 6 * 60_000)).toBe(true);
+  });
+
+  it("asks a proposal to start now (its quarter began already) again only after 5 minutes (no blinking)", () => {
+    const startNow = { kind: "ok" as const, preview: preview("2026-12-18T21:45:00Z"), at: now };
+    expect(stale(startNow, now + 1_000)).toBe(false);
+    expect(stale(startNow, now + PROPOSAL_PASSED_RETRY_MS)).toBe(true);
   });
 
   it("asks again after a refusal only after 15 minutes, not at once (no blinking)", () => {
