@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock, patch
+import re
+from unittest.mock import ANY, AsyncMock, MagicMock, patch
 
 from homeassistant.config_entries import ConfigEntryDisabler
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.zephyr_control.const import DOMAIN
-from custom_components.zephyr_control.panel import FRONTEND_DIR, ICONS_JS, PANEL_URL, SIDEBAR_ICON, STATIC_URL, WEBCOMPONENT
+from custom_components.zephyr_control.panel import FRONTEND_DIR, ICONS_JS, PANEL_URL, SIDEBAR_ICON, STATIC_URL, WEBCOMPONENT, panel_build
 
 REGISTER = "homeassistant.components.panel_custom.async_register_panel"
 REMOVE = "homeassistant.components.frontend.async_remove_panel"
@@ -71,3 +72,13 @@ async def test_the_panel_goes_when_control_is_disabled_or_removed(hass: HomeAssi
         await hass.config_entries.async_remove(entry.entry_id)
         await hass.async_block_till_done()
         remove.assert_called_once_with(hass, PANEL_URL, warn_if_unknown=False)
+
+
+async def test_the_panel_knows_the_build_on_disk(hass: HomeAssistant) -> None:
+    """The stamp of the bundle on disk goes with the panel: a browser with another bundle shows a bar."""
+    stamp = panel_build()
+    assert stamp is not None and re.fullmatch(r"[0-9a-f]{12}", stamp), "run 'npm run build' in frontend/"
+    _with_frontend(hass)
+    with patch(REGISTER, AsyncMock()) as register, patch(EXTRA_JS):
+        await _setup(hass)
+    assert register.await_args.kwargs["config"] == {"version": ANY, "build": stamp}

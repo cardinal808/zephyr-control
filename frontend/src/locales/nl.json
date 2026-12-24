@@ -15,6 +15,8 @@
   },
   "loading": "Laden…",
   "test_off": "Testmodus, uit",
+  "panel_stale": "Het paneel in deze browser is niet het paneel van Zephyr Control {version} (build {panel}, verwacht {disk}). Wat je ziet kan niet kloppen. Herlaad de pagina (Ctrl+F5); helpt dat niet, herstart dan Home Assistant.",
+  "reload_page": "Herladen",
   "reloading": "Zephyr Control wordt opnieuw geladen…",
   "not_loaded": "Zephyr Control is niet geladen. Kijk bij Instellingen → Apparaten en diensten.",
   "state": {

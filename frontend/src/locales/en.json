@@ -15,6 +15,8 @@
   },
   "loading": "Loading…",
   "test_off": "Test mode, off",
+  "panel_stale": "The panel in this browser is not the panel of Zephyr Control {version} (build {panel}, expected {disk}). What you see may be wrong. Reload the page (Ctrl+F5); if that does not help, restart Home Assistant.",
+  "reload_page": "Reload",
   "reloading": "Zephyr Control is reloading…",
   "not_loaded": "Zephyr Control is not loaded. Check Settings → Devices & services.",
   "state": {
