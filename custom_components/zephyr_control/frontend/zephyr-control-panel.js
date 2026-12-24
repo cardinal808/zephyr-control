@@ -1329,6 +1329,7 @@ var lt = {
 			title: "Witgoed",
 			proposal: "Voorstel van ZEPHYR: {plan}",
 			asking: "Voorstel van ZEPHYR wordt opgehaald…",
+			no_proposal_why: "Geen voorstel van ZEPHYR: {why}",
 			no_proposal: "Geen voorstel van ZEPHYR",
 			other: "Anders…",
 			plan_at: "Plannen om {time}",
@@ -1990,6 +1991,7 @@ var lt = {
 			title: "Appliances",
 			proposal: "ZEPHYR suggests: {plan}",
 			asking: "Asking ZEPHYR for a proposal…",
+			no_proposal_why: "No proposal from ZEPHYR: {why}",
 			no_proposal: "No proposal from ZEPHYR",
 			other: "Other…",
 			plan_at: "Plan at {time}",
@@ -5605,7 +5607,8 @@ var cr = 6e4;
 function lr(e, t) {
 	if (!e) return !0;
 	if (e.kind === "asking" || e.kind === "none") return !1;
-	if (e.kind === "error" || t - e.at >= 9e5) return !0;
+	if (t - e.at >= 9e5) return !0;
+	if (e.kind === "error") return !1;
 	let n = e.preview.start ? Date.parse(e.preview.start) : NaN;
 	return !Number.isNaN(n) && n <= t;
 }
@@ -5626,7 +5629,7 @@ var G = class extends C {
 		super.disconnectedCallback(), window.clearInterval(this.timer);
 	}
 	updated(e) {
-		(e.has("appliances") || e.has("hass")) && this.refresh();
+		(e.has("appliances") || e.has("hass") && !e.get("hass")) && this.refresh();
 	}
 	set(e, t) {
 		let n = new Map(this.proposals);
@@ -5647,7 +5650,8 @@ var G = class extends C {
 			at: Date.now()
 		} : { kind: "none" })).catch((e) => this.set(t.id, We(e) === "preview_unsupported" ? { kind: "none" } : {
 			kind: "error",
-			text: E(e)
+			text: E(e),
+			at: Date.now()
 		})));
 	}
 	async plan(e) {
@@ -5742,7 +5746,7 @@ var G = class extends C {
 			a = j(n.preview.start, r);
 			let o = [`${a} – ${j(n.preview.finish, r) ?? "?"}`];
 			n.preview.cost_eur !== null && o.push(M(n.preview.cost_eur, r)), t.mode === "shadow" && o.push(N(e, "ready.plan_only")), i = N(e, "ready.proposal", { plan: o.join(" · ") });
-		} else i = n?.kind === "none" || n?.kind === "error" || n?.kind === "ok" && !n.preview.start ? N(e, "ready.no_proposal") : N(e, "ready.asking");
+		} else i = n?.kind === "error" ? N(e, "ready.no_proposal_why", { why: n.text }) : n?.kind === "none" || n?.kind === "ok" && !n.preview.start ? N(e, "ready.no_proposal") : N(e, "ready.asking");
 		let o = this.busy !== "";
 		return b`<div class="row">
       ${P(t.kind, 32)}
