@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.1.108 — A bar when the browser shows an old panel
+After an update, a browser can keep showing the old panel from its cache, or Home Assistant still serves the old one until it restarts. The panel now notices that it is not the one on disk and shows a bar with *Reload*, as ZEPHYR does.
+
 ### 0.1.107 — Appliances card no longer blinks on a proposal to start now
 A proposal to start now was asked again with every update of the panel, and the card blinked between the proposal and *Asking ZEPHYR for a proposal…*. It is now asked again after 5 minutes, and the proposal stays in view while a new one is asked. An appliance that Control added to ZEPHYR is also no longer added again after you rename it there.
 
