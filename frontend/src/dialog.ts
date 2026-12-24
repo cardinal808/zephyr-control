@@ -16,6 +16,7 @@ import { t, type Lang } from "./i18n";
 import { timeField } from "./time-field";
 import { theme } from "./theme";
 import type { Hass } from "./types";
+import { localeOf } from "./prefs";
 
 type PreviewState =
   | { kind: "asking" }
@@ -140,7 +141,7 @@ export class PlanDialog extends LitElement {
   }
 
   private get locale(): string {
-    return this.hass?.locale?.language ?? this.hass?.language ?? this.language;
+    return localeOf(this.hass, this.language);
   }
 
   override render(): TemplateResult {

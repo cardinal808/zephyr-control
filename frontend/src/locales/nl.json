@@ -646,5 +646,18 @@
       "evcc_url_required": "Het adres van EVCC ontbreekt.",
       "unknown_adapter": "Het soort laadpaal is onbekend."
     }
+  },
+  "display": {
+    "title": "Weergave",
+    "language": "Taal",
+    "lang_auto": "Automatisch",
+    "lang_nl": "Nederlands",
+    "lang_en": "English",
+    "language_help": "Automatisch volgt de taal van je Home Assistant-profiel. Geldt alleen voor deze browser; teksten van Home Assistant zelf volgen altijd je profiel.",
+    "theme": "Thema",
+    "theme_auto": "Automatisch",
+    "theme_light": "Licht",
+    "theme_dark": "Donker",
+    "theme_help": "Automatisch volgt Home Assistant. Licht of Donker geldt alleen voor deze browser."
   }
 }

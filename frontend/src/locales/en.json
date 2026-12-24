@@ -646,5 +646,18 @@
       "evcc_url_required": "The address of EVCC is missing.",
       "unknown_adapter": "The kind of charger is unknown."
     }
+  },
+  "display": {
+    "title": "Display",
+    "language": "Language",
+    "lang_auto": "Automatic",
+    "lang_nl": "Nederlands",
+    "lang_en": "English",
+    "language_help": "Automatic follows the language of your Home Assistant profile. Only for this browser; texts of Home Assistant itself always follow your profile.",
+    "theme": "Theme",
+    "theme_auto": "Automatic",
+    "theme_light": "Light",
+    "theme_dark": "Dark",
+    "theme_help": "Automatic follows Home Assistant. Light or Dark holds for this browser only."
   }
 }

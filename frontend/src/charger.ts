@@ -30,6 +30,7 @@ import { t, type Lang } from "./i18n";
 import { kindBadge } from "./kinds";
 import { theme } from "./theme";
 import type { Hass } from "./types";
+import { localeOf } from "./prefs";
 
 const CLOUD = html`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 9.1 4.5 4.5 0 0 0 7 18z" /></svg>`;
 
@@ -53,7 +54,7 @@ export class ChargerCard extends LitElement {
   @state() private chosen: string | null = null;
 
   private get locale(): string {
-    return this.hass?.locale?.language ?? this.hass?.language ?? this.language;
+    return localeOf(this.hass, this.language);
   }
 
   override willUpdate(changed: Map<string, unknown>): void {

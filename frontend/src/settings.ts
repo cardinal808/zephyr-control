@@ -14,6 +14,7 @@ import { setClimateMode } from "./climate";
 import { candidateKey, isStartable, loadCandidates, takeOver, type Candidate } from "./candidates";
 import "./flow-dialog";
 import { t, unusableText, type Lang } from "./i18n";
+import { langChoice, setLangChoice, setThemeChoice, themeChoice, type LangChoice, type ThemeChoice } from "./prefs";
 import { theme } from "./theme";
 import type { Hass } from "./types";
 
@@ -61,6 +62,8 @@ export class Settings extends LitElement {
   @state() private taking: string | null = null;
   @state() private asking: string | null = null;
   @state() private error = "";
+  @state() private langPick: LangChoice = langChoice();
+  @state() private themePick: ThemeChoice = themeChoice();
   @state() private diagBusy = false;
   @state() private diagDone = "";
   @state() private diagError = "";
@@ -211,6 +214,48 @@ export class Settings extends LitElement {
     }
   }
 
+  /** *Weergave*: language and theme, per browser (mock approved 24-12). */
+  private display(lang: Lang): TemplateResult {
+    const seg = <T extends string>(label: string, options: readonly T[], on: T, text: (o: T) => string, pick: (o: T) => void) =>
+      html`<div class="seg" role="group" aria-label=${label}>
+        ${options.map(
+          (o) =>
+            html`<button class="mode ${o === on ? "on" : ""}" aria-pressed=${o === on ? "true" : "false"} @click=${() => pick(o)}>
+              ${text(o)}
+            </button>`,
+        )}
+      </div>`;
+    return html`<section class="card">
+      <h2>${t(lang, "display.title")}</h2>
+      <div class="display">
+        <b>${t(lang, "display.language")}</b>
+        ${seg(
+          t(lang, "display.language"),
+          ["auto", "nl", "en"] as const,
+          this.langPick,
+          (o) => t(lang, `display.lang_${o}`),
+          (o) => {
+            setLangChoice(o);
+            this.langPick = o;
+          },
+        )}
+        <span></span><span class="muted small">${t(lang, "display.language_help")}</span>
+        <b>${t(lang, "display.theme")}</b>
+        ${seg(
+          t(lang, "display.theme"),
+          ["auto", "light", "dark"] as const,
+          this.themePick,
+          (o) => t(lang, `display.theme_${o}`),
+          (o) => {
+            setThemeChoice(o);
+            this.themePick = o;
+          },
+        )}
+        <span></span><span class="muted small">${t(lang, "display.theme_help")}</span>
+      </div>
+    </section>`;
+  }
+
   override render(): TemplateResult {
     const lang = this.language;
     const admin = Boolean(this.hass?.user?.is_admin);
@@ -258,6 +303,7 @@ export class Settings extends LitElement {
             </label>
           </section>`
         : nothing}
+      ${this.display(lang)}
       <section class="card">
         <h2>${t(lang, "settings.link")}</h2>
         <div class="facts">
@@ -518,6 +564,48 @@ export class Settings extends LitElement {
   static override styles = [
     theme,
     css`
+      .display {
+        display: grid;
+        grid-template-columns: minmax(90px, 140px) 1fr;
+        gap: 6px 16px;
+        align-items: center;
+        margin-top: 8px;
+      }
+      .display .seg {
+        justify-self: start;
+      }
+      .seg {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        padding: 3px;
+        border-radius: 12px;
+        border: 1px solid var(--z-border);
+        background: var(--z-bg);
+      }
+      .seg .mode {
+        min-height: 36px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 9px;
+        background: none;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      .seg .mode.on {
+        background: var(--z-accent);
+        color: var(--z-on-accent);
+        font-weight: 600;
+      }
+      @media (max-width: 560px) {
+        .display {
+          grid-template-columns: 1fr;
+        }
+        .display > span:empty {
+          display: none;
+        }
+      }
       :host {
         display: grid;
         gap: 16px;

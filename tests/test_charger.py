@@ -872,8 +872,9 @@ async def test_not_before_for_this_session(
     await _tick(hass, freezer)
     assert "earliest" not in zephyr.requests[-1]
 
-    ready = (dt_util.now() + timedelta(days=1)).replace(hour=7, minute=0, second=0, microsecond=0)
+    # Relative to now: a fixed hour tomorrow can lie past the end of the plan (refused, too far).
     start = (dt_util.now() + timedelta(hours=1)).replace(minute=0, second=0, microsecond=0)
+    ready = start + timedelta(hours=8)
     goal = {"type": "zephyr_control/charger_goal", "charger_id": CID, "ready_by": ready.strftime("%Y-%m-%dT%H:%M")}
     await client.send_json_auto_id({**goal, "not_before": start.strftime("%Y-%m-%dT%H:%M")})
     assert (await client.receive_json())["success"]
