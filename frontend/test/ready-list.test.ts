@@ -18,6 +18,12 @@ describe("ready to plan", () => {
     expect(stale(soon, now + 6 * 60_000)).toBe(true);
   });
 
+  it("asks again after a refusal only after 15 minutes, not at once (no blinking)", () => {
+    const refused = { kind: "error" as const, text: "unknown appliance", at: now };
+    expect(stale(refused, now + 1_000)).toBe(false);
+    expect(stale(refused, now + PROPOSAL_MAX_AGE_MS)).toBe(true);
+  });
+
   it("lists appliances with nothing planned, also in plan only", () => {
     const a = (id: string, state: string, mode = "control") => ({ id, state, mode }) as ApplianceView;
     expect(readyToPlan([a("1", "idle"), a("2", "done"), a("3", "planned"), a("4", "idle", "shadow"), a("5", "failed")]).map((x) => x.id)).toEqual(["1", "2", "4"]);

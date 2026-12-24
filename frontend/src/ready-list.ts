@@ -22,15 +22,17 @@ const CHECK_EVERY_MS = 60_000;
 export type Proposal =
   | { kind: "asking" }
   | { kind: "none" }
-  | { kind: "error"; text: string }
+  | { kind: "error"; text: string; at: number }
   | { kind: "ok"; preview: Preview; at: number };
 
-/** Whether a proposal must be asked (again): none yet, too old, or its start has passed. */
+/** Whether a proposal must be asked (again): none yet, too old, or its start has passed. A refusal
+ * of ZEPHYR is asked again after the same 15 minutes, not at once: at once made the card blink
+ * between *asking* and *no proposal* with every change in Home Assistant. */
 export function stale(p: Proposal | undefined, nowMs: number): boolean {
   if (!p) return true;
   if (p.kind === "asking" || p.kind === "none") return false;
-  if (p.kind === "error") return true;
   if (nowMs - p.at >= PROPOSAL_MAX_AGE_MS) return true;
+  if (p.kind === "error") return false;
   const start = p.preview.start ? Date.parse(p.preview.start) : NaN;
   return !Number.isNaN(start) && start <= nowMs;
 }
@@ -69,7 +71,8 @@ export class ReadyList extends LitElement {
   }
 
   protected override updated(changed: PropertyValues): void {
-    if (changed.has("appliances") || changed.has("hass")) this.refresh();
+    // New appliances (a snapshot), or hass for the first time; not every change of a state in HA.
+    if (changed.has("appliances") || (changed.has("hass") && !changed.get("hass"))) this.refresh();
   }
 
   private set(id: string, p: Proposal): void {
@@ -92,7 +95,9 @@ export class ReadyList extends LitElement {
         .catch((err: unknown) =>
           this.set(
             a.id,
-            errorCode(err) === "preview_unsupported" ? { kind: "none" } : { kind: "error", text: errorText(err) },
+            errorCode(err) === "preview_unsupported"
+              ? { kind: "none" }
+              : { kind: "error", text: errorText(err), at: Date.now() },
           ),
         );
     }
@@ -207,7 +212,9 @@ export class ReadyList extends LitElement {
       if (p.preview.cost_eur !== null) parts.push(euro(p.preview.cost_eur, loc));
       if (a.mode === "shadow") parts.push(t(lang, "ready.plan_only"));
       text = t(lang, "ready.proposal", { plan: parts.join(" · ") });
-    } else if (p?.kind === "none" || p?.kind === "error" || (p?.kind === "ok" && !p.preview.start)) {
+    } else if (p?.kind === "error") {
+      text = t(lang, "ready.no_proposal_why", { why: p.text });
+    } else if (p?.kind === "none" || (p?.kind === "ok" && !p.preview.start)) {
       text = t(lang, "ready.no_proposal");
     } else text = t(lang, "ready.asking");
     const busy = this.busy !== "";

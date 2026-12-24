@@ -585,6 +585,7 @@
     "title": "Witgoed",
     "proposal": "Voorstel van ZEPHYR: {plan}",
     "asking": "Voorstel van ZEPHYR wordt opgehaald…",
+    "no_proposal_why": "Geen voorstel van ZEPHYR: {why}",
     "no_proposal": "Geen voorstel van ZEPHYR",
     "other": "Anders…",
     "plan_at": "Plannen om {time}",
