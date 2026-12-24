@@ -24,9 +24,9 @@ KINDS: Final = {DISHWASHER: "dishwasher", WASHER: "washer", DRYER: "dryer_heat_p
 
 
 def known(appliances: list[dict[str, Any]], name_or_id: str) -> bool:
-    """Does ZEPHYR know this appliance, by id or by name (as ZEPHYR matches a name)?"""
+    """Does ZEPHYR know this appliance, by id (``appliance_id`` in ``get_appliances``) or by name (as ZEPHYR matches a name)?"""
     wanted = name_or_id.strip().lower()
-    return any(a.get("id") == name_or_id or str(a.get("name") or "").strip().lower() == wanted for a in appliances)
+    return any(name_or_id in (a.get("appliance_id"), a.get("id")) or str(a.get("name") or "").strip().lower() == wanted for a in appliances)
 
 
 async def async_add_missing(
@@ -55,7 +55,7 @@ async def async_add_missing(
         appliance_id = response.get("appliance_id") if isinstance(response, dict) else None
         if not isinstance(appliance_id, str) or not appliance_id:
             continue
-        appliances.append({"id": appliance_id, "name": name})
+        appliances.append({"appliance_id": appliance_id, "name": name})
         if response.get("created"):  # type: ignore[union-attr]
             added.append(name)
         # Keep ZEPHYR's id: the link holds when the user renames it there (this reloads Control).
