@@ -10,6 +10,7 @@ import { errorCode, errorText, type Snapshot } from "./api";
 import { kw } from "./charger-rules";
 import { setShadow, wouldStyles } from "./shadow";
 import "./log";
+import { BUILD_MARKER, PANEL_BUILD, panelStale } from "./build";
 import { currentOff, type Part } from "./off";
 import { PREFS_EVENT, localeOf, panelDark, panelLanguage } from "./prefs";
 import {
@@ -58,7 +59,7 @@ function duration(minutes: number, lang: Lang): string {
 export class ZephyrControlPanel extends LitElement {
   @property({ attribute: false }) hass?: Hass;
   @property({ type: Boolean }) narrow = false;
-  @property({ attribute: false }) panel?: { config?: { version?: string } };
+  @property({ attribute: false }) panel?: { config?: { version?: string; build?: string | null } };
 
   @state() private data: Snapshot | null = null;
   @state() private status: "loading" | "ok" | "reloading" | "not_loaded" = "loading";
@@ -94,6 +95,8 @@ export class ZephyrControlPanel extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    // The whole marker in the bundle (the backend finds it on disk) and on the page (for a report).
+    this.setAttribute("data-build", BUILD_MARKER);
     this.addEventListener(CHANGED_EVENT, this.onChanged);
     window.addEventListener(PREFS_EVENT, this.onPrefs);
     window.addEventListener("storage", this.onPrefs);
@@ -256,6 +259,7 @@ export class ZephyrControlPanel extends LitElement {
           : nothing}
       </header>
       <main>
+        ${panelStale(this.panel?.config?.build) ? this.staleBanner(lang) : nothing}
         ${this.data?.shadow ? this.shadowBanner(lang) : nothing}
         ${this.tab === "settings"
           ? html`<zephyr-control-settings
@@ -414,6 +418,21 @@ export class ZephyrControlPanel extends LitElement {
             ${PLUS}${t(lang, "settings.add")}
           </button>`
         : html`<p class="muted">${t(lang, "empty_ask_admin")}</p>`}
+    </div>`;
+  }
+
+  /** This browser runs another panel than the one on disk (its cache, or HA not restarted after an
+   * update): what it shows may be wrong. As in ZEPHYR. */
+  private staleBanner(lang: Lang): TemplateResult {
+    return html`<div class="note bad stale" role="alert">
+      <span
+        >${t(lang, "panel_stale", {
+          version: this.panel?.config?.version ?? "",
+          panel: PANEL_BUILD,
+          disk: this.panel?.config?.build ?? "",
+        })}</span
+      >
+      <button @click=${() => location.reload()}>${t(lang, "reload_page")}</button>
     </div>`;
   }
 
@@ -643,6 +662,24 @@ export class ZephyrControlPanel extends LitElement {
       .note.bad {
         background: var(--z-bad-bg);
         color: var(--z-bad-text);
+      }
+      .note.stale {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 12px 16px 0;
+      }
+      .note.stale button {
+        flex: none;
+        min-height: 36px;
+        padding: 0 14px;
+        border-radius: 9px;
+        border: 1px solid currentColor;
+        background: none;
+        color: inherit;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
       }
       .bar-wrap {
         display: grid;

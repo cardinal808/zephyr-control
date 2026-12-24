@@ -7,6 +7,7 @@ panel after an update. Same pattern as ZEPHYR's panel (its ``panel.py``).
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Final, TypedDict
 
@@ -56,10 +57,23 @@ async def async_register_panel(hass: HomeAssistant) -> bool:
             sidebar_icon=SIDEBAR_ICON,
             module_url=f"{STATIC_URL}/{WEBCOMPONENT}.js?v={version}",
             require_admin=False,
-            config={"version": version},
+            config={"version": version, "build": await hass.async_add_executor_job(panel_build)},
         )
         data["registered"] = True
     return True
+
+
+_BUILD = re.compile(rb"zephyr-control-build:([0-9a-f]{6,})")
+
+
+def panel_build() -> str | None:
+    """The stamp of the panel bundle on disk. A browser that runs another bundle (its cache, or HA not
+    restarted after an update) compares it with its own and shows a bar to reload (as in ZEPHYR)."""
+    try:
+        match = _BUILD.search((FRONTEND_DIR / f"{WEBCOMPONENT}.js").read_bytes())
+    except OSError:
+        return None
+    return match.group(1).decode() if match else None
 
 
 def async_remove_panel(hass: HomeAssistant) -> None:
