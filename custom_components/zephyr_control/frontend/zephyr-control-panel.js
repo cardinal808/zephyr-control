@@ -5612,14 +5612,14 @@ function lr(e, t) {
 	if (t - e.at >= 9e5) return !0;
 	if (e.kind === "error") return !1;
 	let n = e.preview.start ? Date.parse(e.preview.start) : NaN;
-	return !Number.isNaN(n) && n <= t;
+	return !Number.isNaN(n) && n <= t && t - e.at >= 3e5;
 }
 function ur(e) {
 	return e.filter((e) => (e.mode === "control" || e.mode === "shadow") && (e.state === "idle" || e.state === "done"));
 }
 var G = class extends C {
 	constructor(...e) {
-		super(...e), this.language = "en", this.appliances = [], this.dark = !1, this.proposals = /* @__PURE__ */ new Map(), this.busy = "", this.error = "";
+		super(...e), this.language = "en", this.appliances = [], this.dark = !1, this.proposals = /* @__PURE__ */ new Map(), this.busy = "", this.error = "", this.asking = /* @__PURE__ */ new Set();
 	}
 	get locale() {
 		return I(this.hass, this.language);
@@ -5640,21 +5640,24 @@ var G = class extends C {
 	refresh() {
 		if (!this.hass?.callWS) return;
 		let e = Date.now();
-		for (let t of ur(this.appliances)) lr(this.proposals.get(t.id), e) && (this.set(t.id, { kind: "asking" }), this.hass.callWS({
-			type: "zephyr_control/plan_preview",
-			appliance_id: t.id,
-			earliest: null,
-			done_by: null,
-			runs: 1
-		}).then((e) => this.set(t.id, e ? {
-			kind: "ok",
-			preview: e,
-			at: Date.now()
-		} : { kind: "none" })).catch((e) => this.set(t.id, We(e) === "preview_unsupported" ? { kind: "none" } : {
-			kind: "error",
-			text: E(e),
-			at: Date.now()
-		})));
+		for (let t of ur(this.appliances)) {
+			let n = this.proposals.get(t.id);
+			!this.asking.has(t.id) && lr(n, e) && (this.asking.add(t.id), n?.kind !== "ok" && this.set(t.id, { kind: "asking" }), this.hass.callWS({
+				type: "zephyr_control/plan_preview",
+				appliance_id: t.id,
+				earliest: null,
+				done_by: null,
+				runs: 1
+			}).finally(() => this.asking.delete(t.id)).then((e) => this.set(t.id, e ? {
+				kind: "ok",
+				preview: e,
+				at: Date.now()
+			} : { kind: "none" })).catch((e) => this.set(t.id, We(e) === "preview_unsupported" ? { kind: "none" } : {
+				kind: "error",
+				text: E(e),
+				at: Date.now()
+			})));
+		}
 	}
 	async plan(e) {
 		if (!this.hass?.callWS) return;

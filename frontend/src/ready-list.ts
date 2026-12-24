@@ -17,6 +17,10 @@ import { localeOf } from "./prefs";
 
 /** A proposal is asked again after this long, or once its start has passed. */
 export const PROPOSAL_MAX_AGE_MS = 15 * 60_000;
+/** A proposal whose start has passed (ZEPHYR's *start now* begins at the current quarter) is asked
+ * again only after this long: at once asked it again on every snapshot, and the card blinked. Control
+ * keeps ZEPHYR's answer as long. */
+export const PROPOSAL_PASSED_RETRY_MS = 5 * 60_000;
 const CHECK_EVERY_MS = 60_000;
 
 export type Proposal =
@@ -34,7 +38,7 @@ export function stale(p: Proposal | undefined, nowMs: number): boolean {
   if (nowMs - p.at >= PROPOSAL_MAX_AGE_MS) return true;
   if (p.kind === "error") return false;
   const start = p.preview.start ? Date.parse(p.preview.start) : NaN;
-  return !Number.isNaN(start) && start <= nowMs;
+  return !Number.isNaN(start) && start <= nowMs && nowMs - p.at >= PROPOSAL_PASSED_RETRY_MS;
 }
 
 /** The appliances with nothing planned or running, for a proposal. Also in *Plan only* (taken over
@@ -55,6 +59,8 @@ export class ReadyList extends LitElement {
   @state() private busy = "";
   @state() private error = "";
   private timer?: number;
+  /** Proposals being asked; the one shown stays until the new answer is in (no blinking). */
+  private asking = new Set<string>();
 
   private get locale(): string {
     return localeOf(this.hass, this.language);
@@ -86,10 +92,13 @@ export class ReadyList extends LitElement {
     if (!this.hass?.callWS) return;
     const now = Date.now();
     for (const a of readyToPlan(this.appliances)) {
-      if (!stale(this.proposals.get(a.id), now)) continue;
-      this.set(a.id, { kind: "asking" });
+      const current = this.proposals.get(a.id);
+      if (this.asking.has(a.id) || !stale(current, now)) continue;
+      this.asking.add(a.id);
+      if (current?.kind !== "ok") this.set(a.id, { kind: "asking" });
       void this.hass
         .callWS<Preview>({ type: "zephyr_control/plan_preview", appliance_id: a.id, earliest: null, done_by: null, runs: 1 })
+        .finally(() => this.asking.delete(a.id))
         // No answer (an older Control or ZEPHYR): no proposal, the plan dialog still works.
         .then((preview) => this.set(a.id, preview ? { kind: "ok", preview, at: Date.now() } : { kind: "none" }))
         .catch((err: unknown) =>
