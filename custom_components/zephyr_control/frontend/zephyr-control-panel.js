@@ -1330,6 +1330,7 @@ var lt = {
 			proposal: "Voorstel van ZEPHYR: {plan}",
 			asking: "Voorstel van ZEPHYR wordt opgehaald…",
 			no_proposal_why: "Geen voorstel van ZEPHYR: {why}",
+			start_unavailable: "Control kan dit apparaat nu niet starten: de startknop is onbeschikbaar. Staat starten op afstand uit op het apparaat?",
 			no_proposal: "Geen voorstel van ZEPHYR",
 			other: "Anders…",
 			plan_at: "Plannen om {time}",
@@ -1992,6 +1993,7 @@ var lt = {
 			proposal: "ZEPHYR suggests: {plan}",
 			asking: "Asking ZEPHYR for a proposal…",
 			no_proposal_why: "No proposal from ZEPHYR: {why}",
+			start_unavailable: "Control cannot start this appliance now: its start button is unavailable. Is remote start off on the appliance?",
 			no_proposal: "No proposal from ZEPHYR",
 			other: "Other…",
 			plan_at: "Plan at {time}",
@@ -5742,7 +5744,8 @@ var G = class extends C {
 	row(e, t) {
 		if (!["idle", "done"].includes(t.state)) return this.busyRow(e, t);
 		let n = this.proposals.get(t.id), r = this.locale, i, a = null;
-		if (n?.kind === "ok" && n.preview.start) {
+		if (t.mode === "control" && t.start_unavailable) i = N(e, "ready.start_unavailable");
+		else if (n?.kind === "ok" && n.preview.start) {
 			a = j(n.preview.start, r);
 			let o = [`${a} – ${j(n.preview.finish, r) ?? "?"}`];
 			n.preview.cost_eur !== null && o.push(M(n.preview.cost_eur, r)), t.mode === "shadow" && o.push(N(e, "ready.plan_only")), i = N(e, "ready.proposal", { plan: o.join(" · ") });

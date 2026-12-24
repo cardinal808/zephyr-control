@@ -22,6 +22,8 @@ export interface ApplianceView {
   profile: { duration_min: number | null; energy_kwh: number | null } | null;
   /** OPDRACHT-control-api-overview §2; absent until Control delivers it. */
   power_w?: number | null;
+  /** Its start (a button of the brand) is unavailable: remote start off on the appliance? */
+  start_unavailable?: boolean;
 }
 
 export interface Snapshot {

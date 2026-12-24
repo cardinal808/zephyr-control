@@ -206,7 +206,9 @@ export class ReadyList extends LitElement {
     const loc = this.locale;
     let text: string;
     let start: string | null = null;
-    if (p?.kind === "ok" && p.preview.start) {
+    if (a.mode === "control" && a.start_unavailable) {
+      text = t(lang, "ready.start_unavailable");
+    } else if (p?.kind === "ok" && p.preview.start) {
       start = clock(p.preview.start, loc);
       const parts = [`${start} – ${clock(p.preview.finish, loc) ?? "?"}`];
       if (p.preview.cost_eur !== null) parts.push(euro(p.preview.cost_eur, loc));

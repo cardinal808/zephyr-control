@@ -24,6 +24,7 @@ from homeassistant.components.websocket_api.connection import ActiveConnection
 from homeassistant.components.websocket_api.decorators import async_response, require_admin, websocket_command
 from homeassistant.components.websocket_api.messages import event_message
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -87,6 +88,11 @@ def _iso(value: datetime | None) -> str | None:
     return dt_util.as_local(value).isoformat() if value else None
 
 
+def _unavailable(hass: HomeAssistant, entity_id: str | None) -> bool:
+    state = hass.states.get(entity_id) if entity_id else None
+    return state is None or state.state == STATE_UNAVAILABLE
+
+
 def _appliance(runner: ApplianceRunner) -> dict[str, Any]:
     a = runner.appliance
     plan = runner.plan
@@ -108,6 +114,8 @@ def _appliance(runner: ApplianceRunner) -> dict[str, Any]:
         "started_at": _iso(runner.started_at),
         "last_finished": _iso(runner.last_finished),
         "power_w": runner.adapter.power_w(),
+        # The start (a button of the brand) unavailable: often *remote start* is off on the appliance.
+        "start_unavailable": bool(a.start_entity) and _unavailable(runner.hass, a.start_entity),
         "cost_eur": plan.get("cost"),
         "cost_now_eur": plan.get("cost_now"),
         "solar_share": plan.get("solar_share"),
