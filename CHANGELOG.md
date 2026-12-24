@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.1.104 — Choose the language and the theme
+Settings has a new card *Display*. Language: Automatic (your Home Assistant profile), Nederlands or English. Theme: Automatic (Home Assistant), Light or Dark. Both hold for this browser only. Texts of Home Assistant itself, such as the forms and notifications, keep following your profile.
+
 ### 0.1.103 — Set charging before you plug in, and a fixed charging current
 Without a car plugged in, *Adjust…* now sets the next session: ready by, the goal, not before and the charging current. Control uses it when you plug in, then goes back to the settings; plug in after the start time and it charges right away, until ready by. *Adjust…* also has a charging current: automatic (the range of the settings) or a fixed current for this session. The grid still comes first.
 
