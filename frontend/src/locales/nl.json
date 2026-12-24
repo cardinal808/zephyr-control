@@ -586,6 +586,7 @@
     "proposal": "Voorstel van ZEPHYR: {plan}",
     "asking": "Voorstel van ZEPHYR wordt opgehaald…",
     "no_proposal_why": "Geen voorstel van ZEPHYR: {why}",
+    "start_unavailable": "Control kan dit apparaat nu niet starten: de startknop is onbeschikbaar. Staat starten op afstand uit op het apparaat?",
     "no_proposal": "Geen voorstel van ZEPHYR",
     "other": "Anders…",
     "plan_at": "Plannen om {time}",

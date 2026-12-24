@@ -32,6 +32,7 @@ from .const import (
     CLIMATE_STORAGE_KEY,
     DOMAIN,
     LOAD_EV,
+    LOGGER,
     SETTINGS_STORAGE_KEY,
     SHADOW,
     SIGNAL_UPDATE,
@@ -51,6 +52,7 @@ from .registered import Registrations, async_remove_all
 from .runner import ApplianceRunner
 from .shadow import Shadow
 from .websocket_api import async_register_commands
+from .zephyr_appliances import async_add_missing
 
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
@@ -294,6 +296,10 @@ async def _clean_up(
     names = await async_take_over(hass, entry, consumers or [], appliances)
     if names:
         await async_tell(hass, names)
+    # Control's appliances that ZEPHYR does not know (no plug or meter there): add them to ZEPHYR.
+    added = await async_add_missing(hass, entry, link, appliances)
+    if added:
+        LOGGER.info("Added to ZEPHYR: %s", ", ".join(added))
 
 
 async def _async_reload(hass: HomeAssistant, entry: ZephyrControlConfigEntry) -> None:
