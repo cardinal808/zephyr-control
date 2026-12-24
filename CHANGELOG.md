@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.1.106 — Appliances without a meter now get a plan
+An appliance in Control that ZEPHYR did not know, such as a dishwasher without a plug or power sensor, got no plan and no proposal. Control now adds it to ZEPHYR by name and kind, and keeps the link when you rename it there. The *Appliances* card also says when Control cannot start an appliance because its start button is unavailable, for instance when remote start is off on the appliance.
+
 ### 0.1.105 — Appliances card no longer blinks when ZEPHYR gives no proposal
 When ZEPHYR refused a proposal for an appliance, the *Appliances* card asked again with every change in Home Assistant and blinked between *Asking ZEPHYR for a proposal…* and *No proposal*. It now shows ZEPHYR's reason and asks again after 15 minutes or when the appliances change.
 
