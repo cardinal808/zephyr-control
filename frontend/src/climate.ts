@@ -14,6 +14,7 @@ import { kindBadge } from "./kinds";
 import { theme } from "./theme";
 import { wouldLine, wouldStyles } from "./shadow";
 import type { Hass } from "./types";
+import { localeOf } from "./prefs";
 
 const DOMAIN = "zephyr_control";
 
@@ -64,7 +65,7 @@ export class ZephyrControlClimate extends LitElement {
   @state() private error = "";
 
   private get locale(): string {
-    return this.hass?.locale?.language ?? this.hass?.language ?? "en";
+    return localeOf(this.hass, this.language);
   }
 
   private deg(v: number | null): string | null {

@@ -23,6 +23,7 @@ import {
 } from "./overview-rules";
 import { theme } from "./theme";
 import type { Hass } from "./types";
+import { localeOf } from "./prefs";
 
 /** Asks the panel to open *Plannen* for an appliance. */
 export const PLAN_EVENT = "plan-appliance";
@@ -44,7 +45,7 @@ export class Timeline extends LitElement {
   @property({ type: Boolean, reflect: true }) dark = false;
 
   private get locale(): string {
-    return this.hass?.locale?.language ?? this.hass?.language ?? this.language;
+    return localeOf(this.hass, this.language);
   }
 
   private rows(d: Snapshot): Row[] {

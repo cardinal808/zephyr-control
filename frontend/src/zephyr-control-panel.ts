@@ -11,6 +11,7 @@ import { kw } from "./charger-rules";
 import { setShadow, wouldStyles } from "./shadow";
 import "./log";
 import { currentOff, type Part } from "./off";
+import { PREFS_EVENT, localeOf, panelDark, panelLanguage } from "./prefs";
 import {
   minutesTo,
   nowAndNext,
@@ -28,7 +29,7 @@ import { CHANGED_EVENT } from "./settings";
 import "./charge-list";
 import "./climate";
 import { clock, euro } from "./format";
-import { language, t, type Lang } from "./i18n";
+import { t, type Lang } from "./i18n";
 import { theme } from "./theme";
 import type { Hass } from "./types";
 import { LOGO } from "./logo";
@@ -77,22 +78,33 @@ export class ZephyrControlPanel extends LitElement {
   private since: number | null = null;
 
   private get language(): Lang {
-    return language(this.hass?.locale?.language ?? this.hass?.language);
+    return panelLanguage(this.hass);
   }
 
   private get locale(): string {
-    return this.hass?.locale?.language ?? this.hass?.language ?? "en";
+    return localeOf(this.hass, this.language);
   }
+
+  private get dark(): boolean {
+    return panelDark(this.hass);
+  }
+
+  /** A choice under *Weergave* changed (here or in another tab): draw again. */
+  private onPrefs = (): void => this.requestUpdate();
 
   override connectedCallback(): void {
     super.connectedCallback();
     this.addEventListener(CHANGED_EVENT, this.onChanged);
+    window.addEventListener(PREFS_EVENT, this.onPrefs);
+    window.addEventListener("storage", this.onPrefs);
     if (this.hass) void this.subscribe();
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.removeEventListener(CHANGED_EVENT, this.onChanged);
+    window.removeEventListener(PREFS_EVENT, this.onPrefs);
+    window.removeEventListener("storage", this.onPrefs);
     window.clearTimeout(this.retry);
     window.clearTimeout(this.planViewTimer);
     void this.unsub?.();
@@ -106,7 +118,7 @@ export class ZephyrControlPanel extends LitElement {
   }
 
   override updated(changed: Map<string, unknown>): void {
-    this.toggleAttribute("dark", Boolean(this.hass?.themes?.darkMode));
+    this.toggleAttribute("dark", this.dark);
     if (changed.has("hass") && !this.unsub && !this.subscribing && !this.retry)
       void this.subscribe();
   }
@@ -190,7 +202,7 @@ export class ZephyrControlPanel extends LitElement {
     const lanes = deviceLanes(d);
     if (view)
       return html`<zephyr-control-prices-plan
-        ?dark=${Boolean(this.hass?.themes?.darkMode)}
+        ?dark=${this.dark}
         .view=${twoDays(view, this.hass?.config?.time_zone ?? "UTC")}
         .uiLang=${lang}
         .locale=${this.locale}
@@ -201,7 +213,7 @@ export class ZephyrControlPanel extends LitElement {
         @plan-appliance=${(e: CustomEvent<{ id: string }>) => (this.planning = e.detail.id)}
       ></zephyr-control-prices-plan>`;
     return html`<zephyr-control-timeline
-      ?dark=${Boolean(this.hass?.themes?.darkMode)}
+      ?dark=${this.dark}
       .hass=${this.hass}
       .language=${lang}
       .data=${d}
@@ -252,7 +264,7 @@ export class ZephyrControlPanel extends LitElement {
               .data=${this.data}
               .controlVersion=${this.panel?.config?.version ?? null}
               .adding=${this.adding}
-              ?dark=${Boolean(this.hass?.themes?.darkMode)}
+              ?dark=${this.dark}
               @dialog-closed=${() => {
                 if (this.adding) {
                   this.adding = false;
@@ -267,7 +279,7 @@ export class ZephyrControlPanel extends LitElement {
             .hass=${this.hass}
             .appliance=${planning}
             .language=${lang}
-            ?dark=${Boolean(this.hass?.themes?.darkMode)}
+            ?dark=${this.dark}
             @closed=${() => (this.planning = null)}
           ></zephyr-control-plan-dialog>`
         : nothing}
@@ -307,14 +319,14 @@ export class ZephyrControlPanel extends LitElement {
         .hass=${this.hass}
         .language=${lang}
         .data=${d}
-        ?dark=${Boolean(this.hass?.themes?.darkMode)}
+        ?dark=${this.dark}
         @open-settings=${() => (this.tab = "settings")}
       ></zephyr-control-charge-list>`}
       ${this.off.has("ready") ? nothing : html`<zephyr-control-ready
         .hass=${this.hass}
         .language=${lang}
         .appliances=${d.appliances}
-        ?dark=${Boolean(this.hass?.themes?.darkMode)}
+        ?dark=${this.dark}
         @plan-appliance=${(e: CustomEvent<{ id: string }>) => (this.planning = e.detail.id)}
       ></zephyr-control-ready>`}
 
@@ -324,7 +336,7 @@ export class ZephyrControlPanel extends LitElement {
         .climates=${(d.climates ?? []).filter(isRowAirco)}
         .now=${d.now}
         .dear=${this.dear(d)}
-        ?dark=${Boolean(this.hass?.themes?.darkMode)}
+        ?dark=${this.dark}
       ></zephyr-control-climate-list>`}
       ${!this.off.has("climate") && others.length
         ? html`<div class="grid">
@@ -334,12 +346,12 @@ export class ZephyrControlPanel extends LitElement {
                   .language=${lang}
                   .climate=${c}
                   .now=${d.now}
-                  ?dark=${Boolean(this.hass?.themes?.darkMode)}
+                  ?dark=${this.dark}
                 ></zephyr-control-climate>`,
               )}
             </div>`
         : nothing}
-      ${this.off.has("log") ? nothing : html`<zephyr-control-log ?dark=${Boolean(this.hass?.themes?.darkMode)} .hass=${this.hass} .language=${lang} .data=${d}></zephyr-control-log>`}
+      ${this.off.has("log") ? nothing : html`<zephyr-control-log ?dark=${this.dark} .hass=${this.hass} .language=${lang} .data=${d}></zephyr-control-log>`}
     `;
   }
 

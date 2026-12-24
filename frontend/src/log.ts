@@ -11,6 +11,7 @@ import { t, type Lang } from "./i18n";
 import { kindBadge } from "./kinds";
 import { theme } from "./theme";
 import type { Hass } from "./types";
+import { localeOf } from "./prefs";
 
 @element("zephyr-control-log")
 export class Log extends LitElement {
@@ -20,7 +21,7 @@ export class Log extends LitElement {
   @property({ type: Boolean, reflect: true }) dark = false;
 
   private get locale(): string {
-    return this.hass?.locale?.language ?? this.hass?.language ?? this.language;
+    return localeOf(this.hass, this.language);
   }
 
   private who(id: string): { name: string; kind: string } {

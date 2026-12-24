@@ -15,6 +15,7 @@ import { kindBadge } from "./kinds";
 import { theme } from "./theme";
 import type { Hass } from "./types";
 import { priceBands } from "./zephyr/plan";
+import { localeOf } from "./prefs";
 
 const DOMAIN = "zephyr_control";
 
@@ -80,7 +81,7 @@ export class ClimateList extends LitElement {
   @state() private error: { id: string; text: string } | null = null;
 
   private get locale(): string {
-    return this.hass?.locale?.language ?? this.hass?.language ?? this.language;
+    return localeOf(this.hass, this.language);
   }
 
   private deg(v: number | null | undefined): string | null {

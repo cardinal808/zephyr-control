@@ -12,6 +12,7 @@ import { t, type Lang } from "./i18n";
 import { kindBadge } from "./kinds";
 import { theme } from "./theme";
 import type { Hass } from "./types";
+import { localeOf } from "./prefs";
 
 /** "01:00 – 04:00" or "nu – 01:30" for a window that already runs. */
 export function windowText(w: { start: string; end: string }, nowMs: number, nowWord: string): string {
@@ -32,7 +33,7 @@ export class ZephyrControlEvcc extends LitElement {
   @state() private open = false;
 
   private get locale(): string {
-    return this.hass?.locale?.language ?? this.hass?.language ?? "en";
+    return localeOf(this.hass, this.language);
   }
 
   override render(): TemplateResult | typeof nothing {

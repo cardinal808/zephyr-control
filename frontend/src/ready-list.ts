@@ -13,6 +13,7 @@ import { t, type Lang } from "./i18n";
 import { kindBadge } from "./kinds";
 import { theme } from "./theme";
 import type { Hass } from "./types";
+import { localeOf } from "./prefs";
 
 /** A proposal is asked again after this long, or once its start has passed. */
 export const PROPOSAL_MAX_AGE_MS = 15 * 60_000;
@@ -54,7 +55,7 @@ export class ReadyList extends LitElement {
   private timer?: number;
 
   private get locale(): string {
-    return this.hass?.locale?.language ?? this.hass?.language ?? this.language;
+    return localeOf(this.hass, this.language);
   }
 
   override connectedCallback(): void {

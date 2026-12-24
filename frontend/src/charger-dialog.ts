@@ -14,6 +14,7 @@ import { t, type Lang } from "./i18n";
 import { timeField } from "./time-field";
 import { theme } from "./theme";
 import type { Hass } from "./types";
+import { localeOf } from "./prefs";
 
 @element("zephyr-control-charger-dialog")
 export class ChargerDialog extends LitElement {
@@ -190,7 +191,7 @@ export class ChargerDialog extends LitElement {
     const ready = this.readyMs();
     if (Number.isNaN(ready) || new Date(from).getTime() >= ready)
       return { text: t(lang, "charger.dialog.not_before_late"), bad: true };
-    const loc = this.hass?.locale?.language ?? this.hass?.language ?? lang;
+    const loc = localeOf(this.hass, lang);
     // Always with the weekday (no *today* to compare with), so a window over midnight reads well.
     const at = (ms: number) => clock(new Date(ms).toISOString(), loc, NaN) ?? "";
     return {
@@ -201,7 +202,7 @@ export class ChargerDialog extends LitElement {
 
   override render(): TemplateResult {
     const lang = this.language;
-    const loc = this.hass?.locale?.language ?? this.hass?.language ?? lang;
+    const loc = localeOf(this.hass, lang);
     const window = this.window(lang);
     const soc = this.charger?.goal_unit === "%";
     const today = new Date();
