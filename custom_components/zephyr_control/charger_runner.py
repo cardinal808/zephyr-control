@@ -60,7 +60,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
-from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
+from homeassistant.helpers.event import async_call_later, async_track_state_change_event, async_track_time_interval
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.loader import IntegrationNotFound, async_get_integration
 from homeassistant.util import dt as dt_util
@@ -113,6 +113,8 @@ LOOP: Final = timedelta(seconds=10)
 READY_BY_ALWAYS: Final = timedelta(days=1)
 """*Ready by* within a day may always be set, also beyond ZEPHYR's plan (as a time alone lands)."""
 RESUME_WAIT: Final = timedelta(minutes=5)
+WAKE_PAUSE: Final = 5
+"""Seconds off when Control wakes a suspended car: the switch off, then on again (once a session)."""
 NOT_FOLLOWING_OFF: Final = timedelta(minutes=2)
 """Automation (#58): still charging this long after the request went off is not following."""
 """On, but no power for this long while charging is wanted: the car does not resume."""
@@ -296,6 +298,8 @@ class ChargerRunner:
         self.shadow: Shadow | None = None
         self._started = dt_util.utcnow()
         self._following_issue = False
+        self._wake_later: CALLBACK_TYPE | None = None
+        """The switch on again after a wake (scheduled)."""
         self.registrations: Registrations | None = None
         """The loads Control made in ZEPHYR (registered.py)."""
         """Shadow mode for all devices (shadow.py): plan and show, but switch nothing."""
@@ -373,6 +377,9 @@ class ChargerRunner:
         def stop() -> None:
             for unsub in unsubs:
                 unsub()
+            if self._wake_later is not None:
+                self._wake_later()
+                self._wake_later = None
 
         return stop
 
@@ -1148,6 +1155,26 @@ class ChargerRunner:
             self._following_issue = False
             ir.async_delete_issue(self.hass, DOMAIN, issue_id)
 
+    async def _wake(self) -> None:
+        """The charge switch off and, after a moment, on again; Control's own write (no other captain).
+
+        The pause goes through HA's scheduler (not a sleep), so it follows HA's clock and ends with Control.
+        """
+        await self.adapter.async_switch(False)
+        self._written_at = dt_util.utcnow()
+
+        async def on_again(_now: datetime) -> None:
+            if self.session is not None and self._written_on:
+                await self.adapter.async_switch(True)
+                self._written_at = dt_util.utcnow()
+            LOGGER.debug("%s: switched off and on to wake the car", self.charger.name)
+
+        async def on_again_now(now: datetime) -> None:
+            self._wake_later = None
+            await on_again(now)
+
+        self._wake_later = async_call_later(self.hass, WAKE_PAUSE, on_again_now)
+
     def _check_resume(self, now: datetime, wanted: int) -> None:
         session = self.session
         if session is None or self._on_since is None or wanted <= 0:
@@ -1156,6 +1183,20 @@ class ChargerRunner:
             return
         if self.charger.automation and (self.charger.connected_entity is not None or self._following_issue):
             return  # the automation's job: _check_following tells (no *not resuming* here)
+        if (
+            now - self._on_since >= RESUME_WAIT
+            and "woken" not in session.warned
+            and self.adapter.suspended()
+            and self.adapter.switch_on()
+            and not self.in_shadow
+        ):
+            # After a finished session many cars stay *suspended* and ignore a switch that is on already:
+            # off and on again wakes them, as users do by hand. Once a session; then *not resuming* as before.
+            session.warned.append("woken")
+            self._on_since = now
+            self._persist()
+            self.hass.async_create_task(self._wake(), f"{DOMAIN}: wake the car")
+            return
         if now - self._on_since >= RESUME_WAIT and (self.charger.current_entity is None or self.charger.assumed_connected):
             # Only a switch: the car stopped taking power, it is full (or there is no car). Done, no fault.
             session.full, session.finished_at = True, session.finished_at or now

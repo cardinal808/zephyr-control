@@ -135,6 +135,10 @@ class ChargerAdapter:
         """Why someone else steers the charger right now, or None."""
         return None
 
+    def suspended(self) -> bool:
+        """The charger allows charging but the car takes nothing (it says so); False when it cannot tell."""
+        return False
+
     def single_phase(self) -> bool | None:
         """Is the charger forced to one phase? A switch (on), a number (1) or a select (the one-phase option)."""
         entity = self.charger.phase_switch_entity
@@ -223,6 +227,9 @@ class PeblarAdapter(ChargerAdapter):
         if power is not None:
             return power
         return False if state in PEBLAR_CONNECTED | PEBLAR_NOT_CONNECTED else None
+
+    def suspended(self) -> bool:
+        return self._state(self.charger.connected_entity) == "suspended"
 
     def foreign_steering(self) -> str | None:
         mode = self._state(self.charger.smart_mode_entity)
