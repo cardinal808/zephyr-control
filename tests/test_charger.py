@@ -354,9 +354,12 @@ async def test_a_car_that_does_not_resume(hass: HomeAssistant, freezer: FrozenDa
     runner = await _setup(hass)
     peblar.register()
     peblar.plug_in()  # suspended, no power
-    for _ in range(32):  # 5 minutes, then the plan is asked again
+    for _ in range(32):  # 5 minutes: first one wake, off and on again
         await _tick(hass, freezer)
-    assert runner.session is not None and runner.session.continuous
+    assert ("switch", False) in peblar.writes and runner.session is not None and not runner.session.continuous
+    for _ in range(32):  # 5 minutes more, still suspended: the plan is asked again, without pauses
+        await _tick(hass, freezer)
+    assert runner.session.continuous
     assert zephyr.requests[-1]["interruptible"] is False
     found = persistent_notification._async_get_or_create_notifications(hass)
     assert any("does not resume" in n["message"] for n in found.values())
@@ -983,3 +986,26 @@ async def test_fixed_current_for_this_session(
     await client.send_json_auto_id({"type": "zephyr_control/charger_goal", "charger_id": CID, "fixed_current": None})
     assert (await client.receive_json())["success"] and runner.fixed_a() is None
     assert zephyr.requests[-1]["min_w"] == runner.charger.min_a * 230 * 3
+
+
+async def test_a_suspended_car_is_woken_once(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """*Now* with the switch on and the car *suspended* (a finished session): off and on again, once."""
+    Zephyr(hass, ALL)
+    peblar = Peblar(hass)
+    hass.states.async_set("sensor.zephyr_grid_headroom", "20000")
+    runner = await _setup(hass)
+    peblar.register()
+    hass.states.async_set("switch.test_charge", "on")  # allowed already, as after the last session
+    peblar.plug_in()  # suspended: the car takes nothing
+    await runner.async_set_mode("now")
+    await _tick(hass, freezer)
+    peblar.writes.clear()
+    for _ in range(32):  # past the 5 minutes of waiting (each tick 10 s: also past the pause)
+        await _tick(hass, freezer)
+    assert [w for w in peblar.writes if w[0] == "switch"] == [("switch", False), ("switch", True)]
+    assert runner.blocked is None  # Control's own hand, not another captain
+    # Still suspended after the wake: not again this session.
+    peblar.writes.clear()
+    for _ in range(32):
+        await _tick(hass, freezer)
+    assert [w for w in peblar.writes if w[0] == "switch"] == []
