@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.1.112 — The car is no longer planned twice in ZEPHYR
+When ZEPHYR turned out to know your charger as one of your own consumers, Control switched to that consumer but left its earlier plan in ZEPHYR. ZEPHYR then planned the car twice, and *Planned by ZEPHYR* showed a second, unknown block. Control now clears that old plan, for a charger and for an EVCC loadpoint.
+
 ### 0.1.111 — Tighter safety net for a charger that balances its load itself
 When the charger balances its load itself, Control now steps in when the grid stays over ZEPHYR's limit by more than 300 W for a minute, instead of 1 kW for 2 minutes. Users saw 12 kW go on against an 11 kW limit.
 
