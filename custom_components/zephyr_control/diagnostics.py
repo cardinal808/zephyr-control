@@ -86,7 +86,13 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ZephyrC
 async def _not_taken_over(hass: HomeAssistant, entry: ZephyrControlConfigEntry) -> dict[str, list[dict[str, Any]]]:
     """ZEPHYR's devices that are not in Control, with the reason: kinds and reasons only, no ids or names."""
     link = entry.runtime_data.link
-    in_control = {r.climate.zephyr_consumer for r in entry.runtime_data.climates.values()} - {None}
+    runtime = entry.runtime_data
+    # In Control: an airco by its consumer, a charger (also via EVCC) by the load ZEPHYR gave it.
+    in_control = (
+        {r.climate.zephyr_consumer for r in runtime.climates.values()}
+        | {r.load for r in runtime.chargers.values()}
+        | {r.load for r in runtime.evcc.values()}
+    ) - {None}
     consumers = await async_get_consumers(hass, link.has("list_consumers")) or []
     appliances = await async_get_appliances(hass, link.has("list_appliances")) or []
     return {
