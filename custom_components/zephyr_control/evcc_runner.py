@@ -48,7 +48,7 @@ from .feedback import PlanFeedback
 from .link import ZephyrLink
 from .overview import Overview
 from .registered import Registrations
-from .zephyr_fields import block_battery, sets_breaker
+from .zephyr_fields import async_clear_old_plan, block_battery, sets_breaker
 
 ZEPHYR: Final = "zephyr"
 LOOP: Final = timedelta(seconds=30)
@@ -171,8 +171,9 @@ class EvccRunner:
             await self.registrations.async_registered(self.source.id, data["load"], response)
         if isinstance(response, dict):
             load = response.get("load")
-            if isinstance(load, str) and load:
-                self.load = load
+            if isinstance(load, str) and load and load != self.load:
+                old, self.load = self.load, load
+                await async_clear_old_plan(self.hass, self.link, old)  # no double plan under Control's own id
             self.known = bool(response.get("known"))
         check_consumer(self.hass, self.source.id, self.source.name, response)
         self._update()

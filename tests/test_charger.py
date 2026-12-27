@@ -1009,3 +1009,12 @@ async def test_a_suspended_car_is_woken_once(hass: HomeAssistant, freezer: Froze
     for _ in range(32):
         await _tick(hass, freezer)
     assert [w for w in peblar.writes if w[0] == "switch"] == []
+
+
+async def test_a_plan_under_controls_own_id_is_cleared(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """ZEPHYR knows the charger as the user's consumer: a plan under Control's own id must not stay (planned twice)."""
+    zephyr = Zephyr(hass, ALL, known_load="airco")  # ZEPHYR's id of the user's own consumer
+    Peblar(hass).register()
+    hass.states.async_set("sensor.zephyr_grid_headroom", "9000")
+    runner = await _setup(hass, {**PEBLAR, "energy_entity": "sensor.test_lifetime"})
+    assert runner.load == "airco" and zephyr.cleared == ["control_ev"]

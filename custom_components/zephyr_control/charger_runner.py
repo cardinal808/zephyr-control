@@ -107,7 +107,7 @@ from .link import ZephyrLink
 from .overview import Overview
 from .registered import Registrations
 from .shadow import Shadow
-from .zephyr_fields import sets_breaker
+from .zephyr_fields import async_clear_old_plan, sets_breaker
 
 LOOP: Final = timedelta(seconds=10)
 READY_BY_ALWAYS: Final = timedelta(days=1)
@@ -437,8 +437,11 @@ class ChargerRunner:
         if self.registrations is not None:
             await self.registrations.async_registered(self.charger.id, data["load"], response)
         load = response.get("load") if isinstance(response, dict) else None
-        if isinstance(load, str) and load:
-            self.load = load  # the user already had it as a consumer: use that id
+        if isinstance(load, str) and load and load != self.load:
+            # The user already had it as a consumer: use that id, and clear a plan under Control's own id
+            # (made before, e.g. before the consumer was added in ZEPHYR), or ZEPHYR plans the car twice.
+            old, self.load = self.load, load
+            await async_clear_old_plan(self.hass, self.link, old)
         if self.charger.external:  # its window goes to ZEPHYR as fixed blocks: the consumer must be right
             check_consumer(self.hass, self.charger.id, self.charger.name, response)
 
