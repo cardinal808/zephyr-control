@@ -88,3 +88,21 @@ async def test_the_panel_gets_the_same_diagnostics(hass: HomeAssistant, hass_ws_
     assert result["filename"].startswith("zephyr_control-diagnostics-") and result["filename"].endswith(".json")
     assert result["download_url"].startswith("/api/diagnostics/config_entry/")
     assert result["data"]["climates"][0]["shape"]["climate"]["platform"] == "myuplink"
+
+
+async def test_a_charger_in_control_is_not_listed_as_not_taken_over(hass: HomeAssistant) -> None:
+    """The user's own charger consumer in ZEPHYR that Control uses (by the load it gave) is in Control."""
+    from test_charger import PEBLAR, Peblar
+    from test_charger import _setup as setup_charger
+
+    zephyr = Zephyr(hass, [*ALL, "list_consumers"], known_load="ev")
+    peblar = Peblar(hass)
+    runner = await setup_charger(hass, {**PEBLAR, "energy_entity": "sensor.test_lifetime"})
+    peblar.register()
+    assert runner.load == "ev"
+    (entry,) = hass.config_entries.async_entries("zephyr_control")
+    zephyr.consumers = [{"id": "ev", "name": "Laadpaal", "kind": "ev"}, {"id": "boiler", "name": "Boiler", "kind": "boiler"}]
+
+    diag = await async_get_config_entry_diagnostics(hass, entry)
+
+    assert [c["kind"] for c in diag["not_taken_over"]["consumers"]] == ["boiler"]
