@@ -252,7 +252,7 @@ async def test_a_self_balancing_charger_is_left_alone_by_the_grid(hass: HomeAssi
 
 
 async def test_the_safety_net_of_a_self_balancing_charger(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
-    """Its own balancing fails (the grid stays over by more than 1 kW for 2 minutes): Control guards again."""
+    """Its own balancing fails (the grid stays over by more than 300 W for a minute): Control guards again."""
     Zephyr(hass, ALL)
     peblar = Peblar(hass)
     hass.states.async_set("sensor.zephyr_grid_headroom", "5000")
@@ -263,24 +263,24 @@ async def test_the_safety_net_of_a_self_balancing_charger(hass: HomeAssistant, f
     writes = len(peblar.writes)
 
     # A little over, for long: the charger's own business.
-    hass.states.async_set("sensor.zephyr_grid_headroom", "-800")
+    hass.states.async_set("sensor.zephyr_grid_headroom", "-200")
     for _ in range(18):
         await _tick(hass, freezer)
     assert len(peblar.writes) == writes and runner.as_dict()["reason"] is None
 
-    # Far over, but not yet for 2 minutes: still left alone.
-    hass.states.async_set("sensor.zephyr_grid_headroom", "-2300")
-    for _ in range(9):
+    # Over (as 12 kW against 11 kW), but not yet for a minute: still left alone.
+    hass.states.async_set("sensor.zephyr_grid_headroom", "-1000")
+    for _ in range(4):
         await _tick(hass, freezer)
     assert len(peblar.writes) == writes
 
-    # 2 minutes far over: Control lowers it to what the grid allows.
-    for _ in range(4):
+    # A minute over: Control lowers it to what the grid allows.
+    for _ in range(3):
         await _tick(hass, freezer)
-    assert peblar.writes[-1] == ("current", 6) and runner.as_dict()["reason"] == "grid_limit"  # 6900 - 2300 W on 3 phases
+    assert peblar.writes[-1] == ("current", 8) and runner.as_dict()["reason"] == "grid_limit"  # 6900 - 1000 W on 3 phases
 
     # Still over but less: Control keeps guarding until there is room again.
-    hass.states.async_set("sensor.zephyr_grid_headroom", "-300")
+    hass.states.async_set("sensor.zephyr_grid_headroom", "-100")
     await _tick(hass, freezer)
     assert runner.as_dict()["reason"] == "grid_limit"
 

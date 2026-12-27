@@ -271,10 +271,10 @@ class NextGoal:
         )
 
 
-SELF_BALANCING_OVER_W: Final = 1000
-SELF_BALANCING_OVER_FOR: Final = timedelta(minutes=2)
+SELF_BALANCING_OVER_W: Final = 300
+SELF_BALANCING_OVER_FOR: Final = timedelta(minutes=1)
 """A charger that balances its load itself, with the grid this far over for this long: Control guards
-the grid again, until there is room again."""
+the grid again, until there is room again. Tight: users saw 12 kW against ZEPHYR's 11 kW go on."""
 
 
 class ChargerRunner:
