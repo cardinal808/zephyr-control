@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 0.1.110 — Diagnostics no longer list your charger as not taken over
+A charger that Control steers through your own consumer in ZEPHYR showed up in the diagnostics as not taken over. It is now counted as in Control, also for an EVCC loadpoint.
+
+### 0.1.109 — A car that stays suspended is woken once
+After a finished session many cars stay *suspended* and ignore a charger that already allows charging, so *Now* or a new goal did nothing until you unplugged. When Control wants to charge and the charger still says *suspended* after 5 minutes, Control now switches charging off and on again once, as you would by hand. If the car still takes nothing, you get the notification 5 minutes later, as before. For chargers that report *suspended*, such as Peblar.
+
 ### 0.1.108 — A bar when the browser shows an old panel
 After an update, a browser can keep showing the old panel from its cache, or Home Assistant still serves the old one until it restarts. The panel now notices that it is not the one on disk and shows a bar with *Reload*, as ZEPHYR does.
 
