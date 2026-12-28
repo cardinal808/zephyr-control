@@ -454,6 +454,7 @@
       "other_captain": "Someone else controls this device. Choose a mode to take over.",
       "device_off_airco": "The air conditioner is off. Control only boosts when it is on heating or cooling, and never switches it on itself.",
       "device_off": "Switched off. Control only boosts when it is on, and never switches it on itself.",
+      "waiting_device": "Waiting for the device to show its settings. After a boost Control sets the old ones back as soon as it can.",
       "at_limit": "Already at the limit ({limit}): Control does not boost further now.",
       "grid_limit": "Not now: the grid is full.",
       "no_zephyr": "No connection with ZEPHYR: no boost.",

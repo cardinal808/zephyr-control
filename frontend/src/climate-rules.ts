@@ -43,6 +43,8 @@ export function climateNote(c: ClimateView): { key: string; tone: "info" | "warn
       return { key: "climate.note.other_captain", tone: "warn" };
     case "device_off":
       return { key: c.kind === "airco" ? "climate.note.device_off_airco" : "climate.note.device_off", tone: "info" };
+    case "waiting_device":
+      return { key: "climate.note.waiting_device", tone: "info" };
     case "at_limit":
       return { key: "climate.note.at_limit", tone: "info" };
     case "grid_limit":

@@ -454,6 +454,7 @@
       "other_captain": "Iemand anders stuurt dit apparaat. Kies een stand om het over te nemen.",
       "device_off_airco": "De airco staat uit. Control boost alleen als hij aan staat op verwarmen of koelen, en zet hem nooit zelf aan.",
       "device_off": "Staat uit. Control boost alleen als hij aan staat, en zet hem nooit zelf aan.",
+      "waiting_device": "Wacht tot het apparaat zijn instellingen laat zien. Na een boost zet Control de oude terug zodra dat kan.",
       "at_limit": "Al op de grens ({limit}): Control boost nu niet verder.",
       "grid_limit": "Even niet: het net zit vol.",
       "no_zephyr": "Geen verbinding met ZEPHYR: geen boost.",

@@ -1198,6 +1198,7 @@ var lt = {
 				other_captain: "Iemand anders stuurt dit apparaat. Kies een stand om het over te nemen.",
 				device_off_airco: "De airco staat uit. Control boost alleen als hij aan staat op verwarmen of koelen, en zet hem nooit zelf aan.",
 				device_off: "Staat uit. Control boost alleen als hij aan staat, en zet hem nooit zelf aan.",
+				waiting_device: "Wacht tot het apparaat zijn instellingen laat zien. Na een boost zet Control de oude terug zodra dat kan.",
 				at_limit: "Al op de grens ({limit}): Control boost nu niet verder.",
 				grid_limit: "Even niet: het net zit vol.",
 				no_zephyr: "Geen verbinding met ZEPHYR: geen boost.",
@@ -1863,6 +1864,7 @@ var lt = {
 				other_captain: "Someone else controls this device. Choose a mode to take over.",
 				device_off_airco: "The air conditioner is off. Control only boosts when it is on heating or cooling, and never switches it on itself.",
 				device_off: "Switched off. Control only boosts when it is on, and never switches it on itself.",
+				waiting_device: "Waiting for the device to show its settings. After a boost Control sets the old ones back as soon as it can.",
 				at_limit: "Already at the limit ({limit}): Control does not boost further now.",
 				grid_limit: "Not now: the grid is full.",
 				no_zephyr: "No connection with ZEPHYR: no boost.",
@@ -2358,7 +2360,7 @@ L([C({ attribute: !1 })], Tt.prototype, "hass", void 0), L([C({ attribute: !1 })
 	reflect: !0
 })], Tt.prototype, "dark", void 0), Tt = L([k("zephyr-control-log")], Tt);
 // src/build.ts
-var Et = "zephyr-control-build:7302cf0a041b", Dt = Et.slice(21);
+var Et = "zephyr-control-build:29b32b19ad4a", Dt = Et.slice(21);
 function Ot(e, t = Dt) {
 	return !!e && t !== "dev" && e !== t;
 }
@@ -6035,6 +6037,10 @@ function gr(e) {
 		};
 		case "device_off": return {
 			key: e.kind === "airco" ? "climate.note.device_off_airco" : "climate.note.device_off",
+			tone: "info"
+		};
+		case "waiting_device": return {
+			key: "climate.note.waiting_device",
 			tone: "info"
 		};
 		case "at_limit": return {
