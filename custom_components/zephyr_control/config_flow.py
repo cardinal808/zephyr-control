@@ -169,6 +169,7 @@ from .const import (
 from .consumers import async_get_consumers, existing_consumer
 from .counters import counter_problem
 from .evcc import EvccError, async_read_state, normalize_url, read_loadpoint, validate_evcc
+from .seen_states import async_seen_states
 
 
 class ZephyrControlConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -648,8 +649,9 @@ def _option_fields(hass: HomeAssistant, values: dict[str, Any]) -> dict[Any, Any
     return fields
 
 
-def _state_options(hass: HomeAssistant, entity_id: str | None, chosen: list[str]) -> list[str]:
-    """The states a status sensor can have: its enum options, else what it shows now (plus what was chosen)."""
+def _state_options(hass: HomeAssistant, entity_id: str | None, chosen: list[str], seen: list[str] | None = None) -> list[str]:
+    """The states a status sensor can have: its enum options, else what it shows now and what it showed
+    lately (``seen``, from the history), plus what was chosen."""
     state = hass.states.get(entity_id) if entity_id else None
     options: list[str] = []
     if state is not None:
@@ -658,14 +660,14 @@ def _state_options(hass: HomeAssistant, entity_id: str | None, chosen: list[str]
             options = [str(o) for o in listed]
         elif state.state not in ("unavailable", "unknown"):
             options = [state.state]
-    return list(dict.fromkeys([*options, *chosen]))
+    return list(dict.fromkeys([*options, *(seen or []), *chosen]))
 
 
-def _connected_states_selector(hass: HomeAssistant, values: dict[str, Any]) -> selector.SelectSelector:
+def _connected_states_selector(hass: HomeAssistant, values: dict[str, Any], seen: list[str] | None = None) -> selector.SelectSelector:
     chosen = [str(v) for v in values.get(CONF_CONNECTED_STATES) or []]
     return selector.SelectSelector(
         selector.SelectSelectorConfig(
-            options=_state_options(hass, values.get(CONF_CONNECTED), chosen),
+            options=_state_options(hass, values.get(CONF_CONNECTED), chosen, seen),
             multiple=True,
             custom_value=True,
             mode=selector.SelectSelectorMode.DROPDOWN,
@@ -673,9 +675,9 @@ def _connected_states_selector(hass: HomeAssistant, values: dict[str, Any]) -> s
     )
 
 
-def _connected_states_field(hass: HomeAssistant, values: dict[str, Any]) -> dict[Any, Any]:
+def _connected_states_field(hass: HomeAssistant, values: dict[str, Any], seen: list[str] | None = None) -> dict[Any, Any]:
     chosen = [str(v) for v in values.get(CONF_CONNECTED_STATES) or []]
-    return {vol.Required(CONF_CONNECTED_STATES, default=chosen): _connected_states_selector(hass, values)}
+    return {vol.Required(CONF_CONNECTED_STATES, default=chosen): _connected_states_selector(hass, values, seen)}
 
 
 def _uses_states(adapter: str, values: dict[str, Any]) -> bool:
@@ -917,9 +919,10 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
                 return await self.async_step_settings()
             errors = {"base": "connected_states_required"}
         state = self.hass.states.get(str(self._base.get(CONF_CONNECTED)))
+        seen = await async_seen_states(self.hass, self._base.get(CONF_CONNECTED))
         return self.async_show_form(
             step_id="connected_states",
-            data_schema=vol.Schema(_connected_states_field(self.hass, self._base)),
+            data_schema=vol.Schema(_connected_states_field(self.hass, self._base, seen)),
             errors=errors,
             description_placeholders={"now": state.state if state is not None else "-"},
         )
@@ -964,11 +967,12 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
                 return self.async_update_and_abort(entry, subentry, data=data)
         fields = _charger_entity_fields(self.hass, base[CONF_ADAPTER], values)
         if base[CONF_ADAPTER] != PEBLAR:
+            seen = await async_seen_states(self.hass, values.get(CONF_CONNECTED))
             fields = {
                 **fields,
-                vol.Optional(CONF_CONNECTED_STATES, default=list(values.get(CONF_CONNECTED_STATES) or [])): _connected_states_field(
-                    self.hass, values
-                )[next(iter(_connected_states_field(self.hass, values)))],
+                vol.Optional(CONF_CONNECTED_STATES, default=list(values.get(CONF_CONNECTED_STATES) or [])): _connected_states_selector(
+                    self.hass, values, seen
+                ),
             }
         fields = {**fields, **_option_fields(self.hass, values), **_charger_settings_fields(values, _car_choices(entry))}
         return self.async_show_form(
