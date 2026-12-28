@@ -30,8 +30,12 @@ from .const import CONTROL_CLIMATE, CONTROL_SG_READY, CONTROL_WATER
 
 HEAT, COOL = "heat", "cool"
 DEVICE_OFF = "device_off"
+WAITING_DEVICE = "waiting_device"
+"""The device, or its heating curve offset, does not show its values (yet): nothing is decided on that."""
 OTHER_STATE = "other_state"
 """SG-ready not in state 2, or the switch already on: someone else steers it."""
+
+WRITTEN, BACK, THEIRS, UNKNOWN = "written", "back", "theirs", "unknown"
 
 Value = tuple[Any, ...]
 
@@ -58,6 +62,8 @@ class Booster:
 
     domain = "climate"
     has_setpoint = True
+    first_part = 1
+    """Where the parts Control writes start in a value (0 is the mode)."""
 
     def __init__(self, hass: HomeAssistant, device: Climate) -> None:
         self.hass = hass
@@ -94,8 +100,38 @@ class Booster:
         gain = target > setpoint if mode != COOL else target < setpoint
         return (mode, target) if gain else None
 
-    def same(self, a: Value, b: Value) -> bool:
-        return a[0] == b[0] and abs(float(a[1]) - float(b[1])) < 0.05
+    def _equal(self, part: int, a: Any, b: Any) -> bool:
+        return abs(float(a) - float(b)) < (0.05 if part < 2 else 0.001)
+
+    def differs(self, now: Value, written: Value) -> bool:
+        """Does the device show something else than Control wrote? A part it does not show (yet) says nothing."""
+        pairs = list(zip(now, written, strict=False))
+        return any(n is not None and w is not None and not self._equal(i, n, w) for i, (n, w) in enumerate(pairs) if i >= self.first_part)
+
+    def parts(self, now: Value, base: Value, written: Value) -> dict[int, str]:
+        """Per part the boost changed: still ``written``, ``back``, ``theirs`` (someone else's) or ``unknown`` (not shown)."""
+        found: dict[int, str] = {}
+        for i, (n, b, w) in enumerate(zip(now, base, written, strict=False)):
+            if i < self.first_part or b is None or w is None or self._equal(i, b, w):
+                continue
+            if n is None:
+                found[i] = UNKNOWN
+            elif self._equal(i, n, w):
+                found[i] = WRITTEN
+            else:
+                found[i] = BACK if self._equal(i, n, b) else THEIRS
+        return found
+
+    def only_same(self, value: Value | None, entities: list[Any]) -> Value | None:
+        """A kept value without the parts of entities the user has replaced since (never on another entity)."""
+        if value is None:
+            return None
+        ours = dict(enumerate(self.entities, self.first_part))
+        kept = dict(enumerate(entities, self.first_part))
+        return tuple(v if i < self.first_part or (i in ours and ours[i] == kept.get(i)) else None for i, v in enumerate(value))
+
+    def is_off(self, value: Value) -> bool:
+        return bool(value[0] == STATE_OFF)
 
     def mode_changed(self, now: Value, written: Value) -> bool:
         """Another mode is someone else's at once; another setpoint only after the device had time to show ours."""
@@ -107,7 +143,7 @@ class Booster:
         )
 
     def setpoint(self, value: Value | None) -> float | None:
-        return _float(value[1]) if value is not None else None
+        return _float(value[1]) if value is not None and len(value) > 1 else None
 
 
 class CurveBooster(Booster):
@@ -147,7 +183,11 @@ class CurveBooster(Booster):
         updated = reading.last_updated
         if curve is not None and (updated is None or curve.last_updated > updated):
             updated = curve.last_updated  # a change of the offset counts like one of the setpoint (one captain)
-        return Reading((*reading.value, offset), ready=reading.ready, reason=reading.reason, last_updated=updated)
+        value = (*reading.value, offset)
+        if reading.ready and offset is None and value[0] == HEAT:
+            # The offset is not there (yet): a boost now would not know what to put back.
+            return Reading(value, reason=WAITING_DEVICE, last_updated=updated)
+        return Reading(value, ready=reading.ready, reason=reading.reason, last_updated=updated)
 
     def boost(self, value: Value) -> Value | None:
         mode, setpoint, offset = value[0], value[1], _offset(value)
@@ -168,17 +208,12 @@ class CurveBooster(Booster):
             return None
         return (mode, target_sp, target_off)
 
-    def same(self, a: Value, b: Value) -> bool:
-        oa, ob = _offset(a), _offset(b)
-        offsets = (oa is None and ob is None) or (oa is not None and ob is not None and abs(oa - ob) < 0.001)
-        return super().same(a, b) and offsets
-
     async def write(self, value: Value) -> None:
-        now = self.read().value
-        if now is None or abs(float(now[1]) - float(value[1])) >= 0.05:
+        now = self.read().value or (None, None, None)
+        if value[1] is not None and (now[1] is None or not self._equal(1, now[1], value[1])):
             await super().write(value)
-        offset = _offset(value)
-        if offset is not None and (now is None or _offset(now) is None or abs(float(_offset(now) or 0) - offset) >= 0.001):
+        offset, shown = _offset(value), _offset(now)
+        if offset is not None and (shown is None or not self._equal(2, shown, offset)):
             entity = str(self.device.curve_entity)
             if self._offset_is_climate:
                 await self.hass.services.async_call(
@@ -210,6 +245,7 @@ class RelayBooster(Booster):
     """Switches: SG-ready's two contacts, or one switch."""
 
     has_setpoint = False
+    first_part = 0
 
     @property
     def entities(self) -> list[str]:
@@ -236,10 +272,10 @@ class RelayBooster(Booster):
     def boost(self, value: Value) -> Value | None:
         return self.boosted if value == self.normal else None
 
-    def same(self, a: Value, b: Value) -> bool:
-        return tuple(a) == tuple(b)
-
     def mode_changed(self, now: Value, written: Value) -> bool:
+        return False
+
+    def is_off(self, value: Value) -> bool:
         return False
 
     async def write(self, value: Value) -> None:

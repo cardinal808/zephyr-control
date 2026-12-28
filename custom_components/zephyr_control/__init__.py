@@ -180,8 +180,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZephyrControlConfigEntry
 
         return save
 
+    async def climate_flush() -> None:
+        await climate_store.async_save(dict(climate_kept))
+
     climates = {
-        sid: ClimateRunner(hass, link, climate, climate_kept.get(sid), climate_saver(sid)) for sid, climate in climates_of(entry).items()
+        sid: ClimateRunner(hass, link, climate, climate_kept.get(sid), climate_saver(sid), climate_flush)
+        for sid, climate in climates_of(entry).items()
     }
     for runner in runners.values():
         runner.shadow = shadow
@@ -239,6 +243,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: ZephyrControlConfigEntr
         from .panel import async_remove_panel
 
         async_remove_panel(hass)
+    # A reload reads the store again at once: what to put back after a boost must be on disk by then.
+    for climate_runner in entry.runtime_data.climates.values():
+        await climate_runner.async_save_now()
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 

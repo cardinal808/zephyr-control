@@ -213,6 +213,7 @@ After *off*, Control **never switches it on again**: it stays off (after an expe
 - **Never less comfort:** only up while heating, only down while cooling — by the *boost* (default 1.5 °C), never above *heat at most to* (default 23 °C) or below *cool at most to*.
 - **Never on or off:** Control only boosts while the device already heats or cools, and never changes its mode.
 - **ZEPHYR places it:** the *boost energy per day* (kWh) at the *power while boosting* goes to ZEPHYR as a flexible need before *done by* (default 17:00); Control raises the setpoint in those blocks and puts the old one back after them.
+- **Kept over a restart:** what Control found before a boost is saved before the boost is sent, and forgotten only once the device shows it again. After a restart Control waits up to 5 minutes for the device and ZEPHYR; when putting back fails, it tries again after 2, 5, 15, 30 and then every 60 minutes. Until then the reason is `waiting_device` and no new boost starts.
 - **One captain:** when someone else changes the setpoint or the mode during a boost, Control lets go and puts nothing back until tomorrow (or until you pick a boost mode again).
 - **The grid comes first:** with less than zero grid room the boost stops at once.
 
