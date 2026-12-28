@@ -122,6 +122,10 @@ OFF_BEFORE_ON: Final = timedelta(seconds=60)
 """After switching off, wait this long before switching on again (fewer starts and stops)."""
 FOREIGN_AFTER: Final = timedelta(seconds=15)
 """A change of the switch or current this long after Control's own write is someone else's."""
+CLOUD_FOREIGN_AFTER: Final = timedelta(minutes=6)
+"""The same for a charger in the cloud. myenergi, for one, shows the new value at once, puts the old one
+back ~25 s later and carries the command out only after up to 5 minutes (measured by a user): within
+this time a change is Control's own command on its way, not another captain."""
 HEADROOM: Final = "sensor.zephyr_grid_headroom"
 SURPLUS: Final = "sensor.zephyr_solar_surplus"
 SOLAR_START_AFTER: Final = timedelta(minutes=1)
@@ -1101,9 +1105,14 @@ class ChargerRunner:
                 self._off_at, self._on_since = now, None
 
     def _foreign_hand(self) -> str | None:
-        """The switch or the current differs from what Control set, changed well after its write."""
+        """The switch or the current differs from what Control set, changed well after its write.
+
+        A charger in the cloud gets more time (``CLOUD_FOREIGN_AFTER``). Still the old value after that
+        time, unchanged since: the command got lost, so Control sends it again (no other captain).
+        """
         if self._written_at is None:
             return None
+        window = CLOUD_FOREIGN_AFTER if self.cloud else FOREIGN_AFTER
         switch = self.charger.charge_switch if self.charger.charge_by != CHARGE_BY_BUTTONS else None  # buttons have no state
         current = (
             self.charger.current_entity if not (self.charger.current_entity or "").startswith("script.") else None
@@ -1115,8 +1124,14 @@ class ChargerRunner:
             if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
                 continue
             value: Any = self.adapter.switch_on() if isinstance(mine, bool) else _float(state.state)
-            if value != mine and state.last_changed > self._written_at + FOREIGN_AFTER:
+            if value == mine:
+                continue
+            if state.last_changed > self._written_at + window:
                 return OTHER_CAPTAIN
+            if self.cloud and dt_util.utcnow() > self._written_at + window:
+                LOGGER.info("%s: the charger did not carry out Control's command; sending it again", self.charger.name)
+                self._written_on = self._written_amps = None  # written again in this step
+                return None
         return None
 
     def request(self) -> str | None:
