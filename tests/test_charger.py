@@ -1018,3 +1018,32 @@ async def test_a_plan_under_controls_own_id_is_cleared(hass: HomeAssistant, free
     hass.states.async_set("sensor.zephyr_grid_headroom", "9000")
     runner = await _setup(hass, {**PEBLAR, "energy_entity": "sensor.test_lifetime"})
     assert runner.load == "airco" and zephyr.cleared == ["control_ev"]
+
+
+async def test_a_cloud_charger_carries_out_a_command_late(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """A cloud charger shows the old value again while the command is on its way (myenergi: up to 5 min).
+
+    That is not another captain; a command still not carried out after 6 minutes is sent again.
+    """
+    Zephyr(hass, ALL)
+    peblar = Peblar(hass)
+    hass.states.async_set("sensor.zephyr_grid_headroom", "9000")
+    runner = await _setup(hass)
+    peblar.register()
+    runner.cloud = True
+    peblar.plug_in(charging_w=6900)  # the car takes power (no wake in between)
+    await _tick(hass, freezer)
+    assert ("current", 10) in peblar.writes
+
+    # ~25 s later the cloud puts the old value back, and keeps it a few minutes.
+    await _tick(hass, freezer, 25)
+    hass.states.async_set("number.test_charge_limit", "6")
+    for _ in range(25):  # ~4 minutes
+        await _tick(hass, freezer)
+    assert runner.state != "blocked" and runner.as_dict()["reason"] != "other_captain"
+
+    # Still not carried out after 6 minutes: Control sends it again, and does not let go.
+    peblar.writes.clear()
+    for _ in range(12):
+        await _tick(hass, freezer)
+    assert ("current", 10) in peblar.writes and runner.as_dict()["reason"] != "other_captain"
