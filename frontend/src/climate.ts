@@ -139,6 +139,7 @@ export class ZephyrControlClimate extends LitElement {
               max: c.avoid_limits?.max_temp != null ? this.deg(c.avoid_limits.max_temp) ?? "" : "",
               to: this.deg(c.lowered?.written ?? null) ?? "",
               from: this.deg(c.lowered?.setpoint ?? null) ?? "",
+              max_boosts: c.max_boosts ?? "",
             })}
           </div>`
         : nothing}
