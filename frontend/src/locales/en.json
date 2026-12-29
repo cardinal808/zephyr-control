@@ -141,6 +141,16 @@
       "reconfigure": "Change {name}"
     },
     "entities_note": "Control looked up these entities on the appliance. Check that they are right.",
+    "week": "Ready by (week)",
+    "day": {
+      "0": "Mon",
+      "1": "Tue",
+      "2": "Wed",
+      "3": "Thu",
+      "4": "Fri",
+      "5": "Sat",
+      "6": "Sun"
+    },
     "advanced": "Advanced",
     "choose": "Choose…",
     "none": "(none)",
@@ -335,6 +345,8 @@
       "next": "Next time: {parts}",
       "ready_short": "ready by {time}",
       "amps": "{a} A",
+      "week_later": "leaving {time}, planning along",
+      "kept_on": "full, charging stays on",
       "charging_now": "charging now {power}",
       "app_charges": "app charges {time}",
       "mode": {

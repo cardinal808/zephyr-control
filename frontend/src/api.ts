@@ -198,6 +198,12 @@ export interface ChargerView {
   current_range?: [number, number] | null;
   /** Set without a car, for the next session. */
   next?: NextGoalView | null;
+  /** The week's departure when further than ZEPHYR plans now (ready_by moves along to it). */
+  wanted_by?: string | null;
+  /** Ready by per weekday (Monday first, null = no departure); null without a week. */
+  week?: (string | null)[] | null;
+  /** Charging stays on once the goal is reached. */
+  keep_on_full?: boolean;
   /** OPDRACHT-control-api-overview §3: the car's battery in %. */
   soc?: number | null;
   soc_target?: number | null;

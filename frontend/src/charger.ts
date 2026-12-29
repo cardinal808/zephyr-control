@@ -305,6 +305,9 @@ export class ChargerCard extends LitElement {
     if (c.car) parts.push(c.car.name);
     if (session) {
       if (ready) parts.push(ready);
+      // The week's departure lies further than ZEPHYR plans now: *ready by* moves along to it.
+      if (c.wanted_by) parts.push(t(lang, "charger.row.week_later", { time: clock(c.wanted_by, loc) ?? "" }));
+      if (c.state === "done" && c.keep_on_full) parts.push(t(lang, "charger.row.kept_on"));
       const from = c.not_before && Date.parse(c.not_before) > Date.now() ? clock(c.not_before, loc) : null;
       if (from && c.state !== "done") parts.push(t(lang, "charger.row.from", { time: from }));
       if (c.goal !== null && (c.mode === "plan" || c.mode === "solar"))

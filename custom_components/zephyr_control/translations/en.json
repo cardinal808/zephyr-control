@@ -424,7 +424,15 @@
             "phase_line": "Phase (one-phase charger)",
             "sets_breaker": "On the breaker of the home batteries",
             "block_battery": "Home batteries in its blocks",
-            "block_battery_max_w": "Charging from the grid at most"
+            "block_battery_max_w": "Charging from the grid at most",
+            "ready_by_mon": "Ready by Mon",
+            "ready_by_tue": "Tue",
+            "ready_by_wed": "Wed",
+            "ready_by_thu": "Thu",
+            "ready_by_fri": "Fri",
+            "ready_by_sat": "Sat",
+            "ready_by_sun": "Sun",
+            "keep_on_when_full": "Leave on when full"
           },
           "data_description": {
             "max_current": "What the installation allows (fuse, cable, charger).",
@@ -438,7 +446,9 @@
             "phase_line": "With a P1 meter per phase: the room on this phase counts.",
             "sets_breaker": "Is this device on the same breaker as the home batteries? Then ZEPHYR gives it priority on that breaker. Needs the power sensor, and ZEPHYR 0.8.498 or later. None clears it.",
             "block_battery": "What the home batteries do while EVCC or the app charges. Hold (default): no charging from the grid and no delivering, so they never feed the car. No charging: no charging from the grid, delivering to the house may. Free: ZEPHYR chooses. Limit: charging from the grid at most the value below.",
-            "block_battery_max_w": "Only with Limit: total W the batteries may charge from the grid during the blocks."
+            "block_battery_max_w": "Only with Limit: total W the batteries may charge from the grid during the blocks.",
+            "ready_by_mon": "When the car must be full, per weekday. Empty = no departure that day. When you plug in, Control takes the next time; two days ahead, it spreads the charging over two days. Further than ZEPHYR can plan ahead, Control plans to the end of its plan and moves along with new prices.",
+            "keep_on_when_full": "Leave charging on once the goal is reached: the car tops itself up and can precondition before you leave. ZEPHYR does not plan that use (preconditioning can be a few kW): it happens when the car wants, also when power is expensive. Without a SoC the car charges on to its own limit, at the lowest current. Control's grid protection keeps working."
           }
         },
         "reconfigure": {
@@ -479,7 +489,15 @@
             "select_charge": "Mode for charge",
             "select_solar": "Mode for solar (optional)",
             "phase_one_option": "Option for one phase",
-            "phase_three_option": "Option for three phases"
+            "phase_three_option": "Option for three phases",
+            "ready_by_mon": "Ready by Mon",
+            "ready_by_tue": "Tue",
+            "ready_by_wed": "Wed",
+            "ready_by_thu": "Thu",
+            "ready_by_fri": "Fri",
+            "ready_by_sat": "Sat",
+            "ready_by_sun": "Sun",
+            "keep_on_when_full": "Leave on when full"
           },
           "data_description": {
             "charge_switch": "Starts and pauses charging: a switch; a select with the charging modes (you pick which mode is off, charge and solar next); or a start button or script (then also choose the stop button).",
@@ -509,7 +527,9 @@
             "follows_solar_itself": "The charger has its own solar mode (e.g. Zappi Eco+): with *Solar only* Control asks for *solar* and the charger follows the surplus itself.",
             "charge_inverted": "On means paused (e.g. a *pause session* switch).",
             "stop_entity": "Only with a start button: the button or script that stops charging.",
-            "select_solar": "The charger's own solar mode (e.g. Eco+). With it, *Solar only* asks for this mode and the charger follows the surplus itself."
+            "select_solar": "The charger's own solar mode (e.g. Eco+). With it, *Solar only* asks for this mode and the charger follows the surplus itself.",
+            "ready_by_mon": "When the car must be full, per weekday. Empty = no departure that day. When you plug in, Control takes the next time; two days ahead, it spreads the charging over two days. Further than ZEPHYR can plan ahead, Control plans to the end of its plan and moves along with new prices.",
+            "keep_on_when_full": "Leave charging on once the goal is reached: the car tops itself up and can precondition before you leave. ZEPHYR does not plan that use (preconditioning can be a few kW): it happens when the car wants, also when power is expensive. Without a SoC the car charges on to its own limit, at the lowest current. Control's grid protection keeps working."
           }
         },
         "connected_states": {
@@ -617,7 +637,8 @@
         "power_entity_required": "Choose the charger's power sensor: Control writes nothing to it and must see whether your automation follows.",
         "select_options_required": "Choose which modes of the select mean off and charge.",
         "stop_required": "Choose the button or script that stops charging.",
-        "phase_options_required": "Choose which options of the phase select mean one and three phases."
+        "phase_options_required": "Choose which options of the phase select mean one and three phases.",
+        "ready_by_day_required": "Fill in at least one day at Ready by."
       },
       "abort": {
         "single_charger": "This version drives one EV charger; it is already set up.",

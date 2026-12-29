@@ -7,11 +7,13 @@ and the default goal of a session (ready by, kWh or %).
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import time
+from datetime import datetime, time, timedelta
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
+from homeassistant.util import dt as dt_util
 
 from .appliances import ApplianceConfigError
 from .const import (
@@ -40,6 +42,7 @@ from .const import (
     CONF_EVCC_CAPTAIN,
     CONF_EVCC_URL,
     CONF_FIXED_W,
+    CONF_KEEP_ON_FULL,
     CONF_LOADPOINT,
     CONF_MAX_A,
     CONF_MIN_A,
@@ -77,10 +80,18 @@ from .const import (
     LOGGER,
     PEBLAR,
     PHASE_LINES,
+    READY_BY_DAYS,
     SELECT_DOMAINS,
     SUBENTRY_CHARGER,
     VOLTAGE,
 )
+
+
+def _days(data: Mapping[str, Any]) -> tuple[time | None, ...]:
+    """The week from the settings; () when no day is set (then ``ready_by`` every day)."""
+    if not any(data.get(key) for key in READY_BY_DAYS):
+        return ()
+    return tuple(time.fromisoformat(data[key]) if data.get(key) else None for key in READY_BY_DAYS)
 
 
 @dataclass(frozen=True)
@@ -108,6 +119,10 @@ class Charger:
     battery_kwh: float | None = None
     efficiency: float = DEFAULT_EFFICIENCY / 100
     ready_by: time = time(7, 0)
+    ready_by_days: tuple[time | None, ...] = ()
+    """*Ready by* per weekday (Monday first); empty: ``ready_by`` every day. None: no departure that day."""
+    keep_on_full: bool = False
+    """Leave charging on once the goal is reached (the car tops itself up, preconditions)."""
     target_kwh: float = DEFAULT_TARGET_KWH
     target_soc: int = DEFAULT_TARGET_SOC
     assumed_connected: bool = False
@@ -191,6 +206,19 @@ class Charger:
     def uses_soc(self) -> bool:
         return self.soc_entity is not None and bool(self.battery_kwh)
 
+    def departure_after(self, at: datetime) -> datetime | None:
+        """The next *ready by* of the week after ``at`` (local time); None with no departure in a week."""
+        local = dt_util.as_local(at)
+        for days in range(8):
+            day = local.date() + timedelta(days=days)
+            when = self.ready_by_days[day.weekday()] if self.ready_by_days else self.ready_by
+            if when is None:
+                continue
+            moment = datetime.combine(day, when, tzinfo=local.tzinfo)
+            if moment > local:
+                return dt_util.as_utc(moment)
+        return None
+
     @classmethod
     def from_subentry(cls, subentry: ConfigSubentry) -> Charger:
         return cls.from_data(subentry.subentry_id, subentry.title, dict(subentry.data))
@@ -220,6 +248,8 @@ class Charger:
             battery_kwh=float(battery) if battery else None,
             efficiency=float(data.get(CONF_EFFICIENCY, DEFAULT_EFFICIENCY)) / 100,
             ready_by=time.fromisoformat(data.get(CONF_READY_BY) or DEFAULT_READY_BY),
+            ready_by_days=_days(data),
+            keep_on_full=bool(data.get(CONF_KEEP_ON_FULL, False)),
             target_kwh=float(data.get(CONF_TARGET_KWH, DEFAULT_TARGET_KWH)),
             target_soc=int(data.get(CONF_TARGET_SOC, DEFAULT_TARGET_SOC)),
             assumed_connected=bool(data.get(CONF_ASSUMED, False)),
@@ -266,6 +296,7 @@ class Charger:
             soc_entity=data.get(CONF_SOC) or None,
             battery_kwh=float(battery) if battery else None,
             ready_by=time.fromisoformat(data.get(CONF_READY_BY) or DEFAULT_READY_BY),
+            ready_by_days=_days(data),
             target_kwh=float(data.get(CONF_TARGET_KWH, DEFAULT_TARGET_KWH)),
             target_soc=int(data.get(CONF_TARGET_SOC, DEFAULT_TARGET_SOC)),
             default_car=data.get(CONF_DEFAULT_CAR) or None,

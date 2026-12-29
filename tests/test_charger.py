@@ -19,7 +19,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, async_
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
 from custom_components.zephyr_control.charger_runner import ChargerRunner
-from custom_components.zephyr_control.const import DOMAIN, SUBENTRY_CHARGER
+from custom_components.zephyr_control.const import DOMAIN, READY_BY_DAYS, SUBENTRY_CHARGER
 
 V1 = ["get_plan", "plan_appliance", "clear_appliance", "appliance_start_event", "plan_flexible", "plan_changed_event"]
 ALL = [*V1, "grid_headroom", "register_load"]
@@ -472,7 +472,15 @@ async def test_add_a_peblar_and_another(hass: HomeAssistant) -> None:
     assert "balances_load_itself" in result["data_schema"].schema
     result = await flows.async_configure(
         result["flow_id"],
-        {"phases": "1", "min_current": 6, "max_current": 32, "ready_by": "07:30:00", "target_kwh": 15, "target_soc": 80, "efficiency": 92},
+        {
+            "phases": "1",
+            "min_current": 6,
+            "max_current": 32,
+            **{day: "07:30:00" for day in READY_BY_DAYS},
+            "target_kwh": 15,
+            "target_soc": 80,
+            "efficiency": 92,
+        },
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
@@ -682,7 +690,15 @@ async def test_add_a_generic_charger_with_states(hass: HomeAssistant) -> None:
     assert result["step_id"] == "settings"
     result = await flows.async_configure(
         result["flow_id"],
-        {"phases": "3", "min_current": 6, "max_current": 16, "ready_by": "07:00:00", "target_kwh": 20, "target_soc": 80, "efficiency": 90},
+        {
+            "phases": "3",
+            "min_current": 6,
+            "max_current": 16,
+            **{day: "07:00:00" for day in READY_BY_DAYS},
+            "target_kwh": 20,
+            "target_soc": 80,
+            "efficiency": 90,
+        },
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()

@@ -141,6 +141,16 @@
       "reconfigure": "{name} wijzigen"
     },
     "entities_note": "Control zocht deze entiteiten bij het apparaat. Kijk of ze kloppen.",
+    "week": "Klaar om (weekschema)",
+    "day": {
+      "0": "ma",
+      "1": "di",
+      "2": "wo",
+      "3": "do",
+      "4": "vr",
+      "5": "za",
+      "6": "zo"
+    },
     "advanced": "Geavanceerd",
     "choose": "Kies…",
     "none": "(geen)",
@@ -335,6 +345,8 @@
       "next": "Volgende keer: {parts}",
       "ready_short": "klaar om {time}",
       "amps": "{a} A",
+      "week_later": "vertrek {time}, plant mee",
+      "kept_on": "vol, laden blijft aan",
       "charging_now": "laadt nu {power}",
       "app_charges": "app laadt {time}",
       "mode": {

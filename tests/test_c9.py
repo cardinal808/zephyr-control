@@ -17,7 +17,7 @@ from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 from test_charger import PLAN_FLEXIBLE_FIELDS
 
 from custom_components.zephyr_control.charger_runner import ChargerRunner
-from custom_components.zephyr_control.const import DOMAIN, SUBENTRY_CAR, SUBENTRY_CHARGER
+from custom_components.zephyr_control.const import DOMAIN, READY_BY_DAYS, SUBENTRY_CAR, SUBENTRY_CHARGER
 
 FEATURES = [
     "get_plan", "plan_appliance", "clear_appliance", "appliance_start_event", "plan_flexible",
@@ -328,6 +328,14 @@ async def test_add_a_car_and_an_app_charger(hass: HomeAssistant) -> None:
     assert result["step_id"] == "settings"
     result = await flows.async_configure(
         result["flow_id"],
-        {"phases": "1", "min_current": 6, "max_current": 10, "ready_by": "07:00:00", "target_kwh": 10, "target_soc": 80, "efficiency": 95},
+        {
+            "phases": "1",
+            "min_current": 6,
+            "max_current": 10,
+            **{day: "07:00:00" for day in READY_BY_DAYS},
+            "target_kwh": 10,
+            "target_soc": 80,
+            "efficiency": 95,
+        },
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY and result["data"]["adapter"] == "external"
