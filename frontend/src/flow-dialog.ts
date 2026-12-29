@@ -30,6 +30,9 @@ import {
 } from "./flow";
 import { t, type Lang } from "./i18n";
 import { timeField } from "./time-field";
+
+/** A charger's week: *ready by* per weekday, Monday first (``READY_BY_DAYS`` in the backend). */
+const WEEK = ["ready_by_mon", "ready_by_tue", "ready_by_wed", "ready_by_thu", "ready_by_fri", "ready_by_sat", "ready_by_sun"];
 import { theme } from "./theme";
 import type { Hass } from "./types";
 
@@ -255,7 +258,13 @@ export class FlowDialog extends LitElement {
         ${id === "entities"
           ? html`<div class="note">${t(lang, "flow.entities_note")}</div>`
           : nothing}
-        ${main.map((f) => this.field(f, errors[f.name]))}
+        ${main.map((f) =>
+          WEEK.includes(f.name)
+            ? f.name === WEEK[0]
+              ? this.week(main, errors)
+              : nothing
+            : this.field(f, errors[f.name]),
+        )}
         ${advanced.length
           ? html`<details ?open=${this.open} @toggle=${(e: Event) => (this.open = (e.target as HTMLDetailsElement).open)}>
               <summary>${t(lang, "flow.advanced")}</summary>
@@ -284,6 +293,26 @@ export class FlowDialog extends LitElement {
 
   private set(name: string, value: unknown): void {
     this.values = { ...this.values, [name]: value };
+  }
+
+  /** *Ready by* per weekday (a charger): seven time fields in one row, the help below them. */
+  private week(fields: FlowField[], errors: Record<string, string>): TemplateResult {
+    const days = fields.filter((f) => WEEK.includes(f.name));
+    const hint = this.hint(WEEK[0]);
+    const err = days.map((f) => this.errorFor(errors[f.name])).find(Boolean);
+    return html`<div class="field" role="group" aria-label=${this.label(WEEK[0])}>
+      <span>${t(this.language, "flow.week")}</span>
+      <div class="week">
+        ${days.map(
+          (f, i) => html`<label class="day"
+            ><span class="muted small">${t(this.language, `flow.day.${i}`)}</span>
+            ${timeField(this.language, timeInput(this.values[f.name]), (v) => this.set(f.name, v), { name: f.name })}</label
+          >`,
+        )}
+      </div>
+      ${hint ? html`<span class="hint">${hint}</span>` : nothing}
+      ${err ? html`<span class="field-error">${err}</span>` : nothing}
+    </div>`;
   }
 
   private field(f: FlowField, error: string | undefined): TemplateResult {
@@ -486,6 +515,33 @@ export class FlowDialog extends LitElement {
         gap: 6px;
         font-size: 13px;
         color: var(--z-muted);
+      }
+      .week {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .week .day {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        min-width: 0;
+      }
+      .week .day input {
+        width: 100% !important;
+        min-width: 0;
+        box-sizing: border-box;
+        text-align: center;
+        padding-left: 2px !important;
+        padding-right: 2px !important;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+      }
+      @media (max-width: 480px) {
+        .week {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
       }
       .hint {
         font-size: 12px;

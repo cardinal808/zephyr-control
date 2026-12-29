@@ -70,6 +70,7 @@ from .const import (
     CONF_EVCC_URL,
     CONF_FIXED_W,
     CONF_GRACE_MIN,
+    CONF_KEEP_ON_FULL,
     CONF_KIND,
     CONF_LOADPOINT,
     CONF_MAX_A,
@@ -157,6 +158,7 @@ from .const import (
     PEBLAR,
     PHASE_LINES,
     PLUG,
+    READY_BY_DAYS,
     SELECT_DOMAINS,
     SETS_BREAKERS,
     SUBENTRY_APPLIANCE,
@@ -709,12 +711,17 @@ def _charger_settings_fields(values: dict[str, Any], cars: list[selector.SelectO
             if external  # the car's app steers it: Control never stops it anyway
             else {vol.Optional(CONF_SELF_BALANCING, default=bool(values.get(CONF_SELF_BALANCING, False))): selector.BooleanSelector()}
         ),
-        vol.Required(CONF_READY_BY, default=values.get(CONF_READY_BY, DEFAULT_READY_BY)): selector.TimeSelector(),
+        **_week_fields(values),
         vol.Required(CONF_TARGET_KWH, default=values.get(CONF_TARGET_KWH, DEFAULT_TARGET_KWH)): box(1, 150, 1, "kWh"),
         _opt(CONF_SOC, values): _entity(["sensor"], "battery"),
         _opt(CONF_BATTERY_KWH, values): box(5, 200, 0.5, "kWh"),
         vol.Required(CONF_TARGET_SOC, default=values.get(CONF_TARGET_SOC, DEFAULT_TARGET_SOC)): box(20, 100, 5, "%"),
         vol.Required(CONF_EFFICIENCY, default=values.get(CONF_EFFICIENCY, DEFAULT_EFFICIENCY)): box(50, 100, 1, "%"),
+        **(
+            {}
+            if external
+            else {vol.Optional(CONF_KEEP_ON_FULL, default=bool(values.get(CONF_KEEP_ON_FULL, False))): selector.BooleanSelector()}
+        ),
         **(
             {
                 _opt(CONF_DEFAULT_CAR, values): selector.SelectSelector(
@@ -732,8 +739,25 @@ def _charger_settings_fields(values: dict[str, Any], cars: list[selector.SelectO
     }
 
 
+def _week_fields(values: dict[str, Any]) -> dict[Any, Any]:
+    """*Ready by* per weekday; a charger from before the week gets its one time on every day."""
+    week = any(values.get(key) for key in READY_BY_DAYS)
+    one = values.get(CONF_READY_BY, DEFAULT_READY_BY)
+    return {_opt(key, {key: values.get(key) if week else one}): selector.TimeSelector() for key in READY_BY_DAYS}
+
+
+def _week_errors(data: dict[str, Any]) -> dict[str, str]:
+    """The form's week all empty: never a departure (older settings without a week keep their one time)."""
+    if data.get(CONF_ADAPTER) == EVCC or any(data.get(key) for key in READY_BY_DAYS):
+        return {}
+    return {"base": "ready_by_day_required"}
+
+
 def _clean_charger(base: dict[str, Any], user_input: dict[str, Any]) -> dict[str, Any]:
     data = {**base, **{k: v for k, v in user_input.items() if v not in (None, "", [])}}
+    days = [data[key] for key in READY_BY_DAYS if data.get(key)]
+    if days:
+        data[CONF_READY_BY] = days[0]  # the one time for what has no week (the panel's default, *next time*)
     if not _uses_states(str(data.get(CONF_ADAPTER)), data):
         data.pop(CONF_CONNECTED_STATES, None)
     if data.get(CONF_ASSUMED):
@@ -938,7 +962,7 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
             except ApplianceConfigError as err:
                 errors = {"base": str(err.args[0])}
             else:
-                errors = _zephyr_field_errors(data)
+                errors = _week_errors(data) or _zephyr_field_errors(data)
             if not errors:
                 return self.async_create_entry(title=self._name, data=data)
         return self.async_show_form(
@@ -962,7 +986,7 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
             except ApplianceConfigError as err:
                 errors = {"base": str(err.args[0])}
             else:
-                errors = _counter_errors(self.hass, data) or await self._known.check(self.hass, entry, data)
+                errors = _week_errors(data) or _counter_errors(self.hass, data) or await self._known.check(self.hass, entry, data)
             if not errors:
                 return self.async_update_and_abort(entry, subentry, data=data)
         fields = _charger_entity_fields(self.hass, base[CONF_ADAPTER], values)

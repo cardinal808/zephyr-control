@@ -424,7 +424,15 @@
             "phase_line": "Fase (1-fase-laadpunt)",
             "sets_breaker": "Op de groep van de thuisaccu",
             "block_battery": "Thuisaccu in de blokken",
-            "block_battery_max_w": "Laden uit het net hooguit"
+            "block_battery_max_w": "Laden uit het net hooguit",
+            "ready_by_mon": "Klaar om ma",
+            "ready_by_tue": "di",
+            "ready_by_wed": "wo",
+            "ready_by_thu": "do",
+            "ready_by_fri": "vr",
+            "ready_by_sat": "za",
+            "ready_by_sun": "zo",
+            "keep_on_when_full": "Aan laten als vol"
           },
           "data_description": {
             "max_current": "Wat de installatie toestaat (zekering, kabel, laadpaal).",
@@ -438,7 +446,9 @@
             "phase_line": "Met een P1-meter per fase: de ruimte op deze fase telt.",
             "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het.",
             "block_battery": "Wat de thuisaccu doet terwijl EVCC of de app laadt. Vasthouden (standaard): niet laden uit het net en niet leveren, dus nooit de auto voeden. Niet laden: niet laden uit het net, leveren aan het huis mag. Vrij: ZEPHYR kiest. Begrenzen: laden uit het net hooguit de waarde hieronder.",
-            "block_battery_max_w": "Alleen bij Begrenzen: hoeveel W de accu in totaal uit het net mag laden tijdens de blokken."
+            "block_battery_max_w": "Alleen bij Begrenzen: hoeveel W de accu in totaal uit het net mag laden tijdens de blokken.",
+            "ready_by_mon": "Wanneer de auto vol moet zijn, per weekdag. Leeg = die dag niet vertrekken. Bij het inpluggen kiest Control de eerstvolgende tijd; is dat over twee dagen, dan smeert hij het laden over twee dagen uit. Ligt die verder dan ZEPHYR vooruit kan plannen, dan plant Control tot het eind van zijn plan en schuift hij mee met nieuwe prijzen.",
+            "keep_on_when_full": "Laat het laden aan als het doel bereikt is: de auto houdt zich op peil en kan voorverwarmen voor vertrek. Dat verbruik (voorverwarmen kan een paar kW zijn) plant ZEPHYR niet: het gebeurt wanneer de auto wil, ook als de stroom dan duur is. Zonder SoC laadt de auto zo door tot zijn eigen limiet, op de laagste stroom. De netbewaking van Control blijft werken."
           }
         },
         "reconfigure": {
@@ -479,7 +489,15 @@
             "select_charge": "Stand voor laden",
             "select_solar": "Stand voor zon (optioneel)",
             "phase_one_option": "Optie voor één fase",
-            "phase_three_option": "Optie voor drie fasen"
+            "phase_three_option": "Optie voor drie fasen",
+            "ready_by_mon": "Klaar om ma",
+            "ready_by_tue": "di",
+            "ready_by_wed": "wo",
+            "ready_by_thu": "do",
+            "ready_by_fri": "vr",
+            "ready_by_sat": "za",
+            "ready_by_sun": "zo",
+            "keep_on_when_full": "Aan laten als vol"
           },
           "data_description": {
             "charge_switch": "Start en pauzeert het laden: een schakelaar; een select met de laadstanden (daarna kies je welke stand uit, laden en zon is); of een startknop of script (kies dan ook de stopknop).",
@@ -509,7 +527,9 @@
             "follows_solar_itself": "De laadpaal heeft een eigen zonnestand (bijv. Zappi Eco+): bij *Alleen zon* vraagt Control om *zon* en volgt de laadpaal zelf het overschot.",
             "charge_inverted": "Aan betekent gepauzeerd (bijv. een schakelaar *pause session*).",
             "stop_entity": "Alleen bij een startknop: de knop of het script dat het laden stopt.",
-            "select_solar": "De eigen zonnestand van de laadpaal (bijv. Eco+). Dan vraagt *Alleen zon* om deze stand en volgt de laadpaal zelf het overschot."
+            "select_solar": "De eigen zonnestand van de laadpaal (bijv. Eco+). Dan vraagt *Alleen zon* om deze stand en volgt de laadpaal zelf het overschot.",
+            "ready_by_mon": "Wanneer de auto vol moet zijn, per weekdag. Leeg = die dag niet vertrekken. Bij het inpluggen kiest Control de eerstvolgende tijd; is dat over twee dagen, dan smeert hij het laden over twee dagen uit. Ligt die verder dan ZEPHYR vooruit kan plannen, dan plant Control tot het eind van zijn plan en schuift hij mee met nieuwe prijzen.",
+            "keep_on_when_full": "Laat het laden aan als het doel bereikt is: de auto houdt zich op peil en kan voorverwarmen voor vertrek. Dat verbruik (voorverwarmen kan een paar kW zijn) plant ZEPHYR niet: het gebeurt wanneer de auto wil, ook als de stroom dan duur is. Zonder SoC laadt de auto zo door tot zijn eigen limiet, op de laagste stroom. De netbewaking van Control blijft werken."
           }
         },
         "connected_states": {
@@ -617,7 +637,8 @@
         "power_entity_required": "Kies de vermogenssensor van de laadpaal: Control schrijft er niets naar en moet zien of je automation volgt.",
         "select_options_required": "Kies welke standen van de select uit en laden betekenen.",
         "stop_required": "Kies de knop of het script dat het laden stopt.",
-        "phase_options_required": "Kies welke opties van de fase-select één en drie fasen betekenen."
+        "phase_options_required": "Kies welke opties van de fase-select één en drie fasen betekenen.",
+        "ready_by_day_required": "Vul bij Klaar om minstens één dag in."
       },
       "abort": {
         "single_charger": "Deze versie stuurt één laadpaal; die is al ingesteld.",

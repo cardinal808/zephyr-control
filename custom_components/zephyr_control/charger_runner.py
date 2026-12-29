@@ -213,6 +213,8 @@ class Session:
     car_id: str | None = None
     full: bool = False
     """The car stopped taking power (full, or no car on a charger without *car connected*)."""
+    wanted_by: datetime | None = None
+    """The departure from the week beyond what ZEPHYR can plan now: *ready by* moves along to it."""
     not_before: datetime | None = None
     """No charging before this moment (this session only); None: from plugging in."""
     fixed_a: int | None = None
@@ -220,7 +222,7 @@ class Session:
 
     def as_store(self) -> dict[str, Any]:
         data = asdict(self)
-        for key in ("connected_at", "ready_by", "planned_at", "finished_at", "not_before"):
+        for key in ("connected_at", "ready_by", "planned_at", "finished_at", "not_before", "wanted_by"):
             data[key] = data[key].isoformat() if data[key] else None
         return data
 
@@ -244,6 +246,7 @@ class Session:
             full=bool(data.get("full")),
             not_before=_parse(data.get("not_before")),
             fixed_a=_int(data.get("fixed_a")),
+            wanted_by=_parse(data.get("wanted_by")),
         )
 
 
@@ -494,12 +497,14 @@ class ChargerRunner:
             start = goal.not_before if session is None else session.not_before
             if isinstance(not_before, datetime):
                 start = _utc(not_before)
-                until = ready or dt_util.as_utc(_next(self.charger.ready_by, after=start))
+                until = ready or self.charger.departure_after(start) or self.latest_ready_by()
                 if start >= until:
                     raise HomeAssistantError(translation_domain=DOMAIN, translation_key="not_before_after_ready_by")
             elif not_before is None:
                 start = None
             if session is not None:
+                if ready is not None and ready != session.ready_by:
+                    session.wanted_by = None  # the user's own *ready by*: the week no longer moves it
                 session.ready_by = ready or session.ready_by
                 session.target = float(target) if target is not None else session.target
                 session.not_before = start
@@ -535,6 +540,20 @@ class ChargerRunner:
             return dt_util.as_utc(_next(ready_by))
         at = dt_util.as_utc(_next(ready_by, after=session.connected_at))
         return at if at > dt_util.utcnow() else dt_util.as_utc(_next(ready_by))
+
+    def _follow_week(self) -> bool:
+        """A departure from the week beyond ZEPHYR's plan: move *ready by* along as the plan grows."""
+        session = self.session
+        if session is None or session.wanted_by is None:
+            return False
+        ready = min(session.wanted_by, self.latest_ready_by())
+        if ready <= session.ready_by:
+            return False
+        session.ready_by = ready
+        if ready >= session.wanted_by:
+            session.wanted_by = None
+        self._persist()
+        return True
 
     def latest_ready_by(self) -> datetime:
         """The latest *ready by* a session may get: the end of ZEPHYR's plan (its known prices plus its
@@ -687,9 +706,13 @@ class ChargerRunner:
             if remaining <= 0.05:
                 if session.blocks:
                     await self._clear_plan()
-            elif self._replan_due(now, remaining):
+            elif self._follow_week() or self._replan_due(now, remaining):
                 await self._plan(remaining)
         wanted = self._wanted_w(now, remaining)
+        done = self.mode in (CHARGE_PLAN, CHARGE_SOLAR) and remaining <= 0.05
+        if done and self.charger.keep_on_full:
+            # Leave it on: the car tops itself up and can precondition (at the least power; the grid still rules).
+            wanted = self._min_w()
         self.adapter.solar = self.mode == CHARGE_SOLAR and self.charger.follows_solar
         if self.adapter.solar and remaining > 0.05:
             wanted = self._min_w()  # the charger follows the sun itself: Control only asks for *solar*
@@ -698,32 +721,35 @@ class ChargerRunner:
         if self._solar_reason is not None and self.reason is None:
             self.reason = self._solar_reason
         await self._apply(allowed, now)
-        if self.mode in (CHARGE_PLAN, CHARGE_SOLAR) and remaining <= 0.05:
+        if done:
             if session.finished_at is None:
                 session.finished_at = now
                 self._persist()
             self._set(EV_DONE)
         else:
             self._set(EV_CHARGING if self.adapter.charging() else EV_CONNECTED)
-        self._check_resume(now, wanted)
+        self._check_resume(now, 0 if done else wanted)  # full and left on: the car taking nothing is fine
         self._check_following(now)
 
     # --- session ----------------------------------------------------------------------------
 
     def _start_session(self, now: datetime) -> None:
         c = self.charger
+        departure = c.departure_after(now) or self.latest_ready_by()
         self.session = Session(
             connected_at=now,
-            ready_by=dt_util.as_utc(_next(c.ready_by)),
+            ready_by=min(departure, self.latest_ready_by()),
             target=0.0,
             session_start_kwh=self.adapter.session_kwh(),
             car_id=c.default_car if c.default_car in self.cars else None,
         )
         self.session.target = self._default_target()
+        if departure > self.session.ready_by:
+            self.session.wanted_by = departure  # further than ZEPHYR plans now: moves along (``_follow_week``)
         if (n := self.next) is not None:
             # Set without a car: this session takes it; a moment that has passed is left out.
             if n.ready_by is not None and n.ready_by > now:
-                self.session.ready_by = n.ready_by
+                self.session.ready_by, self.session.wanted_by = n.ready_by, None
             if n.target is not None:
                 self.session.target = n.target
             if n.not_before is not None and now < n.not_before < self.session.ready_by:
@@ -1342,6 +1368,9 @@ class ChargerRunner:
             "connected_at": iso(session.connected_at) if session else None,
             "ready_by": iso(session.ready_by) if session else None,
             "not_before": iso(session.not_before) if session and session.not_before else None,
+            "wanted_by": iso(session.wanted_by) if session and session.wanted_by else None,
+            "week": [t.strftime("%H:%M") if t else None for t in self.charger.ready_by_days] or None,
+            "keep_on_full": self.charger.keep_on_full,
             "fixed_current": session.fixed_a if session else None,
             "next": (
                 {

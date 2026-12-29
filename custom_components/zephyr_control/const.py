@@ -319,6 +319,10 @@ SETS_BREAKER_SINCE: Final = "0.8.498"
 CONF_SELF_SOLAR: Final = "follows_solar_itself"
 # The charger balances its load against the grid connection itself: a full grid does not stop it.
 CONF_SELF_BALANCING: Final = "balances_load_itself"
+READY_BY_DAYS: Final = ("ready_by_mon", "ready_by_tue", "ready_by_wed", "ready_by_thu", "ready_by_fri", "ready_by_sat", "ready_by_sun")
+"""A charger's week: *ready by* per weekday (Monday first); none set = ``ready_by`` every day, empty = no departure."""
+CONF_KEEP_ON_FULL: Final = "keep_on_when_full"
+"""Leave charging on once the goal is reached: the car tops itself up and can precondition."""
 REQUEST_OFF: Final = "off"
 REQUEST_CHARGE: Final = "charge"
 REQUEST_SOLAR: Final = "solar"
