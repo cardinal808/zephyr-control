@@ -464,7 +464,7 @@
       "no_zephyr_avoid": "Op dure momenten uit werkt pas als ZEPHYR de dure momenten kan kiezen (nieuwere versie).",
       "too_cold": "Niet uit vandaag: de kamer is onder {min}.",
       "assumed_state": "Deze airco wordt met infrarood bediend. Home Assistant weet dan niet zeker of hij aan staat of wat hij doet, dus Control stuurt hem niet.",
-      "boost_limit": "Vandaag al genoeg geboost: de cloud van de airco staat maar een paar wijzigingen per dag toe. Morgen weer.",
+      "boost_limit": "Vandaag al genoeg geboost: het maximum per dag ({max_boosts}) is bereikt. Morgen weer.",
       "lowering": "Omlaag tot {until}: {to} (was {from}), de stroom is nu duur. Daarna zet Control {from} terug.",
       "too_warm": "Niet uit vandaag: de kamer is boven {max}."
     },

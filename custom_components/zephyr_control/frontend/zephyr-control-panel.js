@@ -1208,7 +1208,7 @@ var lt = {
 				no_zephyr_avoid: "Op dure momenten uit werkt pas als ZEPHYR de dure momenten kan kiezen (nieuwere versie).",
 				too_cold: "Niet uit vandaag: de kamer is onder {min}.",
 				assumed_state: "Deze airco wordt met infrarood bediend. Home Assistant weet dan niet zeker of hij aan staat of wat hij doet, dus Control stuurt hem niet.",
-				boost_limit: "Vandaag al genoeg geboost: de cloud van de airco staat maar een paar wijzigingen per dag toe. Morgen weer.",
+				boost_limit: "Vandaag al genoeg geboost: het maximum per dag ({max_boosts}) is bereikt. Morgen weer.",
 				lowering: "Omlaag tot {until}: {to} (was {from}), de stroom is nu duur. Daarna zet Control {from} terug.",
 				too_warm: "Niet uit vandaag: de kamer is boven {max}."
 			},
@@ -1874,7 +1874,7 @@ var lt = {
 				no_zephyr_avoid: "Off at expensive moments works once ZEPHYR can choose the expensive moments (newer version).",
 				too_cold: "Not off today: the room is below {min}.",
 				assumed_state: "This air conditioner is controlled by infrared. Home Assistant then does not know for sure whether it is on or what it does, so Control does not steer it.",
-				boost_limit: "Boosted enough today: the air conditioner's cloud allows only a few changes a day. Tomorrow again.",
+				boost_limit: "Boosted enough today: the daily maximum ({max_boosts}) is reached. Tomorrow again.",
 				lowering: "Lowered until {until}: {to} (was {from}), power is expensive now. Afterwards Control sets {from} back.",
 				too_warm: "Not off today: the room is above {max}."
 			},
@@ -2360,7 +2360,7 @@ L([C({ attribute: !1 })], Tt.prototype, "hass", void 0), L([C({ attribute: !1 })
 	reflect: !0
 })], Tt.prototype, "dark", void 0), Tt = L([k("zephyr-control-log")], Tt);
 // src/build.ts
-var Et = "zephyr-control-build:29b32b19ad4a", Dt = Et.slice(21);
+var Et = "zephyr-control-build:f22a62d80072", Dt = Et.slice(21);
 function Ot(e, t = Dt) {
 	return !!e && t !== "dev" && e !== t;
 }
@@ -6203,7 +6203,8 @@ var K = class extends S {
 			min: e.avoid_limits?.min_temp == null ? "" : this.deg(e.avoid_limits.min_temp) ?? "",
 			max: e.avoid_limits?.max_temp == null ? "" : this.deg(e.avoid_limits.max_temp) ?? "",
 			to: this.deg(e.lowered?.written ?? null) ?? "",
-			from: this.deg(e.lowered?.setpoint ?? null) ?? ""
+			from: this.deg(e.lowered?.setpoint ?? null) ?? "",
+			max_boosts: e.max_boosts ?? ""
 		})}
           </div>` : x}
       ${xr(e) ? y`<span class="muted small">${N(t, "climate.assumed_hint")}</span>` : br(e) ? this.offBody(e) : this.body(e, i)}

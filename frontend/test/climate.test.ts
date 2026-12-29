@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ClimateView, Snapshot } from "../src/api";
 import { climateChip, climateNote, nextBlock } from "../src/climate-rules";
 import { lanesOf } from "../src/overview-rules";
+import { t } from "../src/i18n";
 
 const NOW = "2026-12-10T12:00:00Z";
 const base: ClimateView = {
@@ -98,6 +99,13 @@ describe("brands: boost limit and infrared", () => {
   it("says boosted enough, neutral", () => {
     expect(climateChip(c({ reason: "boost_limit" }))).toEqual({ key: "climate.chip.boost_limit", tone: "neutral" });
     expect(climateNote(c({ reason: "boost_limit" }))?.key).toBe("climate.note.boost_limit");
+  });
+  it("names the daily maximum, not a kind of device or a cloud: the limit can be on any device and set by hand", () => {
+    for (const kind of ["airco", "heat_pump", "boiler"]) {
+      const key = climateNote(c({ kind, reason: "boost_limit" }))!.key;
+      expect(t("nl", key, { max_boosts: 4 })).toBe("Vandaag al genoeg geboost: het maximum per dag (4) is bereikt. Morgen weer.");
+      expect(t("en", key, { max_boosts: 4 })).toBe("Boosted enough today: the daily maximum (4) is reached. Tomorrow again.");
+    }
   });
   it("explains infrared and has no controls", () => {
     expect(climateChip(c({ reason: "assumed_state", state: "planned" })).key).toBe("climate.chip.assumed_state");
