@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 0.1.116 — Week schedule and "Leave on when full" for chargers
+- A charger's *Ready by* is now set per weekday. Leave a day empty when the car does not leave that day. When you plug in, Control picks the next departure; if that is two days away, it spreads the charging over both days. When the departure lies further ahead than ZEPHYR can plan, Control plans to the end of ZEPHYR's plan and moves along as new prices arrive. The charger row shows that departure. Existing chargers keep their one time on every day.
+- New option *Leave on when full*: once the goal is reached, charging stays on at the lowest current, so the car can keep itself topped up and precondition before leaving. ZEPHYR does not plan that use. Control's grid protection keeps working.
+
 ### 0.1.115 — Heat pump and air conditioner: a boost survives a restart
 - After a restart of Home Assistant during a boost, a heat pump could stay on the raised setpoint and heating curve offset, and the next boost even came on top of that. Control now keeps the values from before the boost until the device shows them again.
 - A device, offset or cloud that comes back late, or a write that fails, no longer makes Control forget the boost: it waits up to 5 minutes after the start, and tries again with growing pauses. The card then says that Control waits for the device.
