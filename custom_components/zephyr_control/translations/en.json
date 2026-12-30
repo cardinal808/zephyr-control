@@ -433,6 +433,7 @@
             "ready_by_sat": "Sat",
             "ready_by_sun": "Sun",
             "keep_on_when_full": "Leave on when full",
+            "full_current": "Current when full",
             "current_interval_min": "Change the current at most every"
           },
           "data_description": {
@@ -450,7 +451,8 @@
             "block_battery_max_w": "Only with Limit: total W the batteries may charge from the grid during the blocks.",
             "ready_by_mon": "When the car must be full, per weekday. Empty = no departure that day. When you plug in, Control takes the next time; two days ahead, it spreads the charging over two days. Further than ZEPHYR can plan ahead, Control plans to the end of its plan and moves along with new prices.",
             "keep_on_when_full": "Leave charging on once the goal is reached: the car tops itself up and can precondition before you leave. ZEPHYR does not plan that use (preconditioning can be a few kW): it happens when the car wants, also when power is expensive. Without a SoC the car charges on to its own limit, at the lowest current. Control's grid protection keeps working.",
-            "current_interval_min": "Many cars dislike frequent changes of the charging current; Zaptec advises at least 15 minutes. Lowering it for the grid always happens at once. 0 = as often as needed."
+            "current_interval_min": "Many cars dislike frequent changes of the charging current; Zaptec advises at least 15 minutes. Lowering it for the grid always happens at once. 0 = as often as needed.",
+            "full_current": "With Leave on when full: the current after the goal, for example 16 A to precondition. Empty = the least current. Higher works when the car stops at the goal itself; otherwise it keeps charging at this current, unplanned. Grid protection keeps working."
           }
         },
         "reconfigure": {
@@ -500,6 +502,7 @@
             "ready_by_sat": "Sat",
             "ready_by_sun": "Sun",
             "keep_on_when_full": "Leave on when full",
+            "full_current": "Current when full",
             "current_interval_min": "Change the current at most every"
           },
           "data_description": {
@@ -533,7 +536,8 @@
             "select_solar": "The charger's own solar mode (e.g. Eco+). With it, *Solar only* asks for this mode and the charger follows the surplus itself.",
             "ready_by_mon": "When the car must be full, per weekday. Empty = no departure that day. When you plug in, Control takes the next time; two days ahead, it spreads the charging over two days. Further than ZEPHYR can plan ahead, Control plans to the end of its plan and moves along with new prices.",
             "keep_on_when_full": "Leave charging on once the goal is reached: the car tops itself up and can precondition before you leave. ZEPHYR does not plan that use (preconditioning can be a few kW): it happens when the car wants, also when power is expensive. Without a SoC the car charges on to its own limit, at the lowest current. Control's grid protection keeps working.",
-            "current_interval_min": "Many cars dislike frequent changes of the charging current; Zaptec advises at least 15 minutes. Lowering it for the grid always happens at once. 0 = as often as needed."
+            "current_interval_min": "Many cars dislike frequent changes of the charging current; Zaptec advises at least 15 minutes. Lowering it for the grid always happens at once. 0 = as often as needed.",
+            "full_current": "With Leave on when full: the current after the goal, for example 16 A to precondition. Empty = the least current. Higher works when the car stops at the goal itself; otherwise it keeps charging at this current, unplanned. Grid protection keeps working."
           }
         },
         "connected_states": {

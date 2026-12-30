@@ -43,6 +43,7 @@ from .const import (
     CONF_EVCC_CAPTAIN,
     CONF_EVCC_URL,
     CONF_FIXED_W,
+    CONF_FULL_A,
     CONF_KEEP_ON_FULL,
     CONF_LOADPOINT,
     CONF_MAX_A,
@@ -128,6 +129,8 @@ class Charger:
     """*Ready by* per weekday (Monday first); empty: ``ready_by`` every day. None: no departure that day."""
     keep_on_full: bool = False
     """Leave charging on once the goal is reached (the car tops itself up, preconditions)."""
+    full_a: int | None = None
+    """With *leave on when full*: the current after the goal; None = the least current."""
     target_kwh: float = DEFAULT_TARGET_KWH
     target_soc: int = DEFAULT_TARGET_SOC
     assumed_connected: bool = False
@@ -256,6 +259,7 @@ class Charger:
             ready_by=time.fromisoformat(data.get(CONF_READY_BY) or DEFAULT_READY_BY),
             ready_by_days=_days(data),
             keep_on_full=bool(data.get(CONF_KEEP_ON_FULL, False)),
+            full_a=int(data[CONF_FULL_A]) if data.get(CONF_FULL_A) else None,
             target_kwh=float(data.get(CONF_TARGET_KWH, DEFAULT_TARGET_KWH)),
             target_soc=int(data.get(CONF_TARGET_SOC, DEFAULT_TARGET_SOC)),
             assumed_connected=bool(data.get(CONF_ASSUMED, False)),

@@ -433,6 +433,7 @@
             "ready_by_sat": "za",
             "ready_by_sun": "zo",
             "keep_on_when_full": "Aan laten als vol",
+            "full_current": "Stroom als vol",
             "current_interval_min": "Stroom wijzigen hoogstens elke"
           },
           "data_description": {
@@ -450,7 +451,8 @@
             "block_battery_max_w": "Alleen bij Begrenzen: hoeveel W de accu in totaal uit het net mag laden tijdens de blokken.",
             "ready_by_mon": "Wanneer de auto vol moet zijn, per weekdag. Leeg = die dag niet vertrekken. Bij het inpluggen kiest Control de eerstvolgende tijd; is dat over twee dagen, dan smeert hij het laden over twee dagen uit. Ligt die verder dan ZEPHYR vooruit kan plannen, dan plant Control tot het eind van zijn plan en schuift hij mee met nieuwe prijzen.",
             "keep_on_when_full": "Laat het laden aan als het doel bereikt is: de auto houdt zich op peil en kan voorverwarmen voor vertrek. Dat verbruik (voorverwarmen kan een paar kW zijn) plant ZEPHYR niet: het gebeurt wanneer de auto wil, ook als de stroom dan duur is. Zonder SoC laadt de auto zo door tot zijn eigen limiet, op de laagste stroom. De netbewaking van Control blijft werken.",
-            "current_interval_min": "Veel auto's kunnen slecht tegen vaak wisselen van de laadstroom; Zaptec raadt minstens 15 minuten aan. Omlaag voor de netbewaking gaat altijd meteen. 0 = zo vaak als nodig."
+            "current_interval_min": "Veel auto's kunnen slecht tegen vaak wisselen van de laadstroom; Zaptec raadt minstens 15 minuten aan. Omlaag voor de netbewaking gaat altijd meteen. 0 = zo vaak als nodig.",
+            "full_current": "Met Aan laten als vol: de stroom na het doel, bijvoorbeeld 16 A voor voorverwarmen. Leeg = de minimale stroom. Hoger kan als de auto zelf stopt op het doel; anders laadt hij door op deze stroom, ongepland. De netbewaking blijft werken."
           }
         },
         "reconfigure": {
@@ -500,6 +502,7 @@
             "ready_by_sat": "za",
             "ready_by_sun": "zo",
             "keep_on_when_full": "Aan laten als vol",
+            "full_current": "Stroom als vol",
             "current_interval_min": "Stroom wijzigen hoogstens elke"
           },
           "data_description": {
@@ -533,7 +536,8 @@
             "select_solar": "De eigen zonnestand van de laadpaal (bijv. Eco+). Dan vraagt *Alleen zon* om deze stand en volgt de laadpaal zelf het overschot.",
             "ready_by_mon": "Wanneer de auto vol moet zijn, per weekdag. Leeg = die dag niet vertrekken. Bij het inpluggen kiest Control de eerstvolgende tijd; is dat over twee dagen, dan smeert hij het laden over twee dagen uit. Ligt die verder dan ZEPHYR vooruit kan plannen, dan plant Control tot het eind van zijn plan en schuift hij mee met nieuwe prijzen.",
             "keep_on_when_full": "Laat het laden aan als het doel bereikt is: de auto houdt zich op peil en kan voorverwarmen voor vertrek. Dat verbruik (voorverwarmen kan een paar kW zijn) plant ZEPHYR niet: het gebeurt wanneer de auto wil, ook als de stroom dan duur is. Zonder SoC laadt de auto zo door tot zijn eigen limiet, op de laagste stroom. De netbewaking van Control blijft werken.",
-            "current_interval_min": "Veel auto's kunnen slecht tegen vaak wisselen van de laadstroom; Zaptec raadt minstens 15 minuten aan. Omlaag voor de netbewaking gaat altijd meteen. 0 = zo vaak als nodig."
+            "current_interval_min": "Veel auto's kunnen slecht tegen vaak wisselen van de laadstroom; Zaptec raadt minstens 15 minuten aan. Omlaag voor de netbewaking gaat altijd meteen. 0 = zo vaak als nodig.",
+            "full_current": "Met Aan laten als vol: de stroom na het doel, bijvoorbeeld 16 A voor voorverwarmen. Leeg = de minimale stroom. Hoger kan als de auto zelf stopt op het doel; anders laadt hij door op deze stroom, ongepland. De netbewaking blijft werken."
           }
         },
         "connected_states": {

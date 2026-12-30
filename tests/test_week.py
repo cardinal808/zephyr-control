@@ -96,3 +96,22 @@ async def test_left_on_when_full(hass: HomeAssistant, freezer: FrozenDateTimeFac
     assert hass.states.get("switch.test_charge").state == "on"  # type: ignore[union-attr]
     assert ("switch", False) not in peblar.writes
     assert runner.as_dict()["reason"] in (None, "target_reached")
+
+
+async def test_left_on_when_full_at_its_own_current(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """*Current when full*: after the goal the charger gets that current (within its range), not the least."""
+    Zephyr(hass, ALL)
+    peblar = Peblar(hass)
+    hass.states.async_set("sensor.zephyr_grid_headroom", "20000")
+    runner = await _setup(hass, {**PEBLAR, "keep_on_when_full": True, "full_current": 16})
+    assert runner.charger.full_a == 16
+    peblar.register()
+    peblar.plug_in()
+    await _tick(hass, freezer)
+    await runner.async_set_goal(target=1)
+    hass.states.async_set("sensor.test_session_energy", "1.5", {"unit_of_measurement": "kWh"})
+    for _ in range(3):
+        await _tick(hass, freezer)
+    assert runner.state == "done"
+    assert hass.states.get("switch.test_charge").state == "on"  # type: ignore[union-attr]
+    assert [v for k, v in peblar.writes if k == "current"][-1] == 16

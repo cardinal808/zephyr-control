@@ -72,6 +72,7 @@ from .const import (
     CONF_EVCC_CAPTAIN,
     CONF_EVCC_URL,
     CONF_FIXED_W,
+    CONF_FULL_A,
     CONF_GRACE_MIN,
     CONF_KEEP_ON_FULL,
     CONF_KIND,
@@ -824,7 +825,10 @@ def _charger_settings_fields(values: dict[str, Any], cars: list[selector.SelectO
         **(
             {}
             if external
-            else {vol.Optional(CONF_KEEP_ON_FULL, default=bool(values.get(CONF_KEEP_ON_FULL, False))): selector.BooleanSelector()}
+            else {
+                vol.Optional(CONF_KEEP_ON_FULL, default=bool(values.get(CONF_KEEP_ON_FULL, False))): selector.BooleanSelector(),
+                _opt(CONF_FULL_A, values): _amps(),
+            }
         ),
         **(
             {
@@ -875,7 +879,18 @@ def _clean_charger(base: dict[str, Any], user_input: dict[str, Any]) -> dict[str
     if str(data.get(CONF_PHASE_SWITCH) or "").split(".")[0] not in SELECT_DOMAINS:
         data.pop(CONF_PHASE_ONE, None)
         data.pop(CONF_PHASE_THREE, None)
-    for key in (CONF_PHASES, CONF_MIN_A, CONF_MAX_A, CONF_TARGET_SOC, CONF_FIXED_W, CONF_BLOCK_BATTERY_W, CONF_CURRENT_INTERVAL):
+    if CONF_KEEP_ON_FULL in user_input and user_input.get(CONF_FULL_A) in (None, ""):
+        data.pop(CONF_FULL_A, None)  # emptied in the settings: the least current again
+    for key in (
+        CONF_PHASES,
+        CONF_MIN_A,
+        CONF_MAX_A,
+        CONF_TARGET_SOC,
+        CONF_FIXED_W,
+        CONF_BLOCK_BATTERY_W,
+        CONF_CURRENT_INTERVAL,
+        CONF_FULL_A,
+    ):
         if key in data:
             data[key] = int(data[key])
     for key in (CONF_TARGET_KWH, CONF_BATTERY_KWH, CONF_EFFICIENCY):
