@@ -462,6 +462,8 @@
       "lowering": "Lowered: power expensive"
     },
     "note": {
+      "kept_changing": "Changed by something else 3 times, likely a schedule or automation. Control puts back its own part and waits until tomorrow.",
+      "set_back": "Set back by you: no more boost today. Choose a mode to boost again.",
       "blocked": "Changed by you. Control waits until tomorrow and leaves your change alone.",
       "other_state_sg": "In another state ({n}, {state}) — Control does nothing until it is back on normal.",
       "other_state_switch": "Already switched on by someone else — Control does nothing.",

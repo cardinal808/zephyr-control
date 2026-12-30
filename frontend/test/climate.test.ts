@@ -24,6 +24,9 @@ describe("climate chip and note", () => {
   it("explains blocked, another state and an airco that is off", () => {
     expect(climateChip(c({ state: "blocked" })).tone).toBe("warn");
     expect(climateNote(c({ state: "blocked" }))?.key).toBe("climate.note.blocked");
+    expect(climateNote(c({ state: "blocked", reason: "other_captain" }))?.key).toBe("climate.note.blocked");
+    expect(climateNote(c({ state: "blocked", reason: "kept_changing" }))?.key).toBe("climate.note.kept_changing");
+    expect(climateNote(c({ state: "blocked", reason: "set_back" }))?.key).toBe("climate.note.set_back");
     expect(climateNote(c({ reason: "other_state", control: "sg_ready" }))?.key).toBe("climate.note.other_state_sg");
     expect(climateNote(c({ reason: "other_state", control: "switch" }))?.key).toBe("climate.note.other_state_switch");
     expect(climateNote(c({ reason: "device_off" }))?.key).toBe("climate.note.device_off_airco");
