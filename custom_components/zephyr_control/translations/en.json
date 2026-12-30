@@ -367,7 +367,7 @@
             "device_id": "Charger"
           },
           "data_description": {
-            "device_id": "The charger in the Peblar integration."
+            "device_id": "The charger in its brand's integration (Peblar or Zaptec)."
           }
         },
         "entities": {
@@ -432,7 +432,8 @@
             "ready_by_fri": "Fri",
             "ready_by_sat": "Sat",
             "ready_by_sun": "Sun",
-            "keep_on_when_full": "Leave on when full"
+            "keep_on_when_full": "Leave on when full",
+            "current_interval_min": "Change the current at most every"
           },
           "data_description": {
             "max_current": "What the installation allows (fuse, cable, charger).",
@@ -448,7 +449,8 @@
             "block_battery": "What the home batteries do while EVCC or the app charges. Hold (default): no charging from the grid and no delivering, so they never feed the car. No charging: no charging from the grid, delivering to the house may. Free: ZEPHYR chooses. Limit: charging from the grid at most the value below.",
             "block_battery_max_w": "Only with Limit: total W the batteries may charge from the grid during the blocks.",
             "ready_by_mon": "When the car must be full, per weekday. Empty = no departure that day. When you plug in, Control takes the next time; two days ahead, it spreads the charging over two days. Further than ZEPHYR can plan ahead, Control plans to the end of its plan and moves along with new prices.",
-            "keep_on_when_full": "Leave charging on once the goal is reached: the car tops itself up and can precondition before you leave. ZEPHYR does not plan that use (preconditioning can be a few kW): it happens when the car wants, also when power is expensive. Without a SoC the car charges on to its own limit, at the lowest current. Control's grid protection keeps working."
+            "keep_on_when_full": "Leave charging on once the goal is reached: the car tops itself up and can precondition before you leave. ZEPHYR does not plan that use (preconditioning can be a few kW): it happens when the car wants, also when power is expensive. Without a SoC the car charges on to its own limit, at the lowest current. Control's grid protection keeps working.",
+            "current_interval_min": "Many cars dislike frequent changes of the charging current; Zaptec advises at least 15 minutes. Lowering it for the grid always happens at once. 0 = as often as needed."
           }
         },
         "reconfigure": {
@@ -497,7 +499,8 @@
             "ready_by_fri": "Fri",
             "ready_by_sat": "Sat",
             "ready_by_sun": "Sun",
-            "keep_on_when_full": "Leave on when full"
+            "keep_on_when_full": "Leave on when full",
+            "current_interval_min": "Change the current at most every"
           },
           "data_description": {
             "charge_switch": "Starts and pauses charging: a switch; a select with the charging modes (you pick which mode is off, charge and solar next); or a start button or script (then also choose the stop button).",
@@ -529,7 +532,8 @@
             "stop_entity": "Only with a start button: the button or script that stops charging.",
             "select_solar": "The charger's own solar mode (e.g. Eco+). With it, *Solar only* asks for this mode and the charger follows the surplus itself.",
             "ready_by_mon": "When the car must be full, per weekday. Empty = no departure that day. When you plug in, Control takes the next time; two days ahead, it spreads the charging over two days. Further than ZEPHYR can plan ahead, Control plans to the end of its plan and moves along with new prices.",
-            "keep_on_when_full": "Leave charging on once the goal is reached: the car tops itself up and can precondition before you leave. ZEPHYR does not plan that use (preconditioning can be a few kW): it happens when the car wants, also when power is expensive. Without a SoC the car charges on to its own limit, at the lowest current. Control's grid protection keeps working."
+            "keep_on_when_full": "Leave charging on once the goal is reached: the car tops itself up and can precondition before you leave. ZEPHYR does not plan that use (preconditioning can be a few kW): it happens when the car wants, also when power is expensive. Without a SoC the car charges on to its own limit, at the lowest current. Control's grid protection keeps working.",
+            "current_interval_min": "Many cars dislike frequent changes of the charging current; Zaptec advises at least 15 minutes. Lowering it for the grid always happens at once. 0 = as often as needed."
           }
         },
         "connected_states": {
@@ -1041,6 +1045,7 @@
     "charger_adapter": {
       "options": {
         "peblar": "Peblar",
+        "zaptec": "Zaptec (cloud)",
         "generic": "Other integration (pick the entities)",
         "evcc": "EVCC (read only: EVCC drives the charger)",
         "external": "The car's app (read only: Control counts and advises)",

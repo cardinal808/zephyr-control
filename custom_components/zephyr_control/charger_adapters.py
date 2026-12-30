@@ -20,12 +20,17 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
 from .chargers import Charger
-from .const import CHARGE_BY_BUTTONS, CHARGE_BY_SELECT, LOGGER, PEBLAR
+from .const import CHARGE_BY_BUTTONS, CHARGE_BY_SELECT, LOGGER, PEBLAR, ZAPTEC
 from .evcc import MODE_SOLAR, EvccError, Loadpoint, async_read_state, async_set_mode, read_loadpoint
 
 PEBLAR_CONNECTED: Final = frozenset({"charging", "suspended"})
 PEBLAR_NOT_CONNECTED: Final = frozenset({"no_ev_connected"})
 PEBLAR_FAULT: Final = frozenset({"error", "fault", "invalid"})
+ZAPTEC_CONNECTED: Final = frozenset({"connected_requesting", "connected_charging", "connected_finished"})
+ZAPTEC_NOT_CONNECTED: Final = frozenset({"disconnected"})
+"""Zaptec's charger operation mode, lower case."""
+ZAPTEC_ONE_PHASE: Final = 32
+"""Zaptec's *3 to 1-phase switch current*: 32 = always one phase, 0 = always three (1–31: its own switchover)."""
 CHARGING_W: Final = 100
 """Above this power the car charges."""
 
@@ -329,9 +334,51 @@ class EvccAdapter(ChargerAdapter):
         return  # EVCC sets the current itself
 
 
+class ZaptecAdapter(ChargerAdapter):
+    """Zaptec: *charger operation mode* tells connected and charging; resume and stop are buttons."""
+
+    def _mode(self) -> str | None:
+        state = self._state(self.charger.connected_entity)
+        return None if state in _GONE else str(state).lower()
+
+    def connected(self) -> bool | None:
+        mode = self._mode()
+        if mode in ZAPTEC_CONNECTED:
+            return True
+        if mode in ZAPTEC_NOT_CONNECTED:
+            return False
+        return None
+
+    def charging(self) -> bool | None:
+        mode = self._mode()
+        if mode == "connected_charging":
+            return True
+        power = super().charging()
+        if power is not None:
+            return power
+        return False if mode in ZAPTEC_CONNECTED | ZAPTEC_NOT_CONNECTED else None
+
+    def single_phase(self) -> bool | None:
+        if self.charger.phase_switch_entity is None:
+            return None
+        value = self._number(self.charger.phase_switch_entity)
+        return None if value is None else value >= ZAPTEC_ONE_PHASE
+
+    async def async_single_phase(self, on: bool) -> None:
+        entity = self.charger.phase_switch_entity
+        if entity is None:
+            return
+        domain = entity.split(".")[0]
+        await self.hass.services.async_call(
+            domain, "set_value", {"entity_id": entity, "value": ZAPTEC_ONE_PHASE if on else 0}, blocking=True
+        )
+
+
 def charger_adapter_for(hass: HomeAssistant, charger: Charger) -> ChargerAdapter:
     if charger.evcc:
         return EvccAdapter(hass, charger)
     if charger.automation:
         return AutomationAdapter(hass, charger)
+    if charger.adapter == ZAPTEC:
+        return ZaptecAdapter(hass, charger)
     return PeblarAdapter(hass, charger) if charger.adapter == PEBLAR else ChargerAdapter(hass, charger)

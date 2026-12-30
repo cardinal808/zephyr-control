@@ -34,6 +34,7 @@ from .const import (
     CONF_CONNECTED,
     CONF_CONNECTED_STATES,
     CONF_CURRENT,
+    CONF_CURRENT_INTERVAL,
     CONF_DEFAULT_CAR,
     CONF_DEVICE,
     CONF_EFFICIENCY,
@@ -74,6 +75,7 @@ from .const import (
     DEFAULT_READY_BY,
     DEFAULT_TARGET_KWH,
     DEFAULT_TARGET_SOC,
+    DEFAULT_ZAPTEC_INTERVAL,
     DOMAIN,
     EVCC,
     EXTERNAL,
@@ -84,6 +86,7 @@ from .const import (
     SELECT_DOMAINS,
     SUBENTRY_CHARGER,
     VOLTAGE,
+    ZAPTEC,
 )
 
 
@@ -104,6 +107,8 @@ class Charger:
     connected_entity: str | None
     """None: a car is assumed to be there (``assumed_connected``)."""
     current_entity: str | None = None
+    current_interval_min: int = 0
+    """Change the current at most every this many minutes; lowering it for the grid is never held."""
     connected_states: tuple[str, ...] = ()
     """With a sensor as *car connected*: its states that mean connected (lower case)."""
     power_entity: str | None = None
@@ -234,6 +239,7 @@ class Charger:
             charge_switch=data.get(CONF_CHARGE_SWITCH) or None,
             connected_entity=data.get(CONF_CONNECTED) or None,
             current_entity=data.get(CONF_CURRENT) or None,
+            current_interval_min=int(data.get(CONF_CURRENT_INTERVAL, DEFAULT_ZAPTEC_INTERVAL if data[CONF_ADAPTER] == ZAPTEC else 0)),
             connected_states=tuple(str(v).strip().lower() for v in data.get(CONF_CONNECTED_STATES) or () if str(v).strip()),
             power_entity=data.get(CONF_POWER) or None,
             session_energy_entity=data.get(CONF_SESSION_ENERGY) or None,
@@ -346,7 +352,7 @@ def validate_charger(data: dict[str, Any]) -> None:
     adapter = data.get(CONF_ADAPTER)
     if adapter not in CHARGER_ADAPTERS:
         raise ApplianceConfigError("unknown_adapter")
-    if adapter == PEBLAR and not data.get(CONF_DEVICE):
+    if adapter in (PEBLAR, ZAPTEC) and not data.get(CONF_DEVICE):
         raise ApplianceConfigError("device_required")
     assumed = bool(data.get(CONF_ASSUMED))
     if adapter == EXTERNAL:
@@ -372,7 +378,7 @@ def validate_charger(data: dict[str, Any]) -> None:
     if data.get(CONF_PHASE_LINE) and data.get(CONF_PHASE_LINE) not in PHASE_LINES:
         raise ApplianceConfigError("phase_line_unknown")
     connected = str(data.get(CONF_CONNECTED) or "")
-    if adapter != PEBLAR and connected.startswith("sensor.") and not data.get(CONF_CONNECTED_STATES) and not assumed:
+    if adapter not in (PEBLAR, ZAPTEC) and connected.startswith("sensor.") and not data.get(CONF_CONNECTED_STATES) and not assumed:
         raise ApplianceConfigError("connected_states_required")
     if int(data.get(CONF_PHASES, DEFAULT_PHASES)) not in (1, 3):
         raise ApplianceConfigError("phases_1_or_3")
