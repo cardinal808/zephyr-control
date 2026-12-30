@@ -838,7 +838,10 @@
             "power_w": "Vermogen tijdens boost",
             "earliest": "Niet voor",
             "ready_by": "Klaar om",
-            "sets_breaker": "Op de groep van de thuisaccu"
+            "sets_breaker": "Op de groep van de thuisaccu",
+            "switch_inverted": "Aan = niet verwarmen",
+            "water_temp_entity": "Watertemperatuur",
+            "water_min_temp": "Minimale watertemperatuur"
           },
           "data_description": {
             "climate_entity": "Een schakelaar die boost: een boost-ingang van de warmtepomp, of een verwarmingselement.",
@@ -847,7 +850,10 @@
             "boost_kwh": "Energie die ZEPHYR per dag in de goedkoopste of zonnigste uren mag zetten.",
             "power_w": "Ongeveer wat het apparaat trekt tijdens een boost.",
             "ready_by": "De boost van een dag is dan klaar, voor de dure avond.",
-            "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het."
+            "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het.",
+            "switch_inverted": "Voor een schakelaar die het verwarmen tegenhoudt, zoals een vakantiemodus. Control zet hem dan uit in ZEPHYR's blokken en daarna weer aan.",
+            "water_temp_entity": "Optioneel, alleen bij een boiler: een temperatuursensor van het water.",
+            "water_min_temp": "Is het water kouder, dan verwarmt Control ook buiten een blok, tot 2 °C erboven. Heeft de watertemperatuur nodig."
           }
         },
         "reconfigure_water_heater": {
@@ -919,7 +925,10 @@
             "power_w": "Vermogen tijdens boost",
             "earliest": "Niet voor",
             "ready_by": "Klaar om",
-            "sets_breaker": "Op de groep van de thuisaccu"
+            "sets_breaker": "Op de groep van de thuisaccu",
+            "switch_inverted": "Aan = niet verwarmen",
+            "water_temp_entity": "Watertemperatuur",
+            "water_min_temp": "Minimale watertemperatuur"
           },
           "data_description": {
             "climate_entity": "Een schakelaar die boost: een boost-ingang van de warmtepomp, of een verwarmingselement.",
@@ -928,7 +937,10 @@
             "boost_kwh": "Energie die ZEPHYR per dag in de goedkoopste of zonnigste uren mag zetten.",
             "power_w": "Ongeveer wat het apparaat trekt tijdens een boost.",
             "ready_by": "De boost van een dag is dan klaar, voor de dure avond.",
-            "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het."
+            "sets_breaker": "Hangt dit apparaat op dezelfde groep als de thuisaccu? Dan geeft ZEPHYR het voorrang op die groep. Heeft de vermogenssensor nodig, en ZEPHYR 0.8.498 of nieuwer. Nee wist het.",
+            "switch_inverted": "Voor een schakelaar die het verwarmen tegenhoudt, zoals een vakantiemodus. Control zet hem dan uit in ZEPHYR's blokken en daarna weer aan.",
+            "water_temp_entity": "Optioneel, alleen bij een boiler: een temperatuursensor van het water.",
+            "water_min_temp": "Is het water kouder, dan verwarmt Control ook buiten een blok, tot 2 °C erboven. Heeft de watertemperatuur nodig."
           }
         }
       },
@@ -947,7 +959,8 @@
         "consumer_in_zephyr": "Dit apparaat staat al als grote verbruiker in ZEPHYR: {consumer}, met de teller {counter}. Die teller staat nu ingevuld: sla op om de verbruiker van ZEPHYR te gebruiken, dan komt hij er niet dubbel in. Sla nog een keer op met je eigen keuze om die te houden.",
         "block_battery_w_needed": "Vul in hoeveel W de accu uit het net mag laden.",
         "sets_breaker_needs_power": "Kies de vermogenssensor: ZEPHYR heeft hem nodig om de groep te delen.",
-        "assumed_state": "Deze klimaatentiteit is infrarood: Home Assistant neemt de stand alleen aan (het laatste commando, niet wat de airco doet). Control kan hem niet veilig sturen; dat wordt voorlopig niet ondersteund."
+        "assumed_state": "Deze klimaatentiteit is infrarood: Home Assistant neemt de stand alleen aan (het laatste commando, niet wat de airco doet). Control kan hem niet veilig sturen; dat wordt voorlopig niet ondersteund.",
+        "water_temp_required": "Kies de watertemperatuur bij een minimale temperatuur."
       },
       "abort": {
         "reconfigure_successful": "Opgeslagen."

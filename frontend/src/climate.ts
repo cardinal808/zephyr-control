@@ -140,6 +140,7 @@ export class ZephyrControlClimate extends LitElement {
               to: this.deg(c.lowered?.written ?? null) ?? "",
               from: this.deg(c.lowered?.setpoint ?? null) ?? "",
               max_boosts: c.max_boosts ?? "",
+              water_min: c.water_min != null ? this.deg(c.water_min) ?? "" : "",
             })}
           </div>`
         : nothing}

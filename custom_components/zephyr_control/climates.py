@@ -41,6 +41,9 @@ from .const import (
     CONF_READY_BY,
     CONF_RELAY_2,
     CONF_SETS_BREAKER,
+    CONF_SWITCH_INVERTED,
+    CONF_WATER_MIN,
+    CONF_WATER_TEMP,
     CONF_ZEPHYR_CONSUMER,
     CONTROL_CLIMATE,
     CONTROL_SG_READY,
@@ -112,6 +115,11 @@ class Climate:
     """At most this many boosts a day (each one writes twice); None: the default for the integration (W2), 0: no limit."""
     """Also raise the setpoint; off: boost only by the offset."""
     sets_breaker: str | None = None
+    switch_inverted: bool = False
+    """The switch heats when off: Control turns it off in a block and on after."""
+    water_temp_entity: str | None = None
+    water_min: float | None = None
+    """Comfort: below this the switch heats, also outside a block."""
     """Taken over from this ZEPHYR consumer (importer.py): starts in boost mode *shadow*."""
 
     @classmethod
@@ -141,6 +149,9 @@ class Climate:
             curve_setpoint=bool(data.get(CONF_CURVE_SETPOINT, True)),
             max_boosts=int(data[CONF_MAX_BOOSTS]) if data.get(CONF_MAX_BOOSTS) is not None else None,
             sets_breaker=data.get(CONF_SETS_BREAKER) or None,
+            switch_inverted=bool(data.get(CONF_SWITCH_INVERTED, False)),
+            water_temp_entity=data.get(CONF_WATER_TEMP) or None,
+            water_min=float(data[CONF_WATER_MIN]) if data.get(CONF_WATER_MIN) is not None else None,
             ready_by=time.fromisoformat(data.get(CONF_READY_BY) or DEFAULT_CLIMATE_READY_BY),
             avoid_block_min=int(data.get(CONF_AVOID_BLOCK, DEFAULT_AVOID_BLOCK)),
             avoid_day_min=int(data.get(CONF_AVOID_DAY, DEFAULT_AVOID_DAY)),
@@ -165,6 +176,9 @@ class Climate:
             "ready_by": self.ready_by.isoformat(),
             "has_power": self.power_entity is not None,
             "has_energy": self.energy_entity is not None,
+            "switch_inverted": self.switch_inverted,
+            "has_water_temp": self.water_temp_entity is not None,
+            "water_min": self.water_min,
         }
 
 
@@ -182,7 +196,7 @@ def validate_climate(data: dict[str, Any]) -> None:
         raise ApplianceConfigError("climate_required")
     if control == CONTROL_WATER and not entity.startswith("water_heater."):
         raise ApplianceConfigError("water_heater_required")
-    if control == CONTROL_SWITCH and not entity.startswith(_SWITCHES):
+    if control == CONTROL_SWITCH and not entity.startswith((*_SWITCHES, "light.")):
         raise ApplianceConfigError("switch_required")
     if control == CONTROL_SG_READY:
         relay2 = str(data.get(CONF_RELAY_2, ""))
@@ -191,6 +205,8 @@ def validate_climate(data: dict[str, Any]) -> None:
     maximum = 5 if control == CONTROL_CLIMATE else 20
     if control in (CONTROL_CLIMATE, CONTROL_WATER) and not 0 < float(data.get(CONF_OFFSET, DEFAULT_OFFSET)) <= maximum:
         raise ApplianceConfigError("offset_range")
+    if data.get(CONF_WATER_MIN) is not None and not data.get(CONF_WATER_TEMP):
+        raise ApplianceConfigError("water_temp_required")
     if float(data.get(CONF_BOOST_KWH, DEFAULT_BOOST_KWH)) <= 0 or int(data.get(CONF_POWER_W, DEFAULT_POWER_W)) <= 0:
         raise ApplianceConfigError("boost_positive")
 

@@ -265,6 +265,13 @@ CONTROL_SWITCH: Final = "switch"
 """A switch that boosts (a boost input, a heating element): on in a block, off after (C6c)."""
 CONTROLS: Final = (CONTROL_CLIMATE, CONTROL_WATER, CONTROL_SG_READY, CONTROL_SWITCH)
 CONF_RELAY_2: Final = "relay2_entity"
+CONF_SWITCH_INVERTED: Final = "switch_inverted"
+"""A switch that heats when off (a holiday mode: on = do not heat)."""
+CONF_WATER_TEMP: Final = "water_temp_entity"
+"""The water temperature of a boiler steered by a switch (optional)."""
+CONF_WATER_MIN: Final = "water_min_temp"
+"""Below this the switch heats, also outside a block (comfort); back above it plus COMFORT_MARGIN."""
+COMFORT_MARGIN: Final = 2.0
 """SG-ready contact 2; contact 1 is the main entity."""
 DEFAULT_WATER_OFFSET: Final = 5.0
 DEFAULT_MAX_WATER: Final = 55.0

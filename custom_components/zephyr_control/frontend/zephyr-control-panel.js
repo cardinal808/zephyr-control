@@ -1222,6 +1222,7 @@ var ut = {
 				no_zephyr_avoid: "Op dure momenten uit werkt pas als ZEPHYR de dure momenten kan kiezen (nieuwere versie).",
 				too_cold: "Niet uit vandaag: de kamer is onder {min}.",
 				assumed_state: "Deze airco wordt met infrarood bediend. Home Assistant weet dan niet zeker of hij aan staat of wat hij doet, dus Control stuurt hem niet.",
+				water_cold: "Water onder {water_min}: verwarmt nu, ook buiten een blok.",
 				boost_limit: "Vandaag al genoeg geboost: het maximum per dag ({max_boosts}) is bereikt. Morgen weer.",
 				lowering: "Omlaag tot {until}: {to} (was {from}), de stroom is nu duur. Daarna zet Control {from} terug.",
 				too_warm: "Niet uit vandaag: de kamer is boven {max}."
@@ -1902,6 +1903,7 @@ var ut = {
 				no_zephyr_avoid: "Off at expensive moments works once ZEPHYR can choose the expensive moments (newer version).",
 				too_cold: "Not off today: the room is below {min}.",
 				assumed_state: "This air conditioner is controlled by infrared. Home Assistant then does not know for sure whether it is on or what it does, so Control does not steer it.",
+				water_cold: "Water below {water_min}: heating now, also outside a block.",
 				boost_limit: "Boosted enough today: the daily maximum ({max_boosts}) is reached. Tomorrow again.",
 				lowering: "Lowered until {until}: {to} (was {from}), power is expensive now. Afterwards Control sets {from} back.",
 				too_warm: "Not off today: the room is above {max}."
@@ -2388,7 +2390,7 @@ I([C({ attribute: !1 })], Et.prototype, "hass", void 0), I([C({ attribute: !1 })
 	reflect: !0
 })], Et.prototype, "dark", void 0), Et = I([k("zephyr-control-log")], Et);
 // src/build.ts
-var Dt = "zephyr-control-build:2a31d3c71a2b", Ot = Dt.slice(21);
+var Dt = "zephyr-control-build:97c81f50adff", Ot = Dt.slice(21);
 function kt(e, t = Ot) {
 	return !!e && t !== "dev" && e !== t;
 }
@@ -6091,6 +6093,10 @@ function gr(e) {
 			key: "climate.note.boost_limit",
 			tone: "info"
 		};
+		case "water_cold": return {
+			key: "climate.note.water_cold",
+			tone: "info"
+		};
 		case "no_zephyr_avoid": return {
 			key: "climate.note.no_zephyr_avoid",
 			tone: "info"
@@ -6232,7 +6238,8 @@ var K = class extends S {
 			max: e.avoid_limits?.max_temp == null ? "" : this.deg(e.avoid_limits.max_temp) ?? "",
 			to: this.deg(e.lowered?.written ?? null) ?? "",
 			from: this.deg(e.lowered?.setpoint ?? null) ?? "",
-			max_boosts: e.max_boosts ?? ""
+			max_boosts: e.max_boosts ?? "",
+			water_min: e.water_min == null ? "" : this.deg(e.water_min) ?? ""
 		})}
           </div>` : x}
       ${xr(e) ? y`<span class="muted small">${M(t, "climate.assumed_hint")}</span>` : br(e) ? this.offBody(e) : this.body(e, i)}

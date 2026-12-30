@@ -838,7 +838,10 @@
             "power_w": "Power while boosting",
             "earliest": "Not before",
             "ready_by": "Done by",
-            "sets_breaker": "On the breaker of the home batteries"
+            "sets_breaker": "On the breaker of the home batteries",
+            "switch_inverted": "On = do not heat",
+            "water_temp_entity": "Water temperature",
+            "water_min_temp": "Minimum water temperature"
           },
           "data_description": {
             "climate_entity": "A switch that boosts: a boost input of the heat pump, or a heating element.",
@@ -847,7 +850,10 @@
             "boost_kwh": "Energy ZEPHYR may place in the cheapest or sunniest hours each day.",
             "power_w": "Roughly what the device draws while boosting.",
             "ready_by": "The boost of a day is done by then, before the expensive evening.",
-            "sets_breaker": "Is this device on the same breaker as the home batteries? Then ZEPHYR gives it priority on that breaker. Needs the power sensor, and ZEPHYR 0.8.498 or later. None clears it."
+            "sets_breaker": "Is this device on the same breaker as the home batteries? Then ZEPHYR gives it priority on that breaker. Needs the power sensor, and ZEPHYR 0.8.498 or later. None clears it.",
+            "switch_inverted": "For a switch that stops heating, like a holiday mode. Control then turns it off in ZEPHYR's blocks and back on after.",
+            "water_temp_entity": "Optional, only for a boiler: a temperature sensor of the water.",
+            "water_min_temp": "When the water is colder, Control heats outside a block too, until 2 °C above it. Needs the water temperature."
           }
         },
         "reconfigure_water_heater": {
@@ -919,7 +925,10 @@
             "power_w": "Power while boosting",
             "earliest": "Not before",
             "ready_by": "Done by",
-            "sets_breaker": "On the breaker of the home batteries"
+            "sets_breaker": "On the breaker of the home batteries",
+            "switch_inverted": "On = do not heat",
+            "water_temp_entity": "Water temperature",
+            "water_min_temp": "Minimum water temperature"
           },
           "data_description": {
             "climate_entity": "A switch that boosts: a boost input of the heat pump, or a heating element.",
@@ -928,7 +937,10 @@
             "boost_kwh": "Energy ZEPHYR may place in the cheapest or sunniest hours each day.",
             "power_w": "Roughly what the device draws while boosting.",
             "ready_by": "The boost of a day is done by then, before the expensive evening.",
-            "sets_breaker": "Is this device on the same breaker as the home batteries? Then ZEPHYR gives it priority on that breaker. Needs the power sensor, and ZEPHYR 0.8.498 or later. None clears it."
+            "sets_breaker": "Is this device on the same breaker as the home batteries? Then ZEPHYR gives it priority on that breaker. Needs the power sensor, and ZEPHYR 0.8.498 or later. None clears it.",
+            "switch_inverted": "For a switch that stops heating, like a holiday mode. Control then turns it off in ZEPHYR's blocks and back on after.",
+            "water_temp_entity": "Optional, only for a boiler: a temperature sensor of the water.",
+            "water_min_temp": "When the water is colder, Control heats outside a block too, until 2 °C above it. Needs the water temperature."
           }
         }
       },
@@ -947,7 +959,8 @@
         "consumer_in_zephyr": "This device is already a large consumer in ZEPHYR: {consumer}, with the counter {counter}. That counter is filled in now: save to use ZEPHYR's consumer, so it is not added twice. Save again with your own choice to keep that.",
         "block_battery_w_needed": "Fill in how many W the batteries may charge from the grid.",
         "sets_breaker_needs_power": "Choose the power sensor: ZEPHYR needs it to share the breaker.",
-        "assumed_state": "This climate entity is infrared: Home Assistant only assumes its state (it shows the last command, not what the airco does). Control cannot steer it safely, so it is not supported for now."
+        "assumed_state": "This climate entity is infrared: Home Assistant only assumes its state (it shows the last command, not what the airco does). Control cannot steer it safely, so it is not supported for now.",
+        "water_temp_required": "Pick the water temperature with a minimum temperature."
       },
       "abort": {
         "reconfigure_successful": "Saved."

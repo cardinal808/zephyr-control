@@ -25,6 +25,7 @@ from .const import (
     BLOCK_BATTERIES,
     BLOCK_BATTERY_HOLD,
     BLOCK_BATTERY_LIMIT,
+    BOILER,
     BRAND_ADAPTERS,
     BUTTON_DOMAINS,
     CAPTAIN_EVCC,
@@ -107,8 +108,11 @@ from .const import (
     CONF_STATUS,
     CONF_STOP,
     CONF_SWITCH,
+    CONF_SWITCH_INVERTED,
     CONF_TARGET_KWH,
     CONF_TARGET_SOC,
+    CONF_WATER_MIN,
+    CONF_WATER_TEMP,
     CONF_ZEPHYR_APPLIANCE,
     CONTROL_CLIMATE,
     CONTROL_SG_READY,
@@ -1047,7 +1051,17 @@ def _climate_fields(values: dict[str, Any]) -> dict[Any, Any]:
     elif control == CONTROL_SG_READY:
         device = {_req(CONF_CLIMATE, values): _entity(switches), _req(CONF_RELAY_2, values): _entity(switches)}
     else:
-        device = {_req(CONF_CLIMATE, values): _entity(switches)}
+        device = {
+            _req(CONF_CLIMATE, values): _entity([*switches, "light"]),
+            vol.Required(CONF_SWITCH_INVERTED, default=bool(values.get(CONF_SWITCH_INVERTED, False))): selector.BooleanSelector(),
+        }
+        if values.get(CONF_KIND) == BOILER:  # comfort: heat below a minimum, also outside a block
+            device.update(
+                {
+                    _opt(CONF_WATER_TEMP, values): _entity(["sensor"], "temperature"),
+                    _opt(CONF_WATER_MIN, values): _box(10, 70, 1, "°C"),
+                }
+            )
     meters = {
         _opt(CONF_POWER, values): _entity(["sensor"], "power"),
         _opt(CONF_ENERGY, values): _entity(["sensor"], "energy"),
@@ -1113,7 +1127,7 @@ def _climate_fields(values: dict[str, Any]) -> dict[Any, Any]:
 
 def _clean_climate(base: dict[str, Any], user_input: dict[str, Any]) -> dict[str, Any]:
     data = {**base, **{k: v for k, v in user_input.items() if v not in (None, "")}}
-    for key in (CONF_POWER, CONF_ENERGY, CONF_EARLIEST, CONF_CURVE, CONF_CURVE_MAX):
+    for key in (CONF_POWER, CONF_ENERGY, CONF_EARLIEST, CONF_CURVE, CONF_CURVE_MAX, CONF_WATER_TEMP, CONF_WATER_MIN):
         if user_input.get(key) in (None, ""):
             data.pop(key, None)
     if not data.get(CONF_CURVE):
@@ -1129,6 +1143,7 @@ def _clean_climate(base: dict[str, Any], user_input: dict[str, Any]) -> dict[str
         CONF_AVOID_LOWER,
         CONF_CURVE_BOOST,
         CONF_CURVE_MAX,
+        CONF_WATER_MIN,
     ):
         if key in data:
             data[key] = float(data[key])

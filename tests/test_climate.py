@@ -389,6 +389,74 @@ async def test_a_switch_on_in_a_block_and_someone_else_takes_over(hass: HomeAssi
     assert runner.state == "blocked" and relays.writes == [("switch.test_boost", True)]
 
 
+BOILER_SWITCH: dict[str, Any] = {
+    "kind": "boiler",
+    "control": "switch",
+    "climate_entity": "switch.test_holiday",
+    "switch_inverted": True,
+    "boost_kwh": 2.0,
+    "power_w": 2000,
+    "ready_by": "18:00:00",
+}
+
+
+async def test_a_holiday_switch_goes_off_in_a_block_and_back_on(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """On = do not heat (a holiday mode): off in ZEPHYR's block, on again after; it shows as heating."""
+    Zephyr(hass, ALL, power_w=2000)
+    relays = Relays(hass, "switch.test_holiday")
+    hass.states.async_set("switch.test_holiday", "on")  # its normal state: not heating
+    runner = await _setup(hass, BOILER_SWITCH)
+    relays.register()
+    await _tick(hass, freezer)
+    assert relays.writes == [("switch.test_holiday", False)] and runner.state == "boosting"
+    assert runner.as_dict()["switch_on"] is True  # heating
+    runner.blocks = []
+    await _tick(hass, freezer)
+    assert relays.writes[-1] == ("switch.test_holiday", True) and runner.as_dict()["switch_on"] is False
+
+
+async def test_a_holiday_switch_turned_off_by_someone_else_is_left_alone(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    Zephyr(hass, ALL, power_w=2000)
+    relays = Relays(hass, "switch.test_holiday")  # off: someone lets it heat already
+    runner = await _setup(hass, BOILER_SWITCH)
+    relays.register()
+    await _tick(hass, freezer)
+    assert relays.writes == [] and runner.reason == "other_state"
+
+
+async def test_cold_water_heats_outside_a_block(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """Below the minimum the switch heats, also without a block, until 2 °C above it."""
+    Zephyr(hass, ALL, power_w=2000)
+    relays = Relays(hass, "switch.test_holiday")
+    hass.states.async_set("switch.test_holiday", "on")
+    hass.states.async_set("sensor.test_water", "45", {"unit_of_measurement": "°C"})
+    runner = await _setup(hass, {**BOILER_SWITCH, "water_temp_entity": "sensor.test_water", "water_min_temp": 40.0})
+    relays.register()
+    await _tick(hass, freezer)
+    runner.blocks = []
+    await _tick(hass, freezer)
+    assert relays.writes == [("switch.test_holiday", False), ("switch.test_holiday", True)]  # the block, and back
+    hass.states.async_set("sensor.test_water", "39")
+    await _tick(hass, freezer)
+    assert relays.writes[-1] == ("switch.test_holiday", False) and runner.reason == "water_cold"
+    assert runner.as_dict()["water_min"] == 40.0
+    hass.states.async_set("sensor.test_water", "41")  # above the minimum, not yet the margin
+    await _tick(hass, freezer)
+    assert relays.writes[-1] == ("switch.test_holiday", False) and runner.state == "boosting"
+    hass.states.async_set("sensor.test_water", "42")
+    await _tick(hass, freezer)
+    assert relays.writes[-1] == ("switch.test_holiday", True)
+
+
+def test_a_minimum_needs_the_water_temperature() -> None:
+    from custom_components.zephyr_control.appliances import ApplianceConfigError
+    from custom_components.zephyr_control.climates import validate_climate
+
+    with pytest.raises(ApplianceConfigError, match="water_temp_required"):
+        validate_climate({**BOILER_SWITCH, "water_min_temp": 40.0})
+    validate_climate({**BOILER_SWITCH, "climate_entity": "light.test_boiler"})
+
+
 async def test_a_boost_stored_by_c6a_is_put_back(hass: HomeAssistant, freezer: FrozenDateTimeFactory, hass_storage: dict[str, Any]) -> None:
     hass_storage["zephyr_control.climate"] = {
         "version": 1,
@@ -780,3 +848,12 @@ def test_whole_blocks_follow_the_airco_s_own_settings() -> None:
     assert off_blocks(dear, join=timedelta(0), shortest=timedelta(0)) == dear  # every red quarter
     assert off_blocks(dear, join=timedelta(minutes=60), shortest=timedelta(minutes=30)) == [(t0, t0 + 5 * q)]
     assert off_blocks(dear, join=timedelta(minutes=30), shortest=timedelta(minutes=30)) == []
+
+
+async def test_the_switch_form_offers_holiday_mode_and_water_temperature(hass: HomeAssistant) -> None:
+    from custom_components.zephyr_control.config_flow import _climate_fields
+
+    boiler = [str(k) for k in _climate_fields({"kind": "boiler", "control": "switch"})]
+    assert boiler[:4] == ["climate_entity", "switch_inverted", "water_temp_entity", "water_min_temp"]
+    heat_pump = [str(k) for k in _climate_fields({"kind": "heat_pump", "control": "switch"})]
+    assert "switch_inverted" in heat_pump and "water_temp_entity" not in heat_pump
