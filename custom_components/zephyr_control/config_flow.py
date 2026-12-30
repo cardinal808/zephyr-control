@@ -150,9 +150,11 @@ from .const import (
     GENERIC,
     HEAT_PUMP,
     HOME_CONNECT,
+    HOME_CONNECT_LOCAL,
     KINDS,
     LG_THINQ,
     MIELE,
+    MIELE_LAN,
     MODE_CONTROL,
     MODES,
     PEBLAR,
@@ -212,6 +214,17 @@ _HINTS: dict[str, dict[str, tuple[str, tuple[str, ...]]]] = {
         CONF_READY: ("binary_sensor", ("remote_start", "remote_control_start")),
         CONF_DOOR: ("sensor", ("door",)),
         CONF_STATUS: ("sensor", ("operation_state",)),
+    },
+    HOME_CONNECT_LOCAL: {
+        CONF_START: ("button", ("start_program",)),
+        CONF_READY: ("binary_sensor", ("remote_start",)),
+        CONF_DOOR: ("binary_sensor", ("door_state",)),
+        CONF_STATUS: ("sensor", ("operation_state",)),
+    },
+    MIELE_LAN: {
+        CONF_START: ("button", ("start_process",)),
+        CONF_READY: ("binary_sensor", ("mobile_start",)),
+        CONF_DOOR: ("binary_sensor", ("door_open",)),
     },
     MIELE: {
         CONF_START: ("button", ("start",)),
@@ -346,7 +359,8 @@ def _suggest(hass: HomeAssistant, adapter: str, device_id: str | None) -> dict[s
     for key, (domain, words) in _HINTS.get(adapter, {}).items():
         for e in entries:
             text = f"{e.entity_id} {e.unique_id} {e.translation_key or ''}".lower()
-            if e.domain == domain and any(w in text for w in words):
+            # A disabled entity has no state: suggested, it would keep the appliance from ever being ready.
+            if e.domain == domain and e.disabled_by is None and any(w in text for w in words):
                 found[key] = e.entity_id
                 break
     return found
@@ -363,7 +377,17 @@ def _entity_fields(hass: HomeAssistant, adapter: str, values: dict[str, Any]) ->
             _opt(CONF_STATUS, values): _entity([], include=_device_entities(hass, device, "sensor")),
             **power,
         }
-    if adapter == MIELE:
+    if adapter == HOME_CONNECT_LOCAL:
+        return {
+            _opt(CONF_START, values): _entity([], include=_device_entities(hass, device, "button")),
+            _opt(CONF_READY, values): _entity([], include=_device_entities(hass, device, "binary_sensor")),
+            _opt(CONF_DOOR, values): _entity(
+                [], include=_device_entities(hass, device, "binary_sensor") + _device_entities(hass, device, "sensor")
+            ),
+            _opt(CONF_STATUS, values): _entity([], include=_device_entities(hass, device, "sensor")),
+            **power,
+        }
+    if adapter in (MIELE, MIELE_LAN):
         return {
             _req(CONF_START, values): _entity([], include=_device_entities(hass, device, "button")),
             _opt(CONF_READY, values): _entity([], include=_device_entities(hass, device, "binary_sensor")),

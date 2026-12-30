@@ -194,6 +194,8 @@
         "plug": "Slimme stekker",
         "generic": "Anders",
         "electrolux": "Electrolux / AEG",
+        "homeconnect_ws": "Home Connect Local",
+        "miele_lan": "Miele@LAN",
         "lg_thinq": "LG ThinQ"
       },
       "mode": {

@@ -44,6 +44,7 @@ from .const import (
     LG_THINQ,
     LOGGER,
     MIELE,
+    MIELE_LAN,
     MODE_CONTROL,
     MODES,
     PLUG,
@@ -168,7 +169,7 @@ def validate(data: dict[str, Any]) -> None:
         raise ApplianceConfigError("device_required")
     if adapter == PLUG and not (data.get(CONF_SWITCH) and data.get(CONF_POWER)):
         raise ApplianceConfigError("plug_entities_required")
-    if adapter in (MIELE, ELECTROLUX, LG_THINQ, GENERIC) and not data.get(CONF_START):
+    if adapter in (MIELE, MIELE_LAN, ELECTROLUX, LG_THINQ, GENERIC) and not data.get(CONF_START):
         raise ApplianceConfigError("start_entity_required")
     if adapter == LG_THINQ and not data.get(CONF_POWER):
         # Its one button starts and pauses: Control must see that the appliance stands still.

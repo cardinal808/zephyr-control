@@ -55,11 +55,15 @@ HOME_CONNECT: Final = "home_connect"
 MIELE: Final = "miele"
 ELECTROLUX: Final = "electrolux"
 LG_THINQ: Final = "lg_thinq"
+HOME_CONNECT_LOCAL: Final = "homeconnect_ws"
+"""Home Connect Local and Home Connect Direct (HACS): Bosch, Siemens, Neff over the local network."""
+MIELE_LAN: Final = "miele_lan"
+"""Miele@LAN (HACS): Miele over the local network."""
 PLUG: Final = "plug"
 GENERIC: Final = "generic"
-ADAPTERS: Final = (HOME_CONNECT, MIELE, ELECTROLUX, LG_THINQ, PLUG, GENERIC)
+ADAPTERS: Final = (HOME_CONNECT, HOME_CONNECT_LOCAL, MIELE, MIELE_LAN, ELECTROLUX, LG_THINQ, PLUG, GENERIC)
 """How Control talks to the appliance: its brand integration, a smart plug (switch + power), or entities the user picks."""
-BRAND_ADAPTERS: Final = (HOME_CONNECT, MIELE, ELECTROLUX, LG_THINQ)
+BRAND_ADAPTERS: Final = (HOME_CONNECT, HOME_CONNECT_LOCAL, MIELE, MIELE_LAN, ELECTROLUX, LG_THINQ)
 """Adapters that work through a device of the brand integration of the same name."""
 
 MODE_CONTROL: Final = "control"
