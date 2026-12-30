@@ -55,6 +55,8 @@ export function climateNote(c: ClimateView): { key: string; tone: "info" | "warn
       return { key: "climate.note.assumed_state", tone: "warn" };
     case "boost_limit":
       return { key: "climate.note.boost_limit", tone: "info" };
+    case "water_cold":
+      return { key: "climate.note.water_cold", tone: "info" };
     case "no_zephyr_avoid":
       return { key: "climate.note.no_zephyr_avoid", tone: "info" };
     case "too_cold":

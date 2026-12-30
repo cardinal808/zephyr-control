@@ -478,6 +478,7 @@
       "no_zephyr_avoid": "Off at expensive moments works once ZEPHYR can choose the expensive moments (newer version).",
       "too_cold": "Not off today: the room is below {min}.",
       "assumed_state": "This air conditioner is controlled by infrared. Home Assistant then does not know for sure whether it is on or what it does, so Control does not steer it.",
+      "water_cold": "Water below {water_min}: heating now, also outside a block.",
       "boost_limit": "Boosted enough today: the daily maximum ({max_boosts}) is reached. Tomorrow again.",
       "lowering": "Lowered until {until}: {to} (was {from}), power is expensive now. Afterwards Control sets {from} back.",
       "too_warm": "Not off today: the room is above {max}."

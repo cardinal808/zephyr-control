@@ -10,7 +10,8 @@ captain and the grid.
 - water_heater (C6b): ``(operation, target)``; boost the target up;
 - sg_ready (C6c): ``(contact 1, contact 2)``; only from state 2 (normal: off, off) to state 3
   (recommended on: off, on). State 1 (the grid operator's block) or 4 is someone else's: left alone;
-- switch (C6c): ``(on,)``; only from off to on.
+- switch (C6c): ``(on,)``; only from off to on, or from on to off for a switch that heats when off
+  (*on = do not heat*, a holiday mode).
 
 Never on or off, never another mode (H3): a booster only boosts a device that is on (climate,
 water heater) or in its normal state (SG-ready, switch).
@@ -253,11 +254,15 @@ class RelayBooster(Booster):
 
     @property
     def normal(self) -> Value:
+        if len(self.entities) == 1 and self.device.switch_inverted:
+            return (True,)  # on = do not heat
         return tuple(False for _ in self.entities)
 
     @property
     def boosted(self) -> Value:
-        return (False, True) if len(self.entities) == 2 else (True,)
+        if len(self.entities) == 2:
+            return (False, True)
+        return (not self.normal[0],)
 
     def read(self) -> Reading:
         states = [self.hass.states.get(e) for e in self.entities]

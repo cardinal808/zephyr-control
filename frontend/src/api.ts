@@ -83,6 +83,8 @@ export interface ClimateView {
   /** OPDRACHT-control-ui-merken: boosts today and the daily limit (null = no limit). */
   boosts_today?: number | null;
   max_boosts?: number | null;
+  /** A boiler with a switch: below this the water heats outside a block too (comfort). */
+  water_min?: number | null;
   /** Shadow mode for all devices, or the boost mode *shadow*. */
   shadow?: boolean;
   avoid?: boolean | null;

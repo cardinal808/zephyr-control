@@ -63,6 +63,7 @@ from .const import (
     CL_OFF,
     CL_PLANNED,
     CL_SHADOW,
+    COMFORT_MARGIN,
     DOMAIN,
     EVENT_CONTROL_STATE,
     LOGGER,
@@ -95,6 +96,8 @@ GRID_LIMIT: Final = "grid_limit"
 NO_ZEPHYR: Final = "no_zephyr"
 AT_LIMIT: Final = "at_limit"
 BOOST_LIMIT: Final = "boost_limit"
+WATER_COLD: Final = "water_cold"
+"""The water is below its minimum: heating now, also outside a block (comfort)."""
 """Already the most boosts for today (a cloud with a daily quota, W2)."""
 
 
@@ -174,6 +177,7 @@ class ClimateRunner:
         self._busy = False
         self._shown: dict[str, Any] | None = None
         self._reported: str | None = None
+        self._comforting = False
 
     # --- lifecycle ---------------------------------------------------------------------------
 
@@ -368,7 +372,11 @@ class ClimateRunner:
             self.reason = reading.reason or DEVICE_OFF
             self._set(CL_IDLE)
             return
+        comfort = self._comfort()
         if not self.link.has("plan_flexible"):
+            if comfort:
+                await self._comfort_boost(reading, now)
+                return
             self.reason = NO_ZEPHYR
             if self.boosting and not self.restoring and self.settling(now):
                 self._set(CL_BOOSTING)  # just started: ZEPHYR may come in a moment, not down and up again
@@ -381,7 +389,10 @@ class ClimateRunner:
         if self.deadline != deadline:
             await self._plan(deadline)
 
-        wanted = self._in_block(now) and not (self.avoider.on and self.avoider.current(now))
+        planned = self._in_block(now) and not (self.avoider.on and self.avoider.current(now))
+        wanted = planned or comfort
+        if comfort and not planned:
+            self.reason = WATER_COLD
         room = self._headroom()
         if wanted and room is not None and room < 0:
             wanted, self.reason = False, GRID_LIMIT
@@ -394,6 +405,41 @@ class ClimateRunner:
         else:
             await self._end(reading)
             self._set(CL_PLANNED if self._block_ahead(now) else CL_IDLE)
+
+    # --- comfort (a boiler with a water temperature) -------------------------------------------
+
+    def _comfort(self) -> bool:
+        """Below the minimum: heat until it is the margin above it. Unknown: no comfort boost."""
+        c = self.climate
+        if c.water_temp_entity is None or c.water_min is None:
+            return False
+        state = self.hass.states.get(c.water_temp_entity)
+        try:
+            temp = float(state.state) if state is not None else None
+        except ValueError:
+            temp = None
+        if temp is None:
+            self._comforting = False
+        elif temp < c.water_min:
+            self._comforting = True
+        elif temp >= c.water_min + COMFORT_MARGIN:
+            self._comforting = False
+        return self._comforting
+
+    async def _comfort_boost(self, reading: Reading, now: datetime) -> None:
+        """Without ZEPHYR's plan: only the comfort boost, still within the grid (H2)."""
+        room = self._headroom()
+        if room is not None and room < 0:
+            self.reason = GRID_LIMIT
+            await self._end(reading)
+            self._set(CL_IDLE)
+            return
+        if self.in_shadow:
+            await self._end(reading)
+            self._set(CL_SHADOW)
+            return
+        self.reason = WATER_COLD
+        await self._boost(reading, now)
 
     # --- boost --------------------------------------------------------------------------------
 
@@ -701,7 +747,8 @@ class ClimateRunner:
             "setpoint": self.booster.setpoint(reading.value),
             "current_temperature": _float(device.attributes.get("current_temperature")) if setpoint_device and device is not None else None,
             "sg_state": sg_state(reading.value) if self.climate.relay2_entity else None,
-            "switch_on": bool(reading.value[0])
+            # Whether it heats: a switch that heats when off (holiday mode) shows the other way round.
+            "switch_on": bool(reading.value[0]) != self.climate.switch_inverted
             if reading.value is not None and not self.booster.has_setpoint and not self.climate.relay2_entity
             else None,
             "base_setpoint": self.base,
@@ -715,6 +762,7 @@ class ClimateRunner:
             "curve_offset": self._curve(reading),
             "boosts_today": self._boosts_today(),
             "max_boosts": self.max_boosts or None,
+            "water_min": self.climate.water_min,
             **avoid,
         }
 
