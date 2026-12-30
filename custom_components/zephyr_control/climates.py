@@ -22,6 +22,7 @@ from .const import (
     CONF_AVOID_MAX_TEMP,
     CONF_AVOID_MIN_TEMP,
     CONF_AVOID_SHORTEST,
+    CONF_BOOST_AFTER_CHANGE,
     CONF_BOOST_KWH,
     CONF_CLIMATE,
     CONF_CONTROL,
@@ -114,6 +115,8 @@ class Climate:
     max_boosts: int | None = None
     """At most this many boosts a day (each one writes twice); None: the default for the integration (W2), 0: no limit."""
     """Also raise the setpoint; off: boost only by the offset."""
+    boost_after_change: bool = False
+    """Changed by someone else during a boost: boost from their value, instead of hands off until tomorrow."""
     sets_breaker: str | None = None
     switch_inverted: bool = False
     """The switch heats when off: Control turns it off in a block and on after."""
@@ -148,6 +151,7 @@ class Climate:
             curve_max=float(data[CONF_CURVE_MAX]) if data.get(CONF_CURVE_MAX) is not None else None,
             curve_setpoint=bool(data.get(CONF_CURVE_SETPOINT, True)),
             max_boosts=int(data[CONF_MAX_BOOSTS]) if data.get(CONF_MAX_BOOSTS) is not None else None,
+            boost_after_change=bool(data.get(CONF_BOOST_AFTER_CHANGE, False)),
             sets_breaker=data.get(CONF_SETS_BREAKER) or None,
             switch_inverted=bool(data.get(CONF_SWITCH_INVERTED, False)),
             water_temp_entity=data.get(CONF_WATER_TEMP) or None,
@@ -176,6 +180,7 @@ class Climate:
             "ready_by": self.ready_by.isoformat(),
             "has_power": self.power_entity is not None,
             "has_energy": self.energy_entity is not None,
+            "boost_after_change": self.boost_after_change,
             "switch_inverted": self.switch_inverted,
             "has_water_temp": self.water_temp_entity is not None,
             "water_min": self.water_min,

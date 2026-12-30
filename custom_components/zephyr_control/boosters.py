@@ -21,6 +21,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from itertools import zip_longest
 from typing import Any
 
 from homeassistant.const import ATTR_TEMPERATURE, STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
@@ -122,6 +123,18 @@ class Booster:
             else:
                 found[i] = BACK if self._equal(i, n, b) else THEIRS
         return found
+
+    def follow(self, now: Value, base: Value, written: Value) -> tuple[Value, Value]:
+        """(base, written) after someone else changed a part: theirs is the new base, not boosted yet.
+
+        A part that still shows the boost keeps its base from before, so it is never boosted twice.
+        """
+        new_base, new_written = [now[0]], [now[0]]
+        for i, (n, b, w) in enumerate(zip_longest(now[1:], base[1:], written[1:]), 1):
+            ours = n is None or (w is not None and self._equal(i, n, w))
+            new_base.append(b if ours else n)
+            new_written.append(w if ours else n)
+        return tuple(new_base), tuple(new_written)
 
     def only_same(self, value: Value | None, entities: list[Any]) -> Value | None:
         """A kept value without the parts of entities the user has replaced since (never on another entity)."""

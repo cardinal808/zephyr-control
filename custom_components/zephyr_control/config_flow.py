@@ -45,6 +45,7 @@ from .const import (
     CONF_BATTERY_KWH,
     CONF_BLOCK_BATTERY,
     CONF_BLOCK_BATTERY_W,
+    CONF_BOOST_AFTER_CHANGE,
     CONF_BOOST_KWH,
     CONF_CHARGE_INVERTED,
     CONF_CHARGE_POWER,
@@ -1205,6 +1206,9 @@ def _climate_fields(values: dict[str, Any]) -> dict[Any, Any]:
             vol.Required(CONF_OFFSET, default=values.get(CONF_OFFSET, DEFAULT_WATER_OFFSET)): _box(1, 20, 1, "°C"),
             vol.Required(CONF_MAX_HEAT, default=values.get(CONF_MAX_HEAT, DEFAULT_MAX_WATER)): _box(35, 75, 1, "°C"),
         }
+    if control in (CONTROL_CLIMATE, CONTROL_WATER):
+        after_change = bool(values.get(CONF_BOOST_AFTER_CHANGE, False))
+        boost[vol.Required(CONF_BOOST_AFTER_CHANGE, default=after_change)] = selector.BooleanSelector()
     kwh = DEFAULT_BOOST_KWH if control == CONTROL_CLIMATE else DEFAULT_WATER_KWH
     ready_by = DEFAULT_WATER_READY_BY if water else DEFAULT_CLIMATE_READY_BY
     return {
