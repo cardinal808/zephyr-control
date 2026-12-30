@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import timedelta
 from typing import Any
 
+import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigSubentryData
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
@@ -248,6 +250,27 @@ async def test_the_checks(hass: HomeAssistant, freezer: FrozenDateTimeFactory, a
     evcc.serve()
     await _tick(hass, freezer)
     assert issues.async_get_issue(DOMAIN, f"evcc_battery_control_{EID}") is None
+
+
+async def test_unreachable_is_logged_once_and_once_when_back(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, aioclient_mock: AiohttpClientMocker, caplog: pytest.LogCaptureFixture
+) -> None:
+    Zephyr(hass)
+    evcc = Evcc(aioclient_mock)
+    await _setup(hass)
+    evcc.plan((1, 4))
+    await _tick(hass, freezer)
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(f"{URL}/api/state", status=500)
+    caplog.clear()
+    for _ in range(5):
+        await _tick(hass, freezer)
+    warned = [r for r in caplog.records if r.levelno >= logging.WARNING and "EVCC" in r.getMessage()]
+    assert len(warned) == 1
+    aioclient_mock.clear_requests()
+    evcc.plan((1, 4))
+    await _tick(hass, freezer)
+    assert sum("reachable again" in r.getMessage() for r in caplog.records) == 1
 
 
 async def test_unreachable_clears_what_was_reported(

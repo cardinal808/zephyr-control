@@ -12,6 +12,9 @@ from . import ZephyrControlConfigEntry
 from .entity import ApplianceEntity
 from .runner import ApplianceRunner
 
+# Control writes on its own schedule and HA polls nothing here: no limit on parallel updates.
+PARALLEL_UPDATES = 0
+
 BUTTONS: dict[str, Callable[[ApplianceRunner], Awaitable[None]]] = {
     "plan": ApplianceRunner.async_plan,
     "start_now": ApplianceRunner.async_start_now,
