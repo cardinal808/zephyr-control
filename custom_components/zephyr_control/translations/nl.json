@@ -1217,6 +1217,9 @@
     },
     "invalid_time": {
       "message": "Ongeldige tijd: gebruik UU:MM."
+    },
+    "climate_kept_changing": {
+      "message": "{name} werd tijdens een boost steeds door iets anders aangepast (meer dan {times} keer in één blok), waarschijnlijk een schema of automatisering. Control heeft zijn eigen deel teruggezet en laat {name} tot morgen met rust. Laat het schema de boost-uren met rust, of zet *Blijven boosten na een wijziging* uit."
     }
   }
 }

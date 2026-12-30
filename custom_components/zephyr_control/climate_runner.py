@@ -31,12 +31,14 @@ from collections.abc import Awaitable, Callable
 from datetime import datetime, time, timedelta
 from typing import Any, Final
 
+from homeassistant.components import persistent_notification
 from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
+from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
 from .activity_log import ActivityLog
@@ -99,6 +101,10 @@ KINDS_IN_ZEPHYR: Final = {"airco": "airco", "heat_pump": "heat_pump"}
 """register_load kind per kind; others are ``other``."""
 
 OTHER_CAPTAIN: Final = "other_captain"
+KEPT_CHANGING: Final = "kept_changing"
+"""*Boost after a change*: changed more than ``AGAIN`` times in a block (a schedule or automation): hands off."""
+SET_BACK: Final = "set_back"
+"""*Boost after a change*: set back to the values from before the boost: no boost again today."""
 GRID_LIMIT: Final = "grid_limit"
 NO_ZEPHYR: Final = "no_zephyr"
 AT_LIMIT: Final = "at_limit"
@@ -164,6 +170,8 @@ class ClimateRunner:
             self._written = self.booster.only_same(self._written, entities)
         self.registered = False
         self.blocked_until: datetime | None = _parse(stored.get("blocked_until"))
+        self._blocked_reason: str | None = stored.get("blocked_reason") if self.blocked_until else None
+        """Why Control waits until ``blocked_until`` (someone else, set back, kept changing)."""
         self._assumed_issue = False
         boosts = stored.get("boosts")
         self._boosts: tuple[str, int] = (str(boosts[0]), int(boosts[1])) if isinstance(boosts, list) and len(boosts) == 2 else ("", 0)
@@ -174,8 +182,10 @@ class ClimateRunner:
         self._restoring_since: datetime | None = dt_util.utcnow() if self.restoring else None
         self._tries = 0
         self._next_try: datetime | None = None
-        self._again = 0
-        """Boosts after someone else's change in this block (``AGAIN``)."""
+        self._again = int(stored.get("again") or 0)
+        """Boosts after someone else's change in this block (``AGAIN``); kept over a restart."""
+        self._warned_day = ""
+        """The local day Control last notified that it kept being changed (once a day)."""
         left = stored.get("left")
         self._left: tuple[str, str, set[int]] = (
             (str(left[0]), str(left[1]), {int(i) for i in left[2]}) if isinstance(left, list) and len(left) == 3 else ("", "", set())
@@ -366,6 +376,7 @@ class ClimateRunner:
         if self.blocked_until is not None:
             if now < self.blocked_until:
                 await self._end(reading)  # what the other left alone and is not back yet
+                self.reason = self.reason or self._blocked_reason  # why it waits, for as long as it waits
                 self._set(CL_BLOCKED)
                 return
             self.blocked_until = None
@@ -378,8 +389,11 @@ class ClimateRunner:
             self._set(CL_IDLE if self.restoring else CL_BOOSTING)
             return
         if self.boosting and not self.restoring and self._foreign(reading):
-            if not self.follows or self._set_back(reading):
+            if not self.follows:
                 await self._hands_off(reading, now)
+                return
+            if self._set_back(reading):
+                await self._hands_off(reading, now, SET_BACK)
                 return
             if reading.value is not None and self._written is not None and self.booster.mode_changed(reading.value, self._written):
                 # Off or another mode: first the values from before (once it is on again), then a new boost from those.
@@ -411,8 +425,9 @@ class ClimateRunner:
         if self.deadline != deadline:
             await self._plan(deadline)
 
-        if not self._in_block(now):
+        if not self._in_block(now) and self._again:
             self._again = 0
+            self._persist()
         planned = self._in_block(now) and not (self.avoider.on and self.avoider.current(now))
         wanted = planned or comfort
         if comfort and not planned:
@@ -487,7 +502,7 @@ class ClimateRunner:
         if self.boosting and self._reboost and not await self._boost_again(reading, now):
             return
         if not self.boosting and self.follows and not self.max_boosts and self._again > AGAIN:
-            await self._hands_off(reading, now)  # the mode keeps changing
+            await self._hands_off(reading, now, KEPT_CHANGING)  # the mode keeps changing
             return
         if not self.boosting and self.max_boosts and self._boosts_today() >= self.max_boosts:
             self.reason = BOOST_LIMIT  # the integration's cloud counts every call: no more boosts today
@@ -519,13 +534,33 @@ class ClimateRunner:
             self._persist()
         self._set(CL_BOOSTING)
 
-    async def _hands_off(self, reading: Reading, now: datetime) -> None:
+    async def _hands_off(self, reading: Reading, now: datetime, reason: str = OTHER_CAPTAIN) -> None:
         """Someone else steers: no boosting until tomorrow, theirs is not put back (H4)."""
         self.blocked_until = dt_util.as_utc(dt_util.start_of_local_day() + timedelta(days=1))
         self._hand_over(reading, now)
         await self._end(reading)
-        self.reason = OTHER_CAPTAIN
+        self.reason = self._blocked_reason = reason
+        self._persist()
         self._set(CL_BLOCKED)
+        if reason == KEPT_CHANGING:
+            await self._notify_kept_changing()
+
+    async def _notify_kept_changing(self) -> None:
+        """Once a day per device: something keeps changing it, so Control let go (a tug of war is worth knowing)."""
+        day = dt_util.now().date().isoformat()
+        if self._warned_day == day:
+            return
+        self._warned_day = day
+        LOGGER.warning("%s kept being changed during a boost; Control lets go until tomorrow", self.climate.name)
+        texts = await async_get_translations(self.hass, self.hass.config.language, "exceptions", [DOMAIN])
+        template = texts.get(f"component.{DOMAIN}.exceptions.climate_kept_changing.message", "{name}")
+        title = texts.get(f"component.{DOMAIN}.exceptions.notification_title.message", "ZEPHYR Control")
+        persistent_notification.async_create(
+            self.hass,
+            template.format(name=self.climate.name, times=AGAIN),
+            title=title,
+            notification_id=f"{DOMAIN}_{self.climate.id}_kept_changing",
+        )
 
     @property
     def follows(self) -> bool:
@@ -582,7 +617,7 @@ class ClimateRunner:
         elif self.max_boosts and self._boosts_today() >= self.max_boosts:
             self.reason = BOOST_LIMIT
         elif not self.max_boosts and self._again >= AGAIN:
-            await self._hands_off(reading, now)  # a schedule or automation that keeps writing: no tug of war
+            await self._hands_off(reading, now, KEPT_CHANGING)  # a schedule or automation that keeps writing: no tug of war
             return False
         else:
             self._written, self._written_at, self._reboost = target, now, False
@@ -855,7 +890,9 @@ class ClimateRunner:
                     "written": list(self._written) if self._written is not None else None,
                     "entities": self.booster.entities if self.boosting else None,
                     "blocked_until": self.blocked_until.isoformat() if self.blocked_until else None,
+                    "blocked_reason": self._blocked_reason if self.blocked_until else None,
                     "boosts": list(self._boosts),
+                    "again": self._again or None,
                     "left": [self._left[0], self._left[1], sorted(self._left[2])] if self._left[2] else None,
                     **self.avoider.store(),
                 }

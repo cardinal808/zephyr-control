@@ -32,6 +32,8 @@ export function climateChip(c: ClimateView): { key: string; tone: Tone } {
 export function climateNote(c: ClimateView): { key: string; tone: "info" | "warn" | "bad" } | null {
   if (c.state === "avoiding") return { key: c.lowered ? "climate.note.lowering" : "climate.note.avoiding", tone: "info" };
   if (c.reason === "left_off") return { key: "climate.note.left_off", tone: "warn" };
+  if (c.reason === "kept_changing") return { key: "climate.note.kept_changing", tone: "warn" };
+  if (c.reason === "set_back") return { key: "climate.note.set_back", tone: "info" };
   if (c.state === "blocked") return { key: "climate.note.blocked", tone: "warn" };
   switch (c.reason) {
     case "other_state":

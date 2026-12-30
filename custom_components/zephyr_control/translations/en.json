@@ -1217,6 +1217,9 @@
     },
     "invalid_time": {
       "message": "Invalid time: use HH:MM."
+    },
+    "climate_kept_changing": {
+      "message": "{name} kept being changed by something else during a boost (more than {times} times in one block), likely a schedule or automation. Control put back its own part and leaves {name} alone until tomorrow. Keep the schedule out of the boost hours, or turn off *Keep boosting after a change by hand*."
     }
   }
 }

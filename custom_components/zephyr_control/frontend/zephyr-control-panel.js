@@ -1206,6 +1206,8 @@ var ut = {
 				lowering: "Omlaag: stroom duur"
 			},
 			note: {
+				kept_changing: "3× door iets anders aangepast, waarschijnlijk een schema of automatisering. Control zet zijn eigen deel terug en wacht tot morgen.",
+				set_back: "Door jou teruggezet: vandaag geen boost meer. Kies een stand om weer te boosten.",
 				blocked: "Door jou aangepast. Control wacht tot morgen en laat jouw wijziging staan.",
 				other_state_sg: "Staat in een andere stand ({n}, {state}) — Control doet niets tot hij weer op normaal staat.",
 				other_state_switch: "Al aangezet door een ander — Control doet niets.",
@@ -1887,6 +1889,8 @@ var ut = {
 				lowering: "Lowered: power expensive"
 			},
 			note: {
+				kept_changing: "Changed by something else 3 times, likely a schedule or automation. Control puts back its own part and waits until tomorrow.",
+				set_back: "Set back by you: no more boost today. Choose a mode to boost again.",
 				blocked: "Changed by you. Control waits until tomorrow and leaves your change alone.",
 				other_state_sg: "In another state ({n}, {state}) — Control does nothing until it is back on normal.",
 				other_state_switch: "Already switched on by someone else — Control does nothing.",
@@ -2390,7 +2394,7 @@ I([C({ attribute: !1 })], Et.prototype, "hass", void 0), I([C({ attribute: !1 })
 	reflect: !0
 })], Et.prototype, "dark", void 0), Et = I([k("zephyr-control-log")], Et);
 // src/build.ts
-var Dt = "zephyr-control-build:56c9b5fdd5cf", Ot = Dt.slice(21);
+var Dt = "zephyr-control-build:37a84f99b299", Ot = Dt.slice(21);
 function kt(e, t = Ot) {
 	return !!e && t !== "dev" && e !== t;
 }
@@ -6051,6 +6055,14 @@ function gr(e) {
 	if (e.reason === "left_off") return {
 		key: "climate.note.left_off",
 		tone: "warn"
+	};
+	if (e.reason === "kept_changing") return {
+		key: "climate.note.kept_changing",
+		tone: "warn"
+	};
+	if (e.reason === "set_back") return {
+		key: "climate.note.set_back",
+		tone: "info"
 	};
 	if (e.state === "blocked") return {
 		key: "climate.note.blocked",

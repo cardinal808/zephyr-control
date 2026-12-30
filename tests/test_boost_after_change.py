@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
+from homeassistant.components import persistent_notification
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
@@ -98,7 +99,7 @@ async def test_the_value_from_before_ends_the_boost(hass: HomeAssistant, freezer
     curve.set(0.0)
     for _ in range(10):
         await _tick(hass, freezer)
-    assert runner.state == "blocked" and not runner.boosting
+    assert runner.state == "blocked" and not runner.boosting and runner.reason == "set_back"
     assert airco.writes == [21.5] and curve.writes == [3.0]
     assert runner.blocked_until is not None and dt_util.as_local(runner.blocked_until).hour == 0
 
@@ -210,8 +211,24 @@ async def test_at_most_three_times_in_a_block(hass: HomeAssistant, freezer: Froz
     await _changes(hass, freezer, airco, 19.0, 18.0, 17.0)
     assert runner.state == "boosting" and airco.writes == [21.5, 20.5, 19.5, 18.5] and curve.writes == [3.0]
     await _changes(hass, freezer, airco, 16.0)
-    assert runner.state == "blocked" and runner.reason == "other_captain" and not runner.boosting
+    assert runner.state == "blocked" and runner.reason == "kept_changing" and not runner.boosting
     assert len(airco.writes) == 4 and airco.setpoint == 16.0 and curve.writes == [3.0, 0.0]
+    notifications = persistent_notification._async_get_or_create_notifications(hass)
+    assert any(key.endswith("_kept_changing") for key in notifications)
+
+
+async def test_the_count_is_kept_over_a_restart(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """Three times, a restart, and the fourth still lets go: a restart does not reset the tug of war."""
+    runner, airco = await _airco(hass, freezer, FOLLOW_AIRCO)
+    await _changes(hass, freezer, airco, 19.0, 18.0, 17.0)
+    assert runner.state == "boosting"
+    entry: MockConfigEntry = hass.config_entries.async_entries(DOMAIN)[0]  # type: ignore[assignment]
+    await hass.config_entries.async_unload(entry.entry_id)
+    await _tick(hass, freezer, 5)
+    runner = await _setup(hass, entry=entry)
+    await _tick(hass, freezer)
+    await _changes(hass, freezer, airco, 16.0)
+    assert runner.state == "blocked" and runner.reason == "kept_changing"
 
 
 async def test_a_new_block_counts_again(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
