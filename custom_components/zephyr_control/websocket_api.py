@@ -517,6 +517,7 @@ async def ws_candidates(hass: HomeAssistant, connection: ActiveConnection, msg: 
     connection.send_result(msg["id"], {"appliances": await async_candidates(hass, entry, appliances or [])})
 
 
+@require_admin  # adds a device to the configuration
 @websocket_command({vol.Required("type"): f"{DOMAIN}/take_over", vol.Required("appliance_id"): str})
 @async_response
 async def ws_take_over(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:

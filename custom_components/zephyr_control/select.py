@@ -12,6 +12,9 @@ from .climate_runner import ClimateRunner
 from .const import BOOST_MODES, CHARGE_MODES
 from .entity import ChargerEntity, ClimateBoostEntity
 
+# Control writes on its own schedule and HA polls nothing here: no limit on parallel updates.
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: ZephyrControlConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback

@@ -1206,7 +1206,7 @@ var ut = {
 				lowering: "Omlaag: stroom duur"
 			},
 			note: {
-				blocked: "Door jou aangepast. Control wacht tot morgen en zet niets terug.",
+				blocked: "Door jou aangepast. Control wacht tot morgen en laat jouw wijziging staan.",
 				other_state_sg: "Staat in een andere stand ({n}, {state}) — Control doet niets tot hij weer op normaal staat.",
 				other_state_switch: "Al aangezet door een ander — Control doet niets.",
 				other_captain: "Iemand anders stuurt dit apparaat. Kies een stand om het over te nemen.",
@@ -1887,7 +1887,7 @@ var ut = {
 				lowering: "Lowered: power expensive"
 			},
 			note: {
-				blocked: "Changed by you. Control waits until tomorrow and sets nothing back.",
+				blocked: "Changed by you. Control waits until tomorrow and leaves your change alone.",
 				other_state_sg: "In another state ({n}, {state}) — Control does nothing until it is back on normal.",
 				other_state_switch: "Already switched on by someone else — Control does nothing.",
 				other_captain: "Someone else controls this device. Choose a mode to take over.",
@@ -2390,7 +2390,7 @@ I([C({ attribute: !1 })], Et.prototype, "hass", void 0), I([C({ attribute: !1 })
 	reflect: !0
 })], Et.prototype, "dark", void 0), Et = I([k("zephyr-control-log")], Et);
 // src/build.ts
-var Dt = "zephyr-control-build:97c81f50adff", Ot = Dt.slice(21);
+var Dt = "zephyr-control-build:56c9b5fdd5cf", Ot = Dt.slice(21);
 function kt(e, t = Ot) {
 	return !!e && t !== "dev" && e !== t;
 }

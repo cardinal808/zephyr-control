@@ -722,7 +722,7 @@
             "max_boosts_per_day": "Leeg: geen grens, behalve bij integraties waarvan de cloud elke call telt in een dagquotum (Viessmann, tado: 4). Elke boost schrijft twee keer (omhoog en terug).",
             "avoid_shortest_min": "Een duur moment korter dan dit slaat Control over: zo kort uit is de moeite niet. 0 = elk rood kwartier.",
             "avoid_join_min": "Dure momenten die hooguit zoveel minuten uit elkaar liggen, worden één blok: de airco blijft uit in plaats van tussendoor aan te gaan. 0 = niet samenvoegen.",
-            "boost_after_change": "Aan: verandert iemand het setpoint of de offset tijdens een boost, dan boost Control verder vanaf de nieuwe waarde, in plaats van het apparaat tot morgen met rust te laten. Wat niet veranderd is, krijgt geen dubbele boost, en na de boost komt de nieuwe waarde terug. Telt mee als boost voor het maximum per dag."
+            "boost_after_change": "Aan: verandert iemand het setpoint of de offset tijdens een boost, dan boost Control verder vanaf de nieuwe waarde, in plaats van het apparaat tot morgen met rust te laten. Wat niet veranderd is, krijgt geen dubbele boost, en na de boost komt de nieuwe waarde terug. Zet de waarde van vóór de boost terug om tot morgen te stoppen. Telt mee als boost voor het maximum per dag; zonder maximum hooguit drie keer per blok."
           }
         },
         "climate": {
@@ -775,7 +775,7 @@
             "max_boosts_per_day": "Leeg: geen grens, behalve bij integraties waarvan de cloud elke call telt in een dagquotum (Viessmann, tado: 4). Elke boost schrijft twee keer (omhoog en terug).",
             "avoid_shortest_min": "Een duur moment korter dan dit slaat Control over: zo kort uit is de moeite niet. 0 = elk rood kwartier.",
             "avoid_join_min": "Dure momenten die hooguit zoveel minuten uit elkaar liggen, worden één blok: de airco blijft uit in plaats van tussendoor aan te gaan. 0 = niet samenvoegen.",
-            "boost_after_change": "Aan: verandert iemand het setpoint of de offset tijdens een boost, dan boost Control verder vanaf de nieuwe waarde, in plaats van het apparaat tot morgen met rust te laten. Wat niet veranderd is, krijgt geen dubbele boost, en na de boost komt de nieuwe waarde terug. Telt mee als boost voor het maximum per dag."
+            "boost_after_change": "Aan: verandert iemand het setpoint of de offset tijdens een boost, dan boost Control verder vanaf de nieuwe waarde, in plaats van het apparaat tot morgen met rust te laten. Wat niet veranderd is, krijgt geen dubbele boost, en na de boost komt de nieuwe waarde terug. Zet de waarde van vóór de boost terug om tot morgen te stoppen. Telt mee als boost voor het maximum per dag; zonder maximum hooguit drie keer per blok."
           }
         },
         "water_heater": {
@@ -813,7 +813,7 @@
             "curve_offset_max": "Nooit hoger dan dit; leeg: het maximum van de entiteit zelf.",
             "curve_with_setpoint": "Uit: alleen boosten via de offset (als het setpoint de kamercompensatie stuurt).",
             "max_boosts_per_day": "Leeg: geen grens, behalve bij integraties waarvan de cloud elke call telt in een dagquotum (Viessmann, tado: 4). Elke boost schrijft twee keer (omhoog en terug).",
-            "boost_after_change": "Aan: verandert iemand de doeltemperatuur tijdens een boost, dan boost Control verder vanaf de nieuwe waarde, in plaats van het apparaat tot morgen met rust te laten. Na de boost komt de nieuwe waarde terug."
+            "boost_after_change": "Aan: verandert iemand de doeltemperatuur tijdens een boost, dan boost Control verder vanaf de nieuwe waarde, in plaats van het apparaat tot morgen met rust te laten. Na de boost komt de nieuwe waarde terug. Zet de waarde van vóór de boost terug om tot morgen te stoppen. Hooguit drie keer per blok."
           }
         },
         "sg_ready": {
@@ -904,7 +904,7 @@
             "curve_offset_max": "Nooit hoger dan dit; leeg: het maximum van de entiteit zelf.",
             "curve_with_setpoint": "Uit: alleen boosten via de offset (als het setpoint de kamercompensatie stuurt).",
             "max_boosts_per_day": "Leeg: geen grens, behalve bij integraties waarvan de cloud elke call telt in een dagquotum (Viessmann, tado: 4). Elke boost schrijft twee keer (omhoog en terug).",
-            "boost_after_change": "Aan: verandert iemand de doeltemperatuur tijdens een boost, dan boost Control verder vanaf de nieuwe waarde, in plaats van het apparaat tot morgen met rust te laten. Na de boost komt de nieuwe waarde terug."
+            "boost_after_change": "Aan: verandert iemand de doeltemperatuur tijdens een boost, dan boost Control verder vanaf de nieuwe waarde, in plaats van het apparaat tot morgen met rust te laten. Na de boost komt de nieuwe waarde terug. Zet de waarde van vóór de boost terug om tot morgen te stoppen. Hooguit drie keer per blok."
           }
         },
         "reconfigure_sg_ready": {

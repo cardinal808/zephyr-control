@@ -90,6 +90,84 @@ async def test_changed_again_and_again(hass: HomeAssistant, freezer: FrozenDateT
     assert airco.setpoint == 20.0
 
 
+async def test_the_value_from_before_ends_the_boost(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """The way to stop a boost without choosing *Off*: hands off until tomorrow, the offset goes back."""
+    runner, airco, curve = await _start(hass, freezer, FOLLOW)
+    await _tick(hass, freezer, 180)
+    airco.set("heat", 20.0)
+    for _ in range(10):
+        await _tick(hass, freezer)
+    assert runner.state == "blocked" and not runner.boosting
+    assert airco.writes == [21.5] and curve.writes == [3.0, 0.0]
+
+
+async def test_the_offset_from_before_ends_the_boost(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    runner, airco, curve = await _start(hass, freezer, FOLLOW)
+    await _tick(hass, freezer, 180)
+    curve.set(0.0)
+    await _tick(hass, freezer)
+    assert runner.state == "blocked" and airco.writes == [21.5, 20.0] and curve.writes == [3.0]
+
+
+async def test_their_own_value_set_back_ends_it_too(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """After a first change the value from before is theirs, not the one of the first boost."""
+    runner, airco = await _airco(hass, freezer, FOLLOW_AIRCO)
+    for _ in range(2):
+        await _tick(hass, freezer, 180)
+        airco.set("heat", 19.0)
+        await _tick(hass, freezer)
+    assert runner.state == "blocked" and airco.writes == [21.5, 20.5] and airco.setpoint == 19.0
+
+
+async def _changes(hass: HomeAssistant, freezer: FrozenDateTimeFactory, airco: Airco, *setpoints: float) -> None:
+    for setpoint in setpoints:
+        await _tick(hass, freezer, 180)
+        airco.set("heat", setpoint)
+        await _tick(hass, freezer)
+
+
+async def test_at_most_three_times_in_a_block(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """A schedule that keeps writing: after three times Control lets go, and the offset goes back."""
+    runner, airco, curve = await _start(hass, freezer, FOLLOW)
+    await _changes(hass, freezer, airco, 19.0, 18.0, 17.0)
+    assert runner.state == "boosting" and airco.writes == [21.5, 20.5, 19.5, 18.5] and curve.writes == [3.0]
+    await _changes(hass, freezer, airco, 16.0)
+    assert runner.state == "blocked" and runner.reason == "other_captain" and not runner.boosting
+    assert len(airco.writes) == 4 and airco.setpoint == 16.0 and curve.writes == [3.0, 0.0]
+
+
+async def test_a_new_block_counts_again(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    runner, airco = await _airco(hass, freezer, FOLLOW_AIRCO)
+    await _changes(hass, freezer, airco, 19.0, 18.0, 17.0)
+    runner.blocks = []
+    await _tick(hass, freezer)
+    runner.blocks = _block()
+    await _tick(hass, freezer)
+    await _changes(hass, freezer, airco, 16.0)
+    assert runner.state == "boosting" and airco.setpoint == 17.5
+
+
+async def test_a_daily_maximum_instead_of_three(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    runner, airco = await _airco(hass, freezer, {**FOLLOW_AIRCO, "max_boosts_per_day": 5})
+    await _changes(hass, freezer, airco, 19.0, 18.0, 17.0, 16.0)
+    assert runner.state == "boosting" and airco.setpoint == 17.5
+    await _changes(hass, freezer, airco, 15.0)
+    assert runner.state == "idle" and runner.reason == "boost_limit" and airco.setpoint == 15.0
+
+
+async def test_the_mode_keeps_changing(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """Off and on again and again counts too; the setpoint from before is back when Control lets go."""
+    runner, airco = await _airco(hass, freezer, FOLLOW_AIRCO)
+    for _ in range(4):
+        assert runner.state == "boosting"
+        airco.set("off", 21.5)
+        await _tick(hass, freezer)
+        airco.set("heat", 21.5)
+        for _ in range(8):
+            await _tick(hass, freezer)
+    assert runner.state == "blocked" and airco.setpoint == 20.0
+
+
 async def test_cooling_follows_down(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
     _runner, airco = await _airco(hass, freezer, FOLLOW_AIRCO, hvac="cool", setpoint=25.0)
     await _tick(hass, freezer, 180)
@@ -167,7 +245,8 @@ async def test_switched_off_and_on_again(hass: HomeAssistant, freezer: FrozenDat
     airco.set(mode, 21.5)
     for _ in range(3):
         await _tick(hass, freezer)
-    assert airco.writes == [21.5] and curve.writes == [3.0] and runner.state != "blocked"
+    # The offset can go back in any mode; the raised setpoint waits, and is not taken for the user's.
+    assert airco.writes == [21.5] and curve.writes == [3.0, 0.0] and runner.state != "blocked"
 
     airco.set("heat", 21.5)
     for _ in range(6):

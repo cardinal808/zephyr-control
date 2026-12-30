@@ -20,6 +20,9 @@ from . import ZephyrControlConfigEntry
 from .charger_runner import ChargerRunner
 from .entity import ChargerEntity
 
+# Control writes on its own schedule and HA polls nothing here: no limit on parallel updates.
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: ZephyrControlConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
