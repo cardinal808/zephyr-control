@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.1.125 — Keep boosting after a change: the card says why Control lets go
+- With *Keep boosting after a change by hand*, the card now says why Control waits until tomorrow: changed three times by something else (likely a schedule or automation), or set back by you. The reason stays for as long as it waits, also over a restart.
+- When something keeps changing a device during a boost, Control also sends one notification per device per day.
+- The count of three changes in a block is kept over a restart.
+
 ### 0.1.124 — Keep boosting after a change by hand
 - New setting *Keep boosting after a change by hand* for heating and cooling with a setpoint, and for hot water (off by default). When someone changes the setpoint or the heating curve offset during a boost, Control no longer leaves the device alone until tomorrow, but boosts on from the new value. After the boost, the new value comes back.
 - Never a boost on top of a boost: change only the setpoint, and the offset keeps the boost it already has, and the other way round.
