@@ -138,6 +138,14 @@ class Booster:
         """Another mode is someone else's at once; another setpoint only after the device had time to show ours."""
         return bool(now[0] != written[0])
 
+    def bound_to_mode(self, now: Value, written: Value) -> bool:
+        """Another mode now, and what is left to put back belongs to the mode of the boost."""
+        return self.mode_changed(now, written)
+
+    def untouched(self, now: Value, base: Value, written: Value) -> tuple[Value, Value] | None:
+        """Someone else took over: (base, written) of what they left alone. None: it is one whole, all theirs."""
+        return None
+
     async def write(self, value: Value) -> None:
         await self.hass.services.async_call(
             self.domain, "set_temperature", {"entity_id": self.device.climate_entity, ATTR_TEMPERATURE: value[1]}, blocking=True
@@ -224,6 +232,26 @@ class CurveBooster(Booster):
                 await self.hass.services.async_call(
                     entity.split(".")[0], "set_value", {"entity_id": entity, "value": offset}, blocking=True
                 )
+
+    def bound_to_mode(self, now: Value, written: Value) -> bool:
+        """The offset is an entity of its own: it can go back in any mode (as a climate entity: not while off)."""
+        if written[1] is None and not (self._offset_is_climate and self.is_off(now)):
+            return False
+        return super().bound_to_mode(now, written)
+
+    def untouched(self, now: Value, base: Value, written: Value) -> tuple[Value, Value] | None:
+        """The setpoint and the offset are two entities: one changed by someone else leaves the other Control's."""
+        parts = self.parts(now, base, written)
+        kept = {i for i, part in parts.items() if part in (WRITTEN, UNKNOWN)}
+        if self.mode_changed(now, written):
+            kept.discard(1)  # the setpoint goes with the mode
+        if not kept:
+            return None
+
+        def only(value: Value) -> Value:
+            return tuple(v if i < self.first_part or i in kept else None for i, v in enumerate(value))
+
+        return only(base), only(written)
 
     def offset(self, value: Value | None) -> float | None:
         return _offset(value) if value is not None else None

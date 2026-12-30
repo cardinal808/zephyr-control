@@ -462,7 +462,7 @@
       "lowering": "Omlaag: stroom duur"
     },
     "note": {
-      "blocked": "Door jou aangepast. Control wacht tot morgen en zet niets terug.",
+      "blocked": "Door jou aangepast. Control wacht tot morgen en laat jouw wijziging staan.",
       "other_state_sg": "Staat in een andere stand ({n}, {state}) — Control doet niets tot hij weer op normaal staat.",
       "other_state_switch": "Al aangezet door een ander — Control doet niets.",
       "other_captain": "Iemand anders stuurt dit apparaat. Kies een stand om het over te nemen.",

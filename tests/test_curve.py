@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant, ServiceCall
 from test_charger import ALL, Zephyr
@@ -71,7 +72,7 @@ async def test_at_the_limit(hass: HomeAssistant, freezer: FrozenDateTimeFactory)
 
 
 async def test_someone_changes_the_offset(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
-    runner, _airco, curve = await _start(hass, freezer, PUMP)
+    runner, airco, curve = await _start(hass, freezer, PUMP)
     assert curve.writes == [3.0]
     await _tick(hass, freezer, 180)
     curve.set(1.0)  # the user, well after Control's own write
@@ -79,7 +80,68 @@ async def test_someone_changes_the_offset(hass: HomeAssistant, freezer: FrozenDa
     assert runner.state == "blocked" and runner.reason == "other_captain"
     runner.blocks = []
     await _tick(hass, freezer)
-    assert curve.writes == [3.0] and curve.value == 1.0  # nothing put back
+    assert curve.writes == [3.0] and curve.value == 1.0  # theirs: not put back
+    assert airco.writes == [21.5, 20.0] and not runner.boosting  # the setpoint was still Control's
+
+
+async def test_someone_changes_the_setpoint(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    runner, airco, curve = await _start(hass, freezer, PUMP)
+    await _tick(hass, freezer, 180)
+    airco.set("heat", 19.0)
+    await _tick(hass, freezer)
+    assert runner.state == "blocked" and runner.reason == "other_captain" and not runner.boosting
+    assert airco.writes == [21.5] and airco.setpoint == 19.0
+    assert curve.writes == [3.0, 0.0]  # nobody touched the offset: Control puts it back
+    await _tick(hass, freezer)
+    assert runner.state == "blocked" and curve.writes == [3.0, 0.0]
+
+
+async def test_someone_changes_the_setpoint_with_only_the_offset_boosted(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    runner, airco, curve = await _start(hass, freezer, {**PUMP, "curve_with_setpoint": False})
+    await _tick(hass, freezer, 180)
+    airco.set("heat", 19.0)
+    await _tick(hass, freezer)
+    assert runner.state == "blocked" and airco.writes == [] and curve.writes == [3.0, 0.0]
+
+
+async def test_someone_changes_both(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    runner, airco, curve = await _start(hass, freezer, PUMP)
+    await _tick(hass, freezer, 180)
+    airco.set("heat", 19.0)
+    curve.set(1.0)
+    await _tick(hass, freezer)
+    assert runner.state == "blocked" and not runner.boosting
+    assert airco.writes == [21.5] and curve.writes == [3.0]
+
+
+@pytest.mark.parametrize("mode", ["off", "cool"])
+async def test_someone_changes_the_mode(hass: HomeAssistant, freezer: FrozenDateTimeFactory, mode: str) -> None:
+    runner, airco, curve = await _start(hass, freezer, PUMP)
+    airco.set(mode, 21.5)
+    await _tick(hass, freezer)
+    assert runner.state == "blocked" and not runner.boosting
+    assert airco.writes == [21.5] and curve.writes == [3.0, 0.0]  # the setpoint goes with the mode, the offset does not
+
+
+async def test_the_setpoint_changed_just_before_the_block_ends(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    runner, airco, curve = await _start(hass, freezer, PUMP)
+    airco.set("heat", 19.0)  # too soon after Control's own write to call it someone else's
+    runner.blocks = []
+    await _tick(hass, freezer)
+    assert airco.writes == [21.5] and curve.writes == [3.0, 0.0] and not runner.boosting
+
+
+async def test_the_offset_is_away_when_someone_takes_over(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    runner, airco, curve = await _start(hass, freezer, PUMP)
+    await _tick(hass, freezer, 180)
+    airco.set("heat", 19.0)
+    hass.states.async_set(OFFSET, "unavailable")
+    await _tick(hass, freezer)
+    assert runner.state == "blocked" and runner.boosting and curve.writes == [3.0]
+    curve.set(3.0)  # still blocked: the offset goes back as soon as it is there
+    await _tick(hass, freezer)
+    assert runner.state == "blocked" and not runner.boosting
+    assert airco.writes == [21.5] and curve.writes == [3.0, 0.0]
 
 
 async def test_grid_first_and_shadow(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
