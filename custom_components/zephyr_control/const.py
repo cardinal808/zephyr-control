@@ -121,8 +121,13 @@ CHARGER_STORAGE_KEY: Final = f"{DOMAIN}.charger"
 SUBENTRY_CHARGER: Final = "charger"
 PEBLAR: Final = "peblar"
 AUTOMATION: Final = "automation"
+ZAPTEC: Final = "zaptec"
+"""Zaptec (HACS, cloud): resume and stop buttons, the installation's available current."""
+CONF_CURRENT_INTERVAL: Final = "current_interval_min"
+"""Change the charging current at most every this many minutes (0: as often as needed); down for the grid at once."""
+DEFAULT_ZAPTEC_INTERVAL: Final = 15
 """A charger the user's own automation drives, from the request sensors Control sets (#58)."""
-CHARGER_ADAPTERS: Final = (PEBLAR, GENERIC, "external", AUTOMATION)
+CHARGER_ADAPTERS: Final = (PEBLAR, ZAPTEC, GENERIC, "external", AUTOMATION)
 """Peblar (core, local) and generic (the user's own switch, current and connected entities)."""
 
 CONF_CHARGE_SWITCH: Final = "charge_switch"

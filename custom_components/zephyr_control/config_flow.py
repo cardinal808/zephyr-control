@@ -8,6 +8,7 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, ConfigSubentryFlow, SubentryFlowResult
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import selector
 
@@ -54,6 +55,7 @@ from .const import (
     CONF_CONTINUOUS,
     CONF_CONTROL,
     CONF_CURRENT,
+    CONF_CURRENT_INTERVAL,
     CONF_CURVE,
     CONF_CURVE_BOOST,
     CONF_CURVE_MAX,
@@ -142,6 +144,7 @@ from .const import (
     DEFAULT_WATER_KWH,
     DEFAULT_WATER_OFFSET,
     DEFAULT_WATER_READY_BY,
+    DEFAULT_ZAPTEC_INTERVAL,
     DOMAIN,
     ELECTROLUX,
     EVCC,
@@ -168,6 +171,7 @@ from .const import (
     SUBENTRY_CHARGER,
     SUBENTRY_CLIMATE,
     WASHER,
+    ZAPTEC,
     ZEPHYR,
 )
 from .consumers import async_get_consumers, existing_consumer
@@ -596,8 +600,70 @@ def _suggest_peblar(hass: HomeAssistant, device_id: str | None) -> dict[str, str
     return found
 
 
+# Zaptec's entities by their translation keys (HACS ``zaptec``): the charger's device, and its installation's
+# device for the available current. Only a suggestion.
+_ZAPTEC_HINTS: dict[str, tuple[str, str]] = {
+    CONF_CHARGE_SWITCH: ("button", "resume_charging"),
+    CONF_STOP: ("button", "stop_charging"),
+    CONF_CONNECTED: ("sensor", "charger_operation_mode"),
+    CONF_POWER: ("sensor", "total_charge_power"),
+    CONF_SESSION_ENERGY: ("sensor", "total_charge_power_session"),
+    CONF_ENERGY: ("sensor", "signed_meter_value"),
+}
+
+
+def _zaptec_entries(hass: HomeAssistant, device_id: str | None) -> list[er.RegistryEntry]:
+    """The entities of the Zaptec config entry the charger's device belongs to (its installation too)."""
+    device = dr.async_get(hass).async_get(device_id) if device_id else None
+    if device is None:
+        return []
+    registry = er.async_get(hass)
+    found: list[er.RegistryEntry] = []
+    for entry_id in device.config_entries:
+        found.extend(e for e in er.async_entries_for_config_entry(registry, entry_id) if e.platform == ZAPTEC)
+    return found
+
+
+def _suggest_zaptec(hass: HomeAssistant, device_id: str | None) -> dict[str, str]:
+    entries = _zaptec_entries(hass, device_id)
+    own = [e for e in entries if e.device_id == device_id and e.disabled_by is None]
+    found: dict[str, str] = {}
+    for key, (domain, translation_key) in _ZAPTEC_HINTS.items():
+        for e in own:
+            if e.domain == domain and e.translation_key == translation_key:
+                found[key] = e.entity_id
+                break
+    # The current: the installation's *available current* when it has this one charger, else the charger's own maximum.
+    chargers = {e.device_id for e in entries if e.domain == "sensor" and e.translation_key == "charger_operation_mode"}
+    wanted = "available_current" if len(chargers) <= 1 else "charger_max_current"
+    for key, translation_key in ((CONF_CURRENT, wanted), (CONF_PHASE_SWITCH, "three_to_one_phase_switch_current")):
+        for e in entries:
+            mine = e.device_id == device_id or translation_key != "charger_max_current"
+            if e.domain == "number" and e.translation_key == translation_key and e.disabled_by is None and mine:
+                found[key] = e.entity_id
+                break
+    return found
+
+
 def _charger_entity_fields(hass: HomeAssistant, adapter: str, values: dict[str, Any]) -> dict[Any, Any]:
     device = values.get(CONF_DEVICE)
+    if adapter == ZAPTEC:
+        entries = _zaptec_entries(hass, device)
+
+        def zaptec(domain: str, anywhere: bool = False) -> selector.EntitySelector:
+            ids = [e.entity_id for e in entries if e.domain == domain and (anywhere or e.device_id == device)]
+            return _entity([], include=ids)
+
+        return {
+            _req(CONF_CHARGE_SWITCH, values): zaptec("button"),
+            _req(CONF_STOP, values): zaptec("button"),
+            _opt(CONF_CURRENT, values): zaptec("number", anywhere=True),
+            _req(CONF_CONNECTED, values): zaptec("sensor"),
+            _opt(CONF_POWER, values): zaptec("sensor"),
+            _opt(CONF_SESSION_ENERGY, values): zaptec("sensor"),
+            _opt(CONF_ENERGY, values): zaptec("sensor"),
+            _opt(CONF_PHASE_SWITCH, values): zaptec("number", anywhere=True),
+        }
     if adapter == PEBLAR:
 
         def own(domain: str) -> selector.EntitySelector:
@@ -707,7 +773,7 @@ def _connected_states_field(hass: HomeAssistant, values: dict[str, Any], seen: l
 
 
 def _uses_states(adapter: str, values: dict[str, Any]) -> bool:
-    return adapter != PEBLAR and str(values.get(CONF_CONNECTED, "")).startswith("sensor.")
+    return adapter not in (PEBLAR, ZAPTEC) and str(values.get(CONF_CONNECTED, "")).startswith("sensor.")
 
 
 def _amps() -> selector.NumberSelector:
@@ -730,6 +796,16 @@ def _charger_settings_fields(values: dict[str, Any], cars: list[selector.SelectO
         vol.Required(CONF_PHASES, default=str(values.get(CONF_PHASES, DEFAULT_PHASES))): _select(("1", "3"), "phases"),
         vol.Required(CONF_MIN_A, default=values.get(CONF_MIN_A, DEFAULT_MIN_A)): _amps(),
         vol.Required(CONF_MAX_A, default=values.get(CONF_MAX_A, DEFAULT_MAX_A)): _amps(),
+        **(
+            {}
+            if external or values.get(CONF_ADAPTER) == AUTOMATION  # Control writes no current there
+            else {
+                vol.Required(
+                    CONF_CURRENT_INTERVAL,
+                    default=values.get(CONF_CURRENT_INTERVAL, DEFAULT_ZAPTEC_INTERVAL if values.get(CONF_ADAPTER) == ZAPTEC else 0),
+                ): box(0, 60, 5, "min")
+            }
+        ),
         **(
             {}
             if external  # the car's app steers it: Control never stops it anyway
@@ -795,7 +871,7 @@ def _clean_charger(base: dict[str, Any], user_input: dict[str, Any]) -> dict[str
     if str(data.get(CONF_PHASE_SWITCH) or "").split(".")[0] not in SELECT_DOMAINS:
         data.pop(CONF_PHASE_ONE, None)
         data.pop(CONF_PHASE_THREE, None)
-    for key in (CONF_PHASES, CONF_MIN_A, CONF_MAX_A, CONF_TARGET_SOC, CONF_FIXED_W, CONF_BLOCK_BATTERY_W):
+    for key in (CONF_PHASES, CONF_MIN_A, CONF_MAX_A, CONF_TARGET_SOC, CONF_FIXED_W, CONF_BLOCK_BATTERY_W, CONF_CURRENT_INTERVAL):
         if key in data:
             data[key] = int(data[key])
     for key in (CONF_TARGET_KWH, CONF_BATTERY_KWH, CONF_EFFICIENCY):
@@ -843,7 +919,7 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
             self._base = {CONF_ADAPTER: user_input[CONF_ADAPTER]}
             if user_input[CONF_ADAPTER] == EVCC:
                 return await self.async_step_evcc()
-            if user_input[CONF_ADAPTER] == PEBLAR:
+            if user_input[CONF_ADAPTER] in (PEBLAR, ZAPTEC):
                 return await self.async_step_device()
             return await self.async_step_entities()
         # More chargers at once since C9 (D4 is gone): they share the grid room and the cars.
@@ -922,12 +998,14 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
         if user_input is not None:
             self._base[CONF_DEVICE] = user_input[CONF_DEVICE]
             return await self.async_step_entities()
-        schema = vol.Schema({vol.Required(CONF_DEVICE): selector.DeviceSelector(selector.DeviceSelectorConfig(integration=PEBLAR))})
+        integration = self._base[CONF_ADAPTER]  # PEBLAR or ZAPTEC
+        schema = vol.Schema({vol.Required(CONF_DEVICE): selector.DeviceSelector(selector.DeviceSelectorConfig(integration=integration))})
         return self.async_show_form(step_id="device", data_schema=schema)
 
     async def async_step_entities(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         adapter = self._base[CONF_ADAPTER]
-        values = {**_suggest_peblar(self.hass, self._base.get(CONF_DEVICE)), **self._base}
+        suggest = _suggest_zaptec if adapter == ZAPTEC else _suggest_peblar
+        values = {**suggest(self.hass, self._base.get(CONF_DEVICE)), **self._base}
         errors: dict[str, str] = {}
         if user_input is not None:
             user_input = dict(user_input)
@@ -1014,7 +1092,7 @@ class ChargerSubentryFlow(ConfigSubentryFlow):
             if not errors:
                 return self.async_update_and_abort(entry, subentry, data=data)
         fields = _charger_entity_fields(self.hass, base[CONF_ADAPTER], values)
-        if base[CONF_ADAPTER] != PEBLAR:
+        if base[CONF_ADAPTER] not in (PEBLAR, ZAPTEC):
             seen = await async_seen_states(self.hass, values.get(CONF_CONNECTED))
             fields = {
                 **fields,

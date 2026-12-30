@@ -335,6 +335,8 @@ class ChargerRunner:
         self._written_on: bool | None = None
         self._written_solar = False
         self._written_amps: int | None = None
+        self._amps_at: datetime | None = None
+        """When Control last changed the current (for *change the current at most every*)."""
         self._written_at: datetime | None = None
         self._off_at: datetime | None = None
         self._on_since: datetime | None = None
@@ -1084,6 +1086,21 @@ class ChargerRunner:
             )
         return self._overloaded
 
+    def _hold_current(self, amps: int, now: datetime) -> bool:
+        """Keep the current Control wrote, when it changed less than *at most every* ago.
+
+        Never when the grid is over and the new current is lower: the grid comes first.
+        """
+        interval = self.charger.current_interval_min
+        written = self._written_amps
+        if not interval or written is None or amps == written or self._amps_at is None:
+            return False
+        if amps < written:
+            room = self._headroom()
+            if room is not None and room < 0:
+                return False
+        return now - self._amps_at < timedelta(minutes=interval)
+
     def _headroom(self) -> float | None:
         if not self.link.has("grid_headroom"):
             return None
@@ -1110,6 +1127,8 @@ class ChargerRunner:
         if on and self._written_on is False and self._off_at is not None and now - self._off_at < OFF_BEFORE_ON:
             on = False  # just switched off: wait a minute before starting again
         amps = min(self.fixed_a() or c.max_a, max(c.min_a, math.floor(watts / wpa))) if on else None
+        if amps is not None and self._hold_current(amps, now):
+            amps = self._written_amps  # changed too recently (cars dislike frequent changes): keep it
         self.target_w = (self.fixed_w() or amps * wpa) if amps is not None else 0
         if self.in_shadow:
             # Shadow: what it would do is in target_w; nothing is written, and nothing is ours to watch.
@@ -1119,7 +1138,7 @@ class ChargerRunner:
         if amps is not None and c.sets_current and amps != self._written_amps:
             if self.adapter.current_a() != amps:
                 await self.adapter.async_set_current(amps)
-            self._written_amps, self._written_at = amps, now
+            self._written_amps, self._written_at, self._amps_at = amps, now, now
         solar = on and self.adapter.solar
         if on != self._written_on or solar != self._written_solar:
             if self.adapter.needs_write(on):

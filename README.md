@@ -154,15 +154,18 @@ From each integration's own documentation; *?* = not yet seen with a real user. 
 | Integration | Set up as | Local / cloud |
 |---|---|---|
 | Peblar | **Peblar** | local |
+| Zaptec (HACS `zaptec`) | **Zaptec**: its resume and stop buttons, *charger operation mode* as car connected, the installation's *available current* (the charger's own maximum when the installation has more chargers), *3 to 1-phase switch current* for the phases; the current changes at most every 15 minutes | cloud |
 | OpenEVSE, NRGkick, Besen, TechnoVE, Greencell | generic: a switch (+ current number) | local |
 | Wallbox, NexBlue | generic: a switch + current number | cloud |
 | V2C Trydan | generic: *pause session* with *The switch pauses*; phases as a select | local |
 | Ohme, Silla Prism, myenergi Zappi | generic: the charging-mode **select** | cloud / local / cloud |
 | Lektrico | generic: **start and stop buttons**; *force single phase* switch | local |
 | KEBA, Easee | generic: the current as a **script** with the brand's action (`amps`); KEBA's start and stop as scripts | local / cloud |
-| OCPP, Zaptec, go-e, Alfen, Wattpilot | ? generic (switch or select + current) | varies |
+| OCPP, go-e, Alfen, Wattpilot | ? generic (switch or select + current) | varies |
 | Tesla Wall Connector | read-only: steer **the car** instead (below) | local |
 | EVCC | **EVCC** (read-only, EVCC steers) | local |
+
+**Change the current at most every** (charger setting, minutes; 0 = as often as needed, Zaptec 15): many cars dislike frequent changes of the charging current. Control then keeps the current it set until the time has passed; lowering it because the grid is over always happens at once, and starting and stopping are not held.
 
 **Through the car:** when the car's integration has a charge switch and a charging-current number, set up a generic charger with those and *car connected* from the car (or *a car is always there*). Control then steers the car instead of the charger; usually through the car's cloud, so the grid is followed more slowly.
 
