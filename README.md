@@ -280,6 +280,14 @@ For ZEPHYR Control's own panel; your own cards can use it too.
 
 The chosen start, the costs, the profile and the preview come from ZEPHYR (features `appliance_plan` and `appliance_preview`); a ZEPHYR without them gives `null` and the error `preview_unsupported`. Errors carry a `translation_key`.
 
+## Removing
+
+1. Turn on *Plan only* in the panel and wait until no device shows a boost or a lowered setpoint: Control then puts back what it changed. Removing does not put anything back.
+2. *Settings → Devices & services → ZEPHYR Control → ⋮ → Delete*. Control removes the consumers it made in ZEPHYR (`zephyr.unregister_load`). Consumers you made in ZEPHYR yourself stay.
+3. In HACS: *ZEPHYR Control → ⋮ → Remove*, then restart Home Assistant.
+
+The panel goes with the integration. Automations or dashboards that use Control's entities show them as unavailable; remove those yourself.
+
 ## Versions
 Every merge to `main` becomes a release `v<version>` with its notes (see `CHANGELOG.md`); HACS shows the version. How a pull request adds its note: `changes/README.md`.
 

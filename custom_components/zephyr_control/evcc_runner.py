@@ -110,6 +110,8 @@ class EvccRunner:
         self.plan_feedback = PlanFeedback()
         self._reported_at: datetime | None = None
         self._unreachable_since: datetime | None = None
+        self._logged_unreachable = False
+        self._logged_error = False
         self._idle_since: datetime | None = None
         self._now_start: datetime | None = None
         self._first = True
@@ -198,7 +200,13 @@ class EvccRunner:
         try:
             await self._step()
         except Exception:  # never stop Home Assistant for EVCC
-            LOGGER.exception("Reading EVCC failed")
+            if not self._logged_error:
+                LOGGER.exception("Reading EVCC failed")  # once; the next ones in the debug log
+                self._logged_error = True
+            else:
+                LOGGER.debug("Reading EVCC failed again", exc_info=True)
+        else:
+            self._logged_error = False
         finally:
             self._busy = False
 
@@ -208,8 +216,16 @@ class EvccRunner:
         try:
             state = await async_read_state(self.hass, self.source.url)
         except EvccError as err:
-            LOGGER.debug("EVCC not reachable: %s", err)
+            if not self._logged_unreachable:
+                LOGGER.warning("EVCC is not reachable: %s", err)  # once; and once when it is back
+                self._logged_unreachable = True
+            else:
+                LOGGER.debug("EVCC not reachable: %s", err)
             state = None
+        else:
+            if self._logged_unreachable:
+                LOGGER.info("EVCC is reachable again")
+                self._logged_unreachable = False
         loadpoint = read_loadpoint(state, self.source.loadpoint) if state is not None else None
         if loadpoint is None:
             self._unreachable_since = self._unreachable_since or now
