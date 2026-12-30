@@ -95,18 +95,96 @@ async def test_the_value_from_before_ends_the_boost(hass: HomeAssistant, freezer
     runner, airco, curve = await _start(hass, freezer, FOLLOW)
     await _tick(hass, freezer, 180)
     airco.set("heat", 20.0)
+    curve.set(0.0)
     for _ in range(10):
         await _tick(hass, freezer)
     assert runner.state == "blocked" and not runner.boosting
-    assert airco.writes == [21.5] and curve.writes == [3.0, 0.0]
+    assert airco.writes == [21.5] and curve.writes == [3.0]
+    assert runner.blocked_until is not None and dt_util.as_local(runner.blocked_until).hour == 0
 
 
-async def test_the_offset_from_before_ends_the_boost(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+@pytest.mark.parametrize("first", ["setpoint", "offset"])
+async def test_both_have_to_be_set_back(hass: HomeAssistant, freezer: FrozenDateTimeFactory, first: str) -> None:
+    """One of the two set back: that one is left alone, the other keeps its boost; the second one ends it."""
+    runner, airco, curve = await _start(hass, freezer, FOLLOW)
+    steps = [lambda: airco.set("heat", 20.0), lambda: curve.set(0.0)]
+    if first == "offset":
+        steps.reverse()
+    await _tick(hass, freezer, 180)
+    steps[0]()
+    for _ in range(10):
+        await _tick(hass, freezer)
+    assert runner.state == "boosting" and airco.writes == [21.5] and curve.writes == [3.0]
+    assert (airco.setpoint, curve.value) == ((20.0, 3.0) if first == "setpoint" else (21.5, 0.0))
+    steps[1]()
+    await _tick(hass, freezer)
+    assert runner.state == "blocked" and not runner.boosting
+    assert airco.setpoint == 20.0 and curve.value == 0.0
+
+
+async def test_one_set_back_stays_so_until_tomorrow(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    freezer.move_to("2026-06-01 08:00:00+00:00")
     runner, airco, curve = await _start(hass, freezer, FOLLOW)
     await _tick(hass, freezer, 180)
-    curve.set(0.0)
+    airco.set("heat", 20.0)
     await _tick(hass, freezer)
-    assert runner.state == "blocked" and airco.writes == [21.5, 20.0] and curve.writes == [3.0]
+    runner.blocks = []
+    await _tick(hass, freezer)
+    assert airco.setpoint == 20.0 and curve.value == 0.0
+
+    # A later block of the same day, also after a restart: only the offset.
+    entry: MockConfigEntry = hass.config_entries.async_entries(DOMAIN)[0]  # type: ignore[assignment]
+    await hass.config_entries.async_unload(entry.entry_id)
+    await _tick(hass, freezer, 5)
+    runner = await _setup(hass, entry=entry)
+    runner.blocks = _block()
+    await _tick(hass, freezer)
+    assert runner.state == "boosting" and airco.writes == [21.5] and curve.value == 3.0
+    runner.blocks = []
+    await _tick(hass, freezer)
+
+    freezer.tick(timedelta(days=1))
+    await _tick(hass, freezer)
+    runner.blocks = _block()
+    await _tick(hass, freezer)
+    assert airco.setpoint == 21.5 and curve.value == 3.0
+
+
+async def test_one_set_back_and_then_another_value(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    runner, airco, curve = await _start(hass, freezer, FOLLOW)
+    await _changes(hass, freezer, airco, 20.0)
+    assert airco.setpoint == 20.0
+    await _changes(hass, freezer, airco, 19.0)
+    assert runner.state == "boosting" and airco.setpoint == 20.5 and curve.writes == [3.0]
+
+
+async def test_one_set_back_and_the_other_changed(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    runner, airco, curve = await _start(hass, freezer, FOLLOW)
+    await _tick(hass, freezer, 180)
+    airco.set("heat", 20.0)
+    curve.set(1.0)
+    await _tick(hass, freezer)
+    assert runner.state == "boosting" and airco.writes == [21.5] and curve.value == 4.0
+    runner.blocks = []
+    await _tick(hass, freezer)
+    assert airco.setpoint == 20.0 and curve.value == 1.0
+
+
+async def test_the_offset_removed_after_it_was_set_back(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    runner, airco = await _airco(hass, freezer, FOLLOW_AIRCO)
+    runner._left = (dt_util.now().date().isoformat(), "heat", {2})
+    await _changes(hass, freezer, airco, 19.0)
+    assert runner.state == "boosting" and airco.setpoint == 20.5
+
+
+async def test_a_boost_mode_takes_the_set_back_value_again(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    runner, airco, curve = await _start(hass, freezer, FOLLOW)
+    await _changes(hass, freezer, airco, 20.0)
+    await runner.async_set_mode("off")
+    assert airco.setpoint == 20.0 and curve.value == 0.0
+    await runner.async_set_mode("plan")
+    await _tick(hass, freezer)
+    assert airco.setpoint == 21.5 and curve.value == 3.0
 
 
 async def test_their_own_value_set_back_ends_it_too(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:

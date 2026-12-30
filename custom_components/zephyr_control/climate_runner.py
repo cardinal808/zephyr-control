@@ -18,8 +18,9 @@ Comfort and one captain (H1–H4):
   tomorrow; what they changed stays, only what they left alone (the offset when they changed the
   setpoint, or the other way round) is put back;
 - with *boost after a change* on, Control boosts on from their value instead, and what they left
-  alone keeps its boost (never boosted twice). It still lets go when they set back the value from
-  before the boost, or change it more than ``AGAIN`` times in a block (without a daily maximum);
+  alone keeps its boost (never boosted twice). A value they set back to the one from before the
+  boost is not boosted again until tomorrow. It still lets go when they set back all of them, or
+  change it more than ``AGAIN`` times in a block (without a daily maximum);
 - the grid comes first: the boost stops when ``grid_headroom`` drops below zero;
 - no ZEPHYR, or *off*: no boost. *Shadow* shows what it would do and writes nothing.
 """
@@ -175,6 +176,11 @@ class ClimateRunner:
         self._next_try: datetime | None = None
         self._again = 0
         """Boosts after someone else's change in this block (``AGAIN``)."""
+        left = stored.get("left")
+        self._left: tuple[str, str, set[int]] = (
+            (str(left[0]), str(left[1]), {int(i) for i in left[2]}) if isinstance(left, list) and len(left) == 3 else ("", "", set())
+        )
+        """(local day, mode, parts) someone set back to the value from before a boost: not boosted again that day."""
         self._reboost = False
         """Someone else changed a part during the boost: boost that part again, from their value."""
         self._seen = not self.boosting
@@ -280,6 +286,7 @@ class ClimateRunner:
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="unknown_mode")
         self.mode = mode
         self.blocked_until = None  # a choice of the user takes the helm back
+        self._left = ("", "", set())
         self.deadline = None  # ask again (another source)
         if mode == BOOST_OFF:
             await self._clear_plan()
@@ -487,7 +494,7 @@ class ClimateRunner:
             self._set(CL_IDLE)
             return
         if not self.boosting and reading.value is not None:
-            target = self.booster.boost(reading.value)
+            target = self._target(reading.value)
             if target is None:
                 self.reason = AT_LIMIT  # already at or past the limit: nothing to gain
                 self._set(CL_IDLE)
@@ -526,17 +533,36 @@ class ClimateRunner:
         return self.climate.boost_after_change and self.booster.has_setpoint
 
     def _set_back(self, reading: Reading) -> bool:
-        """They set back the value from before the boost: they want no boost."""
+        """They set back everything that was boosted (setpoint and offset) to the value from before: they want no boost."""
         value, base, written = reading.value, self._base, self._written
         if value is None or base is None or written is None or self.booster.mode_changed(value, written):
             return False
-        return BACK in self.booster.parts(value, base, written).values()
+        return set(self.booster.parts(value, base, written).values()) == {BACK}
+
+    def _left_alone(self, mode: Any) -> set[int]:
+        """The parts someone set back today: not boosted again until tomorrow."""
+        day, of_mode, parts = self._left
+        return parts if self.follows and day == dt_util.now().date().isoformat() and of_mode == mode else set()
+
+    def _target(self, base: Value) -> Value | None:
+        """The value of a boost from ``base``, without the parts someone set back today."""
+        target, left = self.booster.boost(base), self._left_alone(base[0])
+        if target is None or not left:
+            return target
+        target = tuple(base[i] if i in left else part for i, part in enumerate(target))
+        return target if self.booster.differs(target, base) else None
 
     def _follow(self, reading: Reading) -> None:
         """What someone else set is the new value to put back; what still shows the boost keeps its own."""
         if reading.value is None or self._base is None or self._written is None:
             return
-        self._base, self._written = self.booster.follow(reading.value, self._base, self._written)
+        value = reading.value
+        back = {i for i, part in self.booster.parts(value, self._base, self._written).items() if part == BACK}
+        self._base, written = self.booster.follow(value, self._base, self._written)
+        # Set back before and now another value: theirs, so boosted again.
+        still = {i for i in self._left_alone(value[0]) if i < len(self._written) and self._written[i] == written[i]}
+        self._written = written
+        self._left = (dt_util.now().date().isoformat(), str(value[0]), still | back)
         self._reboost = True
         self._persist()
 
@@ -547,7 +573,7 @@ class ClimateRunner:
             return True
         if not reading.ready or UNKNOWN in self.booster.parts(value, base, written).values():
             return True  # a part is away: once it is back
-        target = self.booster.boost(base)
+        target = self._target(base)
         if target is None:
             self.reason = AT_LIMIT  # theirs is at or past the limit: nothing left to boost
         elif not self.booster.differs(value, target):
@@ -830,6 +856,7 @@ class ClimateRunner:
                     "entities": self.booster.entities if self.boosting else None,
                     "blocked_until": self.blocked_until.isoformat() if self.blocked_until else None,
                     "boosts": list(self._boosts),
+                    "left": [self._left[0], self._left[1], sorted(self._left[2])] if self._left[2] else None,
                     **self.avoider.store(),
                 }
             )

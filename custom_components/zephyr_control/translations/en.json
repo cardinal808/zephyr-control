@@ -722,7 +722,7 @@
             "max_boosts_per_day": "Empty: no limit, except for integrations whose cloud counts every call in a daily quota (Viessmann, tado: 4). Each boost writes twice (up and back).",
             "avoid_shortest_min": "An expensive moment shorter than this is skipped: off for so short is not worth it. 0 = every red quarter.",
             "avoid_join_min": "Expensive moments at most this many minutes apart become one block: the airco stays off instead of going on in between. 0 = do not join.",
-            "boost_after_change": "On: when someone changes the setpoint or offset during a boost, Control boosts on from the new value, instead of leaving the device alone until tomorrow. What was not changed is not boosted twice, and after the boost the new value comes back. Set back the value from before the boost to stop it until tomorrow. Counts as a boost for the daily maximum; without one, at most three times in a block."
+            "boost_after_change": "On: when someone changes the setpoint or offset during a boost, Control boosts on from the new value, instead of leaving the device alone until tomorrow. What was not changed is not boosted twice, and after the boost the new value comes back. Set back the value from before the boost to stop it until tomorrow; with an offset, set back both (one set back stays so until tomorrow, the other keeps its boost). Counts as a boost for the daily maximum; without one, at most three times in a block."
           }
         },
         "climate": {
@@ -775,7 +775,7 @@
             "max_boosts_per_day": "Empty: no limit, except for integrations whose cloud counts every call in a daily quota (Viessmann, tado: 4). Each boost writes twice (up and back).",
             "avoid_shortest_min": "An expensive moment shorter than this is skipped: off for so short is not worth it. 0 = every red quarter.",
             "avoid_join_min": "Expensive moments at most this many minutes apart become one block: the airco stays off instead of going on in between. 0 = do not join.",
-            "boost_after_change": "On: when someone changes the setpoint or offset during a boost, Control boosts on from the new value, instead of leaving the device alone until tomorrow. What was not changed is not boosted twice, and after the boost the new value comes back. Set back the value from before the boost to stop it until tomorrow. Counts as a boost for the daily maximum; without one, at most three times in a block."
+            "boost_after_change": "On: when someone changes the setpoint or offset during a boost, Control boosts on from the new value, instead of leaving the device alone until tomorrow. What was not changed is not boosted twice, and after the boost the new value comes back. Set back the value from before the boost to stop it until tomorrow; with an offset, set back both (one set back stays so until tomorrow, the other keeps its boost). Counts as a boost for the daily maximum; without one, at most three times in a block."
           }
         },
         "water_heater": {
