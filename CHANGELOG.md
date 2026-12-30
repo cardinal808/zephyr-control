@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 0.1.119 — A boiler on a switch: holiday mode and a minimum water temperature
+- A boiler (or heat pump) steered by a *Switch* can now use a switch that stops heating, like a holiday mode: tick *On = do not heat*, and Control turns it off in ZEPHYR's blocks and on again after. The card shows whether it heats.
+- The switch may also be a light entity.
+- A boiler on a switch can have a water temperature sensor and a minimum: below it, Control heats outside a block too, until it is 2 °C above it. The card says so. Grid protection still comes first, and a switch changed by someone else is left alone.
+- Leave *ZEPHYR switches the plug* off in ZEPHYR for the same switch.
+
 ### 0.1.118 — Local integrations for Bosch, Siemens, Neff and Miele appliances
 - **Home Connect Local / Direct** (HACS, `homeconnect_ws`): Control starts Bosch, Siemens and Neff appliances over the local network. It presses the appliance's *Start program* button, or calls `homeconnect_ws.start_program` when there is none, and confirms through *Operation state*. Enable the *Remote start allowed* entity: the integration ships it disabled, and without it Control cannot check that the appliance is ready.
 - **Miele@LAN** (HACS, `miele_lan`): Control starts Miele appliances over the local network with their *Start* button, after *Mobile start* is on and the door is closed.
