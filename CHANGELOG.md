@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### 0.1.124 — Keep boosting after a change by hand
+- New setting *Keep boosting after a change by hand* for heating and cooling with a setpoint, and for hot water (off by default). When someone changes the setpoint or the heating curve offset during a boost, Control no longer leaves the device alone until tomorrow, but boosts on from the new value. After the boost, the new value comes back.
+- Never a boost on top of a boost: change only the setpoint, and the offset keeps the boost it already has, and the other way round.
+- To stop a boost, set back the value from before it: Control then leaves the device alone until tomorrow. No need to choose *Off*. With a heating curve offset, set back both; set back only one, and that one is not boosted again until tomorrow while the other keeps its boost.
+- The limits, the grid protection and *Boosts per day at most* keep working; each new boost counts. Without a daily maximum, Control boosts again at most three times in a block and then lets go until tomorrow, so it does not fight a schedule or automation.
+- A device that is switched off stays off.
+
 ### 0.1.123 — Admin rights for taking over, quieter logs, and how to remove Control
 - *Take over* (adding a device from ZEPHYR to Control) now needs an admin, like the diagnostics. Following the panel and steering devices stay open to every user, like Home Assistant's own entities.
 - When EVCC cannot be reached, Control logs it once as a warning and once when it is back, instead of only in the debug log; a repeating read error is logged once.
