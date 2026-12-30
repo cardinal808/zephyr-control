@@ -1,4 +1,0 @@
-### Zaptec chargers, and changing the current at most every so many minutes
-
-- New charger brand **Zaptec** (HACS integration `zaptec`, cloud). Pick the charger's device and Control suggests its entities: the resume and stop buttons, *charger operation mode* as car connected (no states to choose), power and energy, the installation's *available current*, and *3 to 1-phase switch current* for one or three phases. With more chargers on one installation, Control suggests each charger's own maximum current instead, because the installation's current would steer them all.
-- New charger setting **Change the current at most every** (minutes; 0 = as often as needed, 15 for Zaptec): many cars dislike frequent changes of the charging current. Control keeps the current it set until the time has passed. Lowering it because the grid is over always happens at once, and starting and stopping are not held.
