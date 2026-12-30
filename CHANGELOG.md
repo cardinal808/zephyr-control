@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.1.118 — Local integrations for Bosch, Siemens, Neff and Miele appliances
+- **Home Connect Local / Direct** (HACS, `homeconnect_ws`): Control starts Bosch, Siemens and Neff appliances over the local network. It presses the appliance's *Start program* button, or calls `homeconnect_ws.start_program` when there is none, and confirms through *Operation state*. Enable the *Remote start allowed* entity: the integration ships it disabled, and without it Control cannot check that the appliance is ready.
+- **Miele@LAN** (HACS, `miele_lan`): Control starts Miele appliances over the local network with their *Start* button, after *Mobile start* is on and the door is closed.
+- For a brand device, Control no longer suggests an entity that is disabled.
+
 ### 0.1.117 — The message after the last boost of the day fits every device
 - "Boosted enough today" spoke of the air conditioner's cloud, also on a heat pump or boiler and when you had set the daily maximum yourself. It now names the maximum: "the daily maximum (4) is reached".
 
