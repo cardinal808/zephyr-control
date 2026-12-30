@@ -16,6 +16,13 @@ entities, as documented on home-assistant.io), never its code.
   needs a power sensor and presses only while it shows the appliance stands still, never twice on
   a guess. Ready = *Remote start* on, the door closed (dishwasher) and the button available; runs =
   the power sensor.
+- **Home Connect Local / Direct** (HACS, ``homeconnect_ws``; Bosch, Siemens, Neff over the local
+  network): presses the appliance's *Start program* button, or without one calls
+  ``homeconnect_ws.start_program`` (the selected program); ready = *Remote start allowed* on and the
+  door closed; runs = *Operation state* ``run`` (or delayed start; spelled ``delayedstart`` or
+  ``delayed_start`` depending on the version) or the power sensor.
+- **Miele@LAN** (HACS, ``miele_lan``): presses the appliance's *Start* button, like Miele's own
+  integration; ready = *Mobile start* on and the door closed; runs = the power sensor.
 - **Smart plug**: switches the plug on (the appliance starts by itself when it gets power); runs =
   the power sensor.
 - **Generic**: the user's own entities (a button, switch or script to start; optionally a ready
@@ -30,7 +37,7 @@ from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UN
 from homeassistant.core import HomeAssistant
 
 from .appliances import Appliance
-from .const import ELECTROLUX, GENERIC, HOME_CONNECT, LG_THINQ, MIELE, PLUG
+from .const import ELECTROLUX, GENERIC, HOME_CONNECT, HOME_CONNECT_LOCAL, LG_THINQ, MIELE, MIELE_LAN, PLUG
 
 NOT_READY_UNAVAILABLE: Final = "unavailable"
 NOT_READY_REMOTE_START_OFF: Final = "remote_start_off"
@@ -46,6 +53,11 @@ HOME_CONNECT_NOT_RUNNING: Final = frozenset({"inactive", "ready", "pause", "acti
 _GONE: Final = (None, STATE_UNAVAILABLE, STATE_UNKNOWN)
 _MISSING: Final = (None, STATE_UNAVAILABLE)
 """For a start button or script: ``unknown`` is the normal state of a button never pressed."""
+
+
+def _plain(state: str | None) -> str | None:
+    """``Delayed Start``, ``delayed_start`` and ``delayedstart`` alike: the spelling changed between versions."""
+    return None if state is None else state.lower().replace("_", "").replace(" ", "")
 
 
 class Adapter:
@@ -73,7 +85,7 @@ class Adapter:
         if a.door_entity is not None:
             door = self._state(a.door_entity)
             # binary_sensor (door class): on = open; Home Connect's sensor: open/closed/locked.
-            if door in (STATE_ON, "open"):
+            if _plain(door) in (STATE_ON, "open"):
                 return NOT_READY_DOOR_OPEN
         return None
 
@@ -125,6 +137,31 @@ class HomeConnectAdapter(Adapter):
         return None
 
 
+class HomeConnectLocalAdapter(Adapter):
+    def readiness(self) -> str | None:
+        reason = super().readiness()
+        if reason is not None:
+            return reason
+        if self.appliance.start_entity is not None and self._state(self.appliance.start_entity) in _MISSING:
+            return NOT_READY_START_UNAVAILABLE
+        return None
+
+    async def async_start(self) -> None:
+        a = self.appliance
+        if a.start_entity is not None:
+            await self.hass.services.async_call("button", "press", {"entity_id": a.start_entity}, blocking=True)
+            return
+        await self.hass.services.async_call(HOME_CONNECT_LOCAL, "start_program", {"device_id": a.device_id}, blocking=True)
+
+    def _status_running(self) -> bool | None:
+        status = _plain(self._state(self.appliance.status_entity))
+        if status in HOME_CONNECT_RUNNING:
+            return True
+        if status in HOME_CONNECT_NOT_RUNNING:
+            return False
+        return None
+
+
 class MieleAdapter(Adapter):
     def readiness(self) -> str | None:
         reason = super().readiness()
@@ -141,6 +178,10 @@ class MieleAdapter(Adapter):
 
 class ElectroluxAdapter(MieleAdapter):
     """Like Miele: a start button that the integration offers while the appliance accepts a start."""
+
+
+class MieleLanAdapter(MieleAdapter):
+    """Miele@LAN: the same as Miele's own integration (Start button, Mobile start, door), over the LAN."""
 
 
 class LgThinqAdapter(MieleAdapter):
@@ -193,7 +234,9 @@ class GenericAdapter(Adapter):
 
 ADAPTER_CLASSES: Final[dict[str, type[Adapter]]] = {
     HOME_CONNECT: HomeConnectAdapter,
+    HOME_CONNECT_LOCAL: HomeConnectLocalAdapter,
     MIELE: MieleAdapter,
+    MIELE_LAN: MieleLanAdapter,
     ELECTROLUX: ElectroluxAdapter,
     LG_THINQ: LgThinqAdapter,
     PLUG: PlugAdapter,

@@ -58,11 +58,13 @@ from .const import (
     ELECTROLUX,
     HEAT_PUMP,
     HOME_CONNECT,
+    HOME_CONNECT_LOCAL,
     IMPORTED_STORAGE_KEY,
     KINDS,
     LG_THINQ,
     LOGGER,
     MIELE,
+    MIELE_LAN,
     MODE_SHADOW,
     PLUG,
     STORAGE_VERSION,
@@ -167,7 +169,14 @@ async def async_tell(hass: HomeAssistant, names: list[str]) -> None:
     persistent_notification.async_create(hass, template.format(names=", ".join(names)), title=title, notification_id=f"{DOMAIN}_taken_over")
 
 
-_BRANDS: dict[str, str] = {"home_connect": HOME_CONNECT, "miele": MIELE, "electrolux": ELECTROLUX, "lg_thinq": LG_THINQ}
+_BRANDS: dict[str, str] = {
+    "home_connect": HOME_CONNECT,
+    HOME_CONNECT_LOCAL: HOME_CONNECT_LOCAL,
+    "miele": MIELE,
+    MIELE_LAN: MIELE_LAN,
+    "electrolux": ELECTROLUX,
+    "lg_thinq": LG_THINQ,
+}
 """The integration of a brand device → Control's adapter for it."""
 
 

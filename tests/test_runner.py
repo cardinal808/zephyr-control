@@ -363,6 +363,85 @@ async def test_electrolux_presses_its_start_button(hass: HomeAssistant, freezer:
     assert runner.state == "running"
 
 
+async def test_home_connect_local_presses_its_start_button(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """Remote start allowed and the door, then Start program; Delayed Start in either spelling counts as started."""
+    Zephyr(hass)
+    hass.states.async_set("button.test_start_program", "unknown")
+    hass.states.async_set("binary_sensor.test_remote_start_allowed", "off")
+    hass.states.async_set("binary_sensor.test_door_state", "off")
+    hass.states.async_set("sensor.test_operation_state", "ready")
+    data = {
+        "kind": "washer",
+        "adapter": "homeconnect_ws",
+        "zephyr_appliance": "Wasmachine",
+        "device_id": "test-device",
+        "start_entity": "button.test_start_program",
+        "ready_entity": "binary_sensor.test_remote_start_allowed",
+        "door_entity": "binary_sensor.test_door_state",
+        "status_entity": "sensor.test_operation_state",
+    }
+    runner = await _setup(hass, data)
+    press = async_mock_service(hass, "button", "press")
+    _fire(hass, "Wasmachine")
+    await hass.async_block_till_done()
+    assert runner.reason == "remote_start_off" and not press
+    hass.states.async_set("binary_sensor.test_remote_start_allowed", "on")
+    await _later(hass, freezer, timedelta(seconds=30))
+    assert [c.data["entity_id"] for c in press] == ["button.test_start_program"] and runner.state == "starting"
+    hass.states.async_set("sensor.test_operation_state", "delayed_start")
+    await _later(hass, freezer, timedelta(seconds=15))
+    assert runner.state == "running"
+
+
+async def test_home_connect_local_without_a_button_calls_start_program(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    Zephyr(hass)
+    hass.states.async_set("sensor.test_operation_state", "ready")
+    data = {
+        "kind": "washer",
+        "adapter": "homeconnect_ws",
+        "zephyr_appliance": "Wasmachine",
+        "device_id": "test-device",
+        "status_entity": "sensor.test_operation_state",
+    }
+    runner = await _setup(hass, data)
+    start = async_mock_service(hass, "homeconnect_ws", "start_program")
+    _fire(hass, "Wasmachine")
+    await hass.async_block_till_done()
+    assert [c.data for c in start] == [{"device_id": "test-device"}] and runner.state == "starting"
+    hass.states.async_set("sensor.test_operation_state", "run")
+    await _later(hass, freezer, timedelta(seconds=15))
+    assert runner.state == "running"
+
+
+async def test_miele_lan_presses_start_with_mobile_start_on(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    Zephyr(hass)
+    hass.states.async_set("button.test_start_process", "unknown")
+    hass.states.async_set("binary_sensor.test_mobile_start", "on")
+    hass.states.async_set("binary_sensor.test_door_open", "on")
+    hass.states.async_set("sensor.test_power", "0", {"unit_of_measurement": "W"})
+    data = {
+        "kind": "dryer",
+        "adapter": "miele_lan",
+        "zephyr_appliance": "Droger",
+        "device_id": "test-device",
+        "start_entity": "button.test_start_process",
+        "ready_entity": "binary_sensor.test_mobile_start",
+        "door_entity": "binary_sensor.test_door_open",
+        "power_entity": "sensor.test_power",
+    }
+    runner = await _setup(hass, data, "Droger")
+    press = async_mock_service(hass, "button", "press")
+    _fire(hass, "Droger")
+    await hass.async_block_till_done()
+    assert runner.reason == "door_open" and not press
+    hass.states.async_set("binary_sensor.test_door_open", "off")
+    await _later(hass, freezer, timedelta(seconds=30))
+    assert [c.data["entity_id"] for c in press] == ["button.test_start_process"] and runner.state == "starting"
+    hass.states.async_set("sensor.test_power", "2000", {"unit_of_measurement": "W"})
+    await _later(hass, freezer, timedelta(seconds=15))
+    assert runner.state == "running"
+
+
 async def test_lg_presses_only_while_it_stands_still(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
     Zephyr(hass)
     hass.states.async_set("button.test_operation", "unknown")

@@ -1012,6 +1012,8 @@
         "home_connect": "Home Connect (Bosch, Siemens, Neff, Gaggenau)",
         "miele": "Miele",
         "electrolux": "Electrolux, AEG",
+        "homeconnect_ws": "Home Connect Local / Direct (Bosch, Siemens, Neff; lokaal)",
+        "miele_lan": "Miele@LAN (lokaal)",
         "lg_thinq": "LG ThinQ",
         "plug": "Slimme stekker",
         "generic": "Andere integratie (kies de entiteiten)"

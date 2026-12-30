@@ -255,3 +255,71 @@ async def test_pick_the_zephyr_appliance_from_its_list(hass: HomeAssistant) -> N
     assert appliance.zephyr_appliance == "z-wash"
     # ZEPHYR's events carry the id too: a rename in ZEPHYR does not break the link.
     assert appliance.matches("Washing machine (renamed)", "z-wash") and not appliance.matches("Wasmachine", "z-dish")
+
+
+async def test_a_home_connect_local_appliance_gets_its_entities_suggested(hass: HomeAssistant) -> None:
+    """Home Connect Local / Direct (homeconnect_ws): its translation keys; a disabled entity is not suggested."""
+    brand = MockConfigEntry(domain="homeconnect_ws")
+    brand.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(config_entry_id=brand.entry_id, identifiers={("homeconnect_ws", "test")})
+    registry = er.async_get(hass)
+    for domain, uid in (
+        ("button", "button_abort_program"),
+        ("button", "button_start_program"),
+        ("binary_sensor", "binary_sensor_door_not_lockable"),
+        ("binary_sensor", "binary_sensor_door_state"),
+        ("binary_sensor", "binary_remote_start_allowed"),
+        ("sensor", "sensor_door_state"),
+        ("sensor", "sensor_operation_state"),
+    ):
+        registry.async_get_or_create(domain, "homeconnect_ws", f"test-{uid}", config_entry=brand, device_id=device.id, translation_key=uid)
+    # As the integration ships it: Remote start allowed disabled.
+    registry.async_update_entity(
+        "binary_sensor.homeconnect_ws_test_binary_remote_start_allowed", disabled_by=er.RegistryEntryDisabler.INTEGRATION
+    )
+    entry = _entry(hass)
+    await _setup(hass, entry)
+    flows = hass.config_entries.subentries
+    result = await flows.async_init((entry.entry_id, SUBENTRY_APPLIANCE), context={"source": "user"})
+    result = await flows.async_configure(result["flow_id"], {"name": "Vaatwasser", "kind": "dishwasher", "adapter": "homeconnect_ws"})
+    result = await flows.async_configure(result["flow_id"], {"zephyr_appliance": "Vaatwasser", "device_id": device.id})
+    assert result["step_id"] == "entities"
+    suggested = {str(k): k.description["suggested_value"] for k in result["data_schema"].schema if k.description}
+    assert suggested == {
+        "start_entity": "button.homeconnect_ws_test_button_start_program",
+        "door_entity": "binary_sensor.homeconnect_ws_test_binary_sensor_door_state",
+        "status_entity": "sensor.homeconnect_ws_test_sensor_operation_state",
+    }
+    result = await flows.async_configure(result["flow_id"], suggested)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
+async def test_a_miele_lan_appliance_gets_its_entities_suggested(hass: HomeAssistant) -> None:
+    brand = MockConfigEntry(domain="miele_lan")
+    brand.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(config_entry_id=brand.entry_id, identifiers={("miele_lan", "test")})
+    registry = er.async_get(hass)
+    for domain, uid in (
+        ("button", "wake"),
+        ("button", "stop_process"),
+        ("button", "start_process"),
+        ("binary_sensor", "smart_grid"),
+        ("binary_sensor", "mobile_start"),
+        ("binary_sensor", "door_open"),
+        ("sensor", "status"),
+    ):
+        registry.async_get_or_create(domain, "miele_lan", f"test-{uid}", config_entry=brand, device_id=device.id, translation_key=uid)
+    entry = _entry(hass)
+    await _setup(hass, entry)
+    flows = hass.config_entries.subentries
+    result = await flows.async_init((entry.entry_id, SUBENTRY_APPLIANCE), context={"source": "user"})
+    result = await flows.async_configure(result["flow_id"], {"name": "Wasmachine", "kind": "washer", "adapter": "miele_lan"})
+    result = await flows.async_configure(result["flow_id"], {"zephyr_appliance": "Wasmachine", "device_id": device.id})
+    suggested = {str(k): k.description["suggested_value"] for k in result["data_schema"].schema if k.description}
+    assert suggested == {
+        "start_entity": "button.miele_lan_test_start_process",
+        "ready_entity": "binary_sensor.miele_lan_test_mobile_start",
+        "door_entity": "binary_sensor.miele_lan_test_door_open",
+    }
+    result = await flows.async_configure(result["flow_id"], suggested)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
