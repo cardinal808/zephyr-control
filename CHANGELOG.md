@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.1.123 — Admin rights for taking over, quieter logs, and how to remove Control
+- *Take over* (adding a device from ZEPHYR to Control) now needs an admin, like the diagnostics. Following the panel and steering devices stay open to every user, like Home Assistant's own entities.
+- When EVCC cannot be reached, Control logs it once as a warning and once when it is back, instead of only in the debug log; a repeating read error is logged once.
+- The README says how to remove Control.
+
 ### 0.1.122 — Heat pump: a raised heating curve offset no longer stays behind after you take over
 - When you changed the setpoint of a heat pump during a boost, Control let go of everything and the raised heating curve offset stayed, although nobody had changed it. Control now puts the offset back and leaves your setpoint alone. The other way round too: change the offset, and the raised setpoint goes back.
 - The offset also goes back when you switch the heat pump off or to another mode during a boost. The setpoint then stays as it is.
