@@ -376,6 +376,9 @@ CONF_MAX_BOOSTS: Final = "max_boosts_per_day"
 QUOTA_PLATFORMS: Final = {"vicare": 4, "tado": 4}
 """Integrations whose cloud counts every call in a daily quota: their default limit of boosts per day."""
 
+CONF_BOOST_AFTER_CHANGE: Final = "boost_after_change"
+"""Someone else changes the setpoint or offset during a boost: boost from their value instead of letting go."""
+
 # EVCC as the hands of ZEPHYR's plan: who steers an EVCC loadpoint.
 CONF_EVCC_CAPTAIN: Final = "evcc_captain"
 CONF_EVCC_API_KEY: Final = "evcc_api_key"
