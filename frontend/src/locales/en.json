@@ -462,7 +462,7 @@
       "lowering": "Lowered: power expensive"
     },
     "note": {
-      "blocked": "Changed by you. Control waits until tomorrow and sets nothing back.",
+      "blocked": "Changed by you. Control waits until tomorrow and leaves your change alone.",
       "other_state_sg": "In another state ({n}, {state}) — Control does nothing until it is back on normal.",
       "other_state_switch": "Already switched on by someone else — Control does nothing.",
       "other_captain": "Someone else controls this device. Choose a mode to take over.",

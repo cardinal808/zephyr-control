@@ -14,8 +14,9 @@ Comfort and one captain (H1–H4):
   written, kept over a restart, and forgotten only once the device shows it again (a device that is
   away or a write that fails: tried again later);
 - after a restart nothing is decided on a device or ZEPHYR that is still starting (``SETTLE``);
-- someone else changes the setpoint or the mode during a boost → no boosting until tomorrow, and
-  nothing is put back;
+- someone else changes the setpoint, the offset or the mode during a boost → no boosting until
+  tomorrow; what they changed stays, only what they left alone (the offset when they changed the
+  setpoint, or the other way round) is put back;
 - the grid comes first: the boost stops when ``grid_headroom`` drops below zero;
 - no ZEPHYR, or *off*: no boost. *Shadow* shows what it would do and writes nothing.
 """
@@ -348,6 +349,7 @@ class ClimateRunner:
             return
         if self.blocked_until is not None:
             if now < self.blocked_until:
+                await self._end(reading)  # what the other left alone and is not back yet
                 self._set(CL_BLOCKED)
                 return
             self.blocked_until = None
@@ -360,10 +362,11 @@ class ClimateRunner:
             self._set(CL_IDLE if self.restoring else CL_BOOSTING)
             return
         if self.boosting and not self.restoring and self._foreign(reading):
-            # Someone else changed it during the boost: hands off until tomorrow, nothing put back (H4).
+            # Someone else changed it during the boost: hands off until tomorrow, theirs is not put back (H4).
             self.blocked_until = dt_util.as_utc(dt_util.start_of_local_day() + timedelta(days=1))
+            self._hand_over(reading, now)
+            await self._end(reading)
             self.reason = OTHER_CAPTAIN
-            self._let_go()
             self._set(CL_BLOCKED)
             return
         if reading.value is None:
@@ -503,28 +506,27 @@ class ClimateRunner:
             self._let_go()
             return True
         now = dt_util.utcnow()
-        first = not self.restoring
-        if first:
+        if self._taken_over(reading, base, written, now):
+            self._hand_over(reading, now)
+            return await self._end(reading)
+        if not self.restoring:
             self._start_restoring(now)
-        if await self._put_back(reading, base, written, now, first):
+        if await self._put_back(reading, base, written, now):
             self._let_go()
             return True
         self.reason = self.reason or WAITING_DEVICE
         return False
 
-    async def _put_back(self, reading: Reading, base: Value, written: Value, now: datetime, first: bool) -> bool:
+    async def _put_back(self, reading: Reading, base: Value, written: Value, now: datetime) -> bool:
         value = reading.value
         if value is None:
             return False
-        if self.booster.mode_changed(value, written):
+        if self.booster.bound_to_mode(value, written):
             # Off: wait until it is on again (some devices switch on by a setpoint). Another mode: someone else's.
             return not (self.booster.is_off(value) or (not self._seen and self.settling(now)))
         parts = self.booster.parts(value, base, written)
-        if THEIRS in parts.values():
-            if not self._seen and self.settling(now):
-                return False  # just started: it may still show a default
-            if first:
-                return True  # someone else changed it during the boost: theirs (H4)
+        if THEIRS in parts.values() and not self._seen and self.settling(now):
+            return False  # just started: it may still show a default
         if WRITTEN not in parts.values() and UNKNOWN not in parts.values():
             # Shows the values from before. Right after a boost its cloud may still have to carry that out.
             late = BACK in parts.values() and self._tries == 0 and self._written_at is not None
@@ -543,6 +545,25 @@ class ClimateRunner:
             return False
         left = self.booster.parts(shown, base, written).values()
         return WRITTEN not in left and UNKNOWN not in left
+
+    def _taken_over(self, reading: Reading, base: Value, written: Value, now: datetime) -> bool:
+        """The boost ends, but someone else changed the mode or a value during it: that is theirs (H4)."""
+        value = reading.value
+        if value is None or (not self._seen and self.settling(now)):
+            return False  # away, or just started: it may still show a default
+        if self.booster.bound_to_mode(value, written):
+            return not self.booster.is_off(value)
+        return not self.restoring and THEIRS in self.booster.parts(value, base, written).values()
+
+    def _hand_over(self, reading: Reading, now: datetime) -> None:
+        """Someone else steers: what they changed stays, what they left alone is still Control's to put back."""
+        value, base, written = reading.value, self._base, self._written
+        kept = self.booster.untouched(value, base, written) if value is not None and base is not None and written is not None else None
+        if kept is None:
+            self._let_go()
+            return
+        self._base, self._written = kept
+        self._start_restoring(now)
 
     def _start_restoring(self, now: datetime) -> None:
         self.restoring, self._restoring_since = True, now
