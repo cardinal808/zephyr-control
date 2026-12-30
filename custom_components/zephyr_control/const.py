@@ -338,6 +338,8 @@ CONF_SELF_BALANCING: Final = "balances_load_itself"
 READY_BY_DAYS: Final = ("ready_by_mon", "ready_by_tue", "ready_by_wed", "ready_by_thu", "ready_by_fri", "ready_by_sat", "ready_by_sun")
 """A charger's week: *ready by* per weekday (Monday first); none set = ``ready_by`` every day, empty = no departure."""
 CONF_KEEP_ON_FULL: Final = "keep_on_when_full"
+CONF_FULL_A: Final = "full_current"
+"""With *leave on when full*: the current after the goal (empty: the least current)."""
 """Leave charging on once the goal is reached: the car tops itself up and can precondition."""
 REQUEST_OFF: Final = "off"
 REQUEST_CHARGE: Final = "charge"

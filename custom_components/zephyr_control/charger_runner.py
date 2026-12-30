@@ -713,8 +713,8 @@ class ChargerRunner:
         wanted = self._wanted_w(now, remaining)
         done = self.mode in (CHARGE_PLAN, CHARGE_SOLAR) and remaining <= 0.05
         if done and self.charger.keep_on_full:
-            # Leave it on: the car tops itself up and can precondition (at the least power; the grid still rules).
-            wanted = self._min_w()
+            # Leave it on: the car tops itself up and can precondition (the grid still rules).
+            wanted = self._full_w()
         self.adapter.solar = self.mode == CHARGE_SOLAR and self.charger.follows_solar
         if self.adapter.solar and remaining > 0.05:
             wanted = self._min_w()  # the charger follows the sun itself: Control only asks for *solar*
@@ -981,6 +981,13 @@ class ChargerRunner:
         """The least power to plan with: a fixed current plans with exactly that."""
         fixed = self.fixed_w()
         return fixed if fixed else (self.fixed_a() or self.charger.min_a) * self._wpa()
+
+    def _full_w(self) -> int:
+        """After the goal with *leave on when full*: its own current, else the least; a fixed current comes first."""
+        full_a = self.charger.full_a
+        if full_a is None or self.fixed_w() or self.fixed_a():
+            return self._min_w()
+        return min(max(full_a, self.charger.min_a), self.charger.max_a) * self._wpa()
 
     def _max_w(self) -> int:
         fixed = self.fixed_w()
