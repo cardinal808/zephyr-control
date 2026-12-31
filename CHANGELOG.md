@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.1.126 — Appliances: no "started by someone else" during Control's own run, and the right end time
+- When ZEPHYR fires a start again for an appliance that Control already started and that is still running (ZEPHYR re-planned the run), Control leaves the run alone. The log no longer shows a second start "by someone else".
+- Home Connect and Home Connect Local / Direct: a run counts as done as soon as the appliance reports *Finished*, instead of 10 minutes later.
+- The log shows a run as done at the moment it stopped, not when Control was sure.
+
 ### 0.1.125 — Keep boosting after a change: the card says why Control lets go
 - With *Keep boosting after a change by hand*, the card now says why Control waits until tomorrow: changed three times by something else (likely a schedule or automation), or set back by you. The reason stays for as long as it waits, also over a restart.
 - When something keeps changing a device during a boost, Control also sends one notification per device per day.
