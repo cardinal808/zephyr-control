@@ -48,10 +48,11 @@ class ActivityLog:
         energy_kwh: float | None = None,
         cost_eur: float | None = None,
         saved_eur: float | None = None,
+        at: datetime | None = None,
     ) -> None:
         self.lines.append(
             {
-                "at": dt_util.utcnow().isoformat(),
+                "at": (at or dt_util.utcnow()).isoformat(),
                 "id": appliance_id,
                 "event": event,
                 "by": by,

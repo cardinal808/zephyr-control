@@ -340,6 +340,10 @@ class ApplianceRunner:
     def _on_zephyr_start(self, event: Event[Any]) -> None:
         if not self.appliance.matches(event.data.get("appliance"), event.data.get("appliance_id")):
             return
+        if self.state in (STATE_STARTING, STATE_RUNNING):
+            # A start while the run Control started is still going: the same run (ZEPHYR re-planned it), not a new one.
+            LOGGER.debug("ZEPHYR's start for %s ignored: its run is still going", self.appliance.name)
+            return
         planned = _parse(event.data.get("start")) or dt_util.utcnow()
         if self.runs:
             self.runs.pop(0)  # ZEPHYR starts the runs in order: this is the first; the rest come after it
@@ -449,7 +453,8 @@ class ApplianceRunner:
             self._stopped_since = None
         elif self._stopped_since is None:
             self._stopped_since = now
-        elif now - self._stopped_since >= DONE_AFTER:
+        if not running and (self.adapter.finished() or now - (self._stopped_since or now) >= DONE_AFTER):
+            # Done: the appliance says so, or it stood still long enough (a dishwasher pauses while drying).
             self.last_finished = self._stopped_since
             if self._on_finished is not None:
                 self._on_finished(self)
@@ -507,6 +512,7 @@ class ApplianceRunner:
             self.log.add(
                 self.appliance.id,
                 "done",
+                at=self.last_finished,  # when it stopped, not when Control was sure
                 energy_kwh=self._run_kwh if measured else None,
                 cost_eur=self._run_cost if measured else None,
                 saved_eur=saved,
