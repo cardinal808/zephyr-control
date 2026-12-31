@@ -100,6 +100,10 @@ class Adapter:
             return None
         return any(votes)
 
+    def finished(self) -> bool:
+        """The appliance itself says the program is finished (only where its status tells it)."""
+        return False
+
     def power_w(self) -> float | None:
         """The power sensor in W (a kW sensor converted), or None."""
         a = self.appliance
@@ -125,6 +129,9 @@ class Adapter:
 
 
 class HomeConnectAdapter(Adapter):
+    def finished(self) -> bool:
+        return _plain(self._state(self.appliance.status_entity)) == "finished"
+
     async def async_start(self) -> None:
         await self.hass.services.async_call(HOME_CONNECT, "start_selected_program", {"device_id": self.appliance.device_id}, blocking=True)
 
@@ -152,6 +159,9 @@ class HomeConnectLocalAdapter(Adapter):
             await self.hass.services.async_call("button", "press", {"entity_id": a.start_entity}, blocking=True)
             return
         await self.hass.services.async_call(HOME_CONNECT_LOCAL, "start_program", {"device_id": a.device_id}, blocking=True)
+
+    def finished(self) -> bool:
+        return _plain(self._state(self.appliance.status_entity)) == "finished"
 
     def _status_running(self) -> bool | None:
         status = _plain(self._state(self.appliance.status_entity))
