@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### 0.1.128 — Appliances: the chosen program's duration goes to ZEPHYR
+- New optional appliance entity *Program duration*: a sensor with the duration of the chosen program, or its finish time. Control passes it to ZEPHYR when planning (needs a ZEPHYR with `appliance_minutes`), so the plan uses the real length of this program, for example a long eco program, instead of the learned one. Home Connect Local / Direct suggests its *Remaining program time*.
+
 ### 0.1.127 — Appliances: plan by itself when ready
 - New appliance setting *Plan by itself when ready*, with *Not before* and the days. As soon as you turn on remote start on the appliance (and the door is closed), Control asks ZEPHYR for a run: not before that time and finished by *Ready by*. Ready later than *Not before*, it may start at once. So a dishwasher loaded in the evening runs at the cheapest moment of the night without choosing anything in the panel.
 - It plans once each time the appliance becomes ready: cancel the plan and Control waits until it is ready again. It needs a remote start entity (Home Connect, Miele, LG, Electrolux).
