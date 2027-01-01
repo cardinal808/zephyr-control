@@ -250,6 +250,7 @@
             "device_id": "Device",
             "switch_entity": "Switch (smart plug)",
             "power_entity": "Power sensor",
+            "duration_entity": "Program duration",
             "done_by": "Finished by",
             "auto_plan": "Plan by itself when ready",
             "auto_not_before": "Not before",
@@ -279,7 +280,8 @@
             "status_entity": "Home Connect: Operation state. Generic: a binary sensor that is on while the appliance runs. Confirms the start, like the power sensor.",
             "auto_plan": "As soon as you turn on remote start (and the door is closed), Control plans the run by itself: not before the time below and finished by Ready by. Nothing to choose in the panel. If you cancel the plan, it plans again only once it is ready again.",
             "auto_not_before": "For example 23:00. Ready later, it may start at once.",
-            "auto_days": "The day the run begins."
+            "auto_days": "The day the run begins.",
+            "duration_entity": "Optional: a sensor with the duration (or finish time) of the chosen program, such as the remaining program time before the start. Control passes it to ZEPHYR, so the plan uses the real duration of this program."
           }
         },
         "reconfigure": {
@@ -289,6 +291,7 @@
             "device_id": "Device",
             "switch_entity": "Switch (smart plug)",
             "power_entity": "Power sensor",
+            "duration_entity": "Program duration",
             "done_by": "Finished by",
             "auto_plan": "Plan by itself when ready",
             "auto_not_before": "Not before",
@@ -318,7 +321,8 @@
             "status_entity": "Home Connect: Operation state. Generic: a binary sensor that is on while the appliance runs. Confirms the start, like the power sensor.",
             "auto_plan": "As soon as you turn on remote start (and the door is closed), Control plans the run by itself: not before the time below and finished by Ready by. Nothing to choose in the panel. If you cancel the plan, it plans again only once it is ready again.",
             "auto_not_before": "For example 23:00. Ready later, it may start at once.",
-            "auto_days": "The day the run begins."
+            "auto_days": "The day the run begins.",
+            "duration_entity": "Optional: a sensor with the duration (or finish time) of the chosen program, such as the remaining program time before the start. Control passes it to ZEPHYR, so the plan uses the real duration of this program."
           }
         },
         "entities": {
@@ -329,14 +333,16 @@
             "ready_entity": "Ready (remote start)",
             "door_entity": "Door",
             "status_entity": "Status",
-            "power_entity": "Power sensor"
+            "power_entity": "Power sensor",
+            "duration_entity": "Program duration"
           },
           "data_description": {
             "start_entity": "Miele: the appliance's Start button. Generic: a button, switch or script that starts the appliance.",
             "ready_entity": "On when the appliance may be started remotely (Home Connect: Remote start; Miele: Mobile start). Control waits for it.",
             "door_entity": "Control does not start while the door is open.",
             "status_entity": "Home Connect: Operation state. Generic: a binary sensor that is on while the appliance runs. Confirms the start, like the power sensor.",
-            "power_entity": "To confirm that the appliance really runs after a start. Optional for a brand integration."
+            "power_entity": "To confirm that the appliance really runs after a start. Optional for a brand integration.",
+            "duration_entity": "Optional: a sensor with the duration (or finish time) of the chosen program, such as the remaining program time before the start. Control passes it to ZEPHYR, so the plan uses the real duration of this program."
           }
         }
       },

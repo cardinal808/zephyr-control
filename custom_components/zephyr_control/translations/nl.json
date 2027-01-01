@@ -250,6 +250,7 @@
             "device_id": "Apparaat",
             "switch_entity": "Schakelaar (slimme stekker)",
             "power_entity": "Vermogenssensor",
+            "duration_entity": "Programmaduur",
             "done_by": "Klaar om",
             "auto_plan": "Zelf plannen als hij klaarstaat",
             "auto_not_before": "Niet vóór",
@@ -279,7 +280,8 @@
             "status_entity": "Home Connect: Operation state. Generiek: een binaire sensor die aan is zolang het apparaat draait. Bevestigt de start, net als de vermogenssensor.",
             "auto_plan": "Zodra je op afstand starten aanzet (en de deur dicht is), plant Control de run zelf: niet vóór de tijd hieronder en klaar om Klaar om. Je hoeft niets in het paneel te kiezen. Annuleer je het plan, dan plant hij pas weer als hij opnieuw klaarstaat.",
             "auto_not_before": "Bijvoorbeeld 23:00. Staat hij later klaar, dan mag hij meteen.",
-            "auto_days": "De dag waarop de run begint."
+            "auto_days": "De dag waarop de run begint.",
+            "duration_entity": "Optioneel: een sensor met de duur (of eindtijd) van het gekozen programma, bijvoorbeeld de resterende programmatijd vóór de start. Control geeft die aan ZEPHYR mee, zodat het plan rekent met de echte duur van dit programma."
           }
         },
         "reconfigure": {
@@ -289,6 +291,7 @@
             "device_id": "Apparaat",
             "switch_entity": "Schakelaar (slimme stekker)",
             "power_entity": "Vermogenssensor",
+            "duration_entity": "Programmaduur",
             "done_by": "Klaar om",
             "auto_plan": "Zelf plannen als hij klaarstaat",
             "auto_not_before": "Niet vóór",
@@ -318,7 +321,8 @@
             "status_entity": "Home Connect: Operation state. Generiek: een binaire sensor die aan is zolang het apparaat draait. Bevestigt de start, net als de vermogenssensor.",
             "auto_plan": "Zodra je op afstand starten aanzet (en de deur dicht is), plant Control de run zelf: niet vóór de tijd hieronder en klaar om Klaar om. Je hoeft niets in het paneel te kiezen. Annuleer je het plan, dan plant hij pas weer als hij opnieuw klaarstaat.",
             "auto_not_before": "Bijvoorbeeld 23:00. Staat hij later klaar, dan mag hij meteen.",
-            "auto_days": "De dag waarop de run begint."
+            "auto_days": "De dag waarop de run begint.",
+            "duration_entity": "Optioneel: een sensor met de duur (of eindtijd) van het gekozen programma, bijvoorbeeld de resterende programmatijd vóór de start. Control geeft die aan ZEPHYR mee, zodat het plan rekent met de echte duur van dit programma."
           }
         },
         "entities": {
@@ -329,14 +333,16 @@
             "ready_entity": "Klaar (op afstand starten)",
             "door_entity": "Deur",
             "status_entity": "Status",
-            "power_entity": "Vermogenssensor"
+            "power_entity": "Vermogenssensor",
+            "duration_entity": "Programmaduur"
           },
           "data_description": {
             "start_entity": "Miele: de Start-knop van het apparaat. Generiek: een knop, schakelaar of script die het apparaat start.",
             "ready_entity": "Aan als het apparaat op afstand gestart mag worden (Home Connect: Remote start; Miele: Mobiel starten). Control wacht hierop.",
             "door_entity": "Control start niet zolang de deur open is.",
             "status_entity": "Home Connect: Operation state. Generiek: een binaire sensor die aan is zolang het apparaat draait. Bevestigt de start, net als de vermogenssensor.",
-            "power_entity": "Om te bevestigen dat het apparaat na een start echt draait. Optioneel bij een merk-integratie."
+            "power_entity": "Om te bevestigen dat het apparaat na een start echt draait. Optioneel bij een merk-integratie.",
+            "duration_entity": "Optioneel: een sensor met de duur (of eindtijd) van het gekozen programma, bijvoorbeeld de resterende programmatijd vóór de start. Control geeft die aan ZEPHYR mee, zodat het plan rekent met de echte duur van dit programma."
           }
         }
       },

@@ -28,6 +28,7 @@ from .const import (
     CONF_DEVICE,
     CONF_DONE_BY,
     CONF_DOOR,
+    CONF_DURATION,
     CONF_GRACE_MIN,
     CONF_KIND,
     CONF_MODE,
@@ -88,6 +89,8 @@ class Appliance:
     ready_entity: str | None = None
     door_entity: str | None = None
     status_entity: str | None = None
+    duration_entity: str | None = None
+    """The chosen program's duration (or its finish time), for ZEPHYR's plan."""
     done_by: time | None = None
     """The goal: finished by this time (``done_before`` for ZEPHYR); none = ZEPHYR's own window."""
     mode: str = MODE_CONTROL
@@ -134,6 +137,7 @@ class Appliance:
             ready_entity=data.get(CONF_READY) or None,
             door_entity=data.get(CONF_DOOR) or None,
             status_entity=data.get(CONF_STATUS) or None,
+            duration_entity=data.get(CONF_DURATION) or None,
             done_by=time.fromisoformat(done_by) if done_by else None,
             mode=data.get(CONF_MODE, MODE_CONTROL),
             auto_plan=bool(data.get(CONF_AUTO_PLAN, False)),

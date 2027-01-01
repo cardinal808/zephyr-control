@@ -73,6 +73,7 @@ The diagnostic sensor *ZEPHYR link* shows whether ZEPHYR is found and fits. If n
 
 For a brand, Control suggests the entities of the appliance's device; check them.
 Home Connect Local / Direct disables *Remote start allowed* by default: enable it on the appliance's device page, or Control cannot check that the appliance is ready (it then just tries the start).
+**Program duration** (optional, every brand): a sensor with the duration of the chosen program, or its finish time, such as *Remaining program time* of Home Connect Local / Direct before the start. Control passes it to ZEPHYR when planning (`minutes`, ZEPHYR with feature `appliance_minutes`), so the plan uses this program's real length instead of the learned one. The official Home Connect integration shows its finish time only while a program runs, so it cannot help there.
 
 ### Haier, Candy, Hoover (hOn) and other integrations
 There is no hOn adapter: the hOn integrations for Home Assistant are community forks that differ (and change) in their entities and actions. Use **Other integration (generic)**:
