@@ -69,6 +69,7 @@ from .const import (
     CONF_DEVICE,
     CONF_DONE_BY,
     CONF_DOOR,
+    CONF_DURATION,
     CONF_EARLIEST,
     CONF_EFFICIENCY,
     CONF_ENERGY,
@@ -234,6 +235,7 @@ _HINTS: dict[str, dict[str, tuple[str, tuple[str, ...]]]] = {
         CONF_READY: ("binary_sensor", ("remote_start",)),
         CONF_DOOR: ("binary_sensor", ("door_state",)),
         CONF_STATUS: ("sensor", ("operation_state",)),
+        CONF_DURATION: ("sensor", ("sensor_remaining_program_time",)),  # before the start: the chosen program
     },
     MIELE_LAN: {
         CONF_START: ("button", ("start_process",)),
@@ -389,7 +391,8 @@ def _suggest(hass: HomeAssistant, adapter: str, device_id: str | None) -> dict[s
 
 def _entity_fields(hass: HomeAssistant, adapter: str, values: dict[str, Any]) -> dict[Any, Any]:
     """The entities Control uses, per adapter; for a brand only the entities of its device."""
-    power = {_opt(CONF_POWER, values): _entity(["sensor"], "power")}
+    # A program's duration for ZEPHYR's plan (ZEPHYR stretches the learned profile to it).
+    power = {_opt(CONF_POWER, values): _entity(["sensor"], "power"), _opt(CONF_DURATION, values): _entity(["sensor"])}
     device = values.get(CONF_DEVICE)
     if adapter == HOME_CONNECT:
         return {
@@ -427,6 +430,7 @@ def _entity_fields(hass: HomeAssistant, adapter: str, values: dict[str, Any]) ->
             _opt(CONF_READY, values): _entity([], include=_device_entities(hass, device, "binary_sensor")),
             _opt(CONF_DOOR, values): _entity([], include=_device_entities(hass, device, "binary_sensor")),
             _req(CONF_POWER, values): _entity(["sensor"], "power"),
+            _opt(CONF_DURATION, values): _entity(["sensor"]),
         }
     if adapter == PLUG:
         return {

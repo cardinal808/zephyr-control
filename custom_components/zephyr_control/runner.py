@@ -314,6 +314,9 @@ class ApplianceRunner:
         done_before = _next(done_by or self.appliance.done_by, after=start_after)
         if done_before is not None:
             data["done_before"] = done_before.isoformat()
+        minutes = self.program_minutes()
+        if minutes is not None and self.link.has("appliance_minutes"):
+            data["minutes"] = minutes  # the chosen program's duration: ZEPHYR stretches the profile to it
         if preview:
             data["preview"] = True
         try:
@@ -322,6 +325,25 @@ class ApplianceRunner:
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key="plan_failed", translation_placeholders={"error": str(err)}
             ) from err
+
+    def program_minutes(self) -> int | None:
+        """The chosen program's duration in minutes: a duration sensor (s, min, h, d), or a finish time from now."""
+        entity = self.appliance.duration_entity
+        state = self.hass.states.get(entity) if entity else None
+        if state is None or state.state in ("unknown", "unavailable", ""):
+            return None
+        if state.attributes.get("device_class") == "timestamp":
+            finish = dt_util.parse_datetime(state.state)
+            minutes = (finish - dt_util.utcnow()).total_seconds() / 60 if finish else None
+        else:
+            try:
+                value = float(state.state)
+            except ValueError:
+                return None
+            per = {"s": 1 / 60, "min": 1, "h": 60, "d": 1440}.get(str(state.attributes.get("unit_of_measurement") or "min"))
+            minutes = value * per if per is not None else None
+        # A sensible program only: at least 5 minutes and at most a day (0 = no program chosen).
+        return round(minutes) if minutes is not None and 5 <= minutes <= 1440 else None
 
     def _read_plan(self, response: Any) -> None:
         """All runs from ZEPHYR's answer or event (the list replaces the one before); the next one up front."""

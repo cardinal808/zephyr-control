@@ -271,6 +271,8 @@ async def test_a_home_connect_local_appliance_gets_its_entities_suggested(hass: 
         ("binary_sensor", "binary_remote_start_allowed"),
         ("sensor", "sensor_door_state"),
         ("sensor", "sensor_operation_state"),
+        ("sensor", "sensor_estimated_remaining_program_time"),
+        ("sensor", "sensor_remaining_program_time"),
     ):
         registry.async_get_or_create(domain, "homeconnect_ws", f"test-{uid}", config_entry=brand, device_id=device.id, translation_key=uid)
     # As the integration ships it: Remote start allowed disabled.
@@ -289,6 +291,7 @@ async def test_a_home_connect_local_appliance_gets_its_entities_suggested(hass: 
         "start_entity": "button.homeconnect_ws_test_button_start_program",
         "door_entity": "binary_sensor.homeconnect_ws_test_binary_sensor_door_state",
         "status_entity": "sensor.homeconnect_ws_test_sensor_operation_state",
+        "duration_entity": "sensor.homeconnect_ws_test_sensor_remaining_program_time",
     }
     result = await flows.async_configure(result["flow_id"], suggested)
     assert result["type"] is FlowResultType.CREATE_ENTRY
