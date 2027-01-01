@@ -34,6 +34,9 @@ from .const import (
     CLIMATE_KINDS,
     CONF_ADAPTER,
     CONF_ASSUMED,
+    CONF_AUTO_DAYS,
+    CONF_AUTO_NOT_BEFORE,
+    CONF_AUTO_PLAN,
     CONF_AVOID_ACTION,
     CONF_AVOID_BLOCK,
     CONF_AVOID_DAY,
@@ -177,6 +180,7 @@ from .const import (
     SUBENTRY_CHARGER,
     SUBENTRY_CLIMATE,
     WASHER,
+    WEEKDAYS,
     ZAPTEC,
     ZEPHYR,
 )
@@ -345,6 +349,13 @@ def _common_fields(values: dict[str, Any], choices: list[selector.SelectOptionDi
     return {
         vol.Required(CONF_ZEPHYR_APPLIANCE, default=values.get(CONF_ZEPHYR_APPLIANCE, "")): _zephyr_field(values, choices),
         _opt(CONF_DONE_BY, values): selector.TimeSelector(),
+        vol.Optional(CONF_AUTO_PLAN, default=bool(values.get(CONF_AUTO_PLAN, False))): selector.BooleanSelector(),
+        _opt(CONF_AUTO_NOT_BEFORE, values): selector.TimeSelector(),
+        vol.Optional(CONF_AUTO_DAYS, default=list(values.get(CONF_AUTO_DAYS, WEEKDAYS))): selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=list(WEEKDAYS), translation_key="weekday", multiple=True, mode=selector.SelectSelectorMode.LIST
+            )
+        ),
         vol.Required(CONF_MODE, default=values.get(CONF_MODE, MODE_CONTROL)): _select(MODES, "mode"),
         vol.Required(CONF_RUNNING_W, default=values.get(CONF_RUNNING_W, DEFAULT_RUNNING_W)): selector.NumberSelector(
             selector.NumberSelectorConfig(min=1, max=500, step=1, unit_of_measurement="W", mode=selector.NumberSelectorMode.BOX)

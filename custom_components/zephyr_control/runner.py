@@ -26,7 +26,7 @@ from homeassistant.components import persistent_notification
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_send
-from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.event import async_call_later, async_track_state_change_event
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
@@ -175,6 +175,7 @@ class ApplianceRunner:
         self._stopped_since: datetime | None = None
         self._timer: CALLBACK_TYPE | None = None
         self._listeners: list[Callable[[], None]] = []
+        self._auto_armed = False
 
     # --- lifecycle -------------------------------------------------------------------------
 
@@ -184,6 +185,13 @@ class ApplianceRunner:
             self.hass.bus.async_listen(EVENT_APPLIANCE_START, self._on_zephyr_start),
             self.hass.bus.async_listen(EVENT_APPLIANCE_PLAN_CHANGED, self._on_plan_changed),
         ]
+        a = self.appliance
+        if a.auto_plan and a.ready_entity is not None:
+            # Armed only while it is not ready: at start-up a ready appliance is not planned again (the user may have
+            # cleared that plan), the next time it becomes ready is.
+            self._auto_armed = self.adapter.readiness() is not None
+            watched = [e for e in (a.ready_entity, a.door_entity) if e]
+            unsubs.append(async_track_state_change_event(self.hass, watched, self._on_ready_change))
 
         def stop() -> None:
             for unsub in unsubs:
@@ -191,6 +199,47 @@ class ApplianceRunner:
             self._cancel_timer()
 
         return stop
+
+    @callback
+    def _on_ready_change(self, _event: Event[Any]) -> None:
+        """Remote start on and the door closed: plan the run by itself (once per time it becomes ready)."""
+        if self.adapter.readiness() is not None:
+            self._auto_armed = True
+            return
+        if not self._auto_armed or self.state != STATE_IDLE:
+            return
+        self._auto_armed = False
+        today, earliest = self._auto_earliest(dt_util.now())
+        if not today:
+            LOGGER.debug("%s is ready, but not on a day to plan by itself", self.appliance.name)
+            return
+        self.hass.async_create_task(self._auto_plan(earliest), eager_start=True)
+
+    def _auto_earliest(self, now: datetime) -> tuple[bool, time | None]:
+        """Whether to plan (the run begins on a chosen day), and *not before* (None = now, inside the window)."""
+        a = self.appliance
+        begin, end = a.auto_not_before, a.done_by
+        t = now.time()
+        inside = False
+        if begin is not None and end is not None:
+            inside = (begin <= t < end) if begin <= end else (t >= begin or t < end)
+        elif begin is not None:
+            inside = t >= begin
+        if begin is None or inside:
+            return now.weekday() in a.auto_days, None
+        starts = now.replace(hour=begin.hour, minute=begin.minute, second=0, microsecond=0)
+        if starts <= now:
+            starts += timedelta(days=1)
+        return starts.weekday() in a.auto_days, begin
+
+    async def _auto_plan(self, earliest: time | None) -> None:
+        try:
+            await self.async_plan(earliest=earliest)
+        except HomeAssistantError as err:
+            LOGGER.warning("Planning %s by itself failed: %s", self.appliance.name, err)
+            return
+        if self.log is not None:
+            self.log.add(self.appliance.id, "auto_planned")
 
     @callback
     def async_add_listener(self, listener: Callable[[], None]) -> Callable[[], None]:

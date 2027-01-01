@@ -21,6 +21,9 @@ from .const import (
     ADAPTERS,
     BRAND_ADAPTERS,
     CONF_ADAPTER,
+    CONF_AUTO_DAYS,
+    CONF_AUTO_NOT_BEFORE,
+    CONF_AUTO_PLAN,
     CONF_CONFIRM_MIN,
     CONF_DEVICE,
     CONF_DONE_BY,
@@ -49,6 +52,7 @@ from .const import (
     MODES,
     PLUG,
     SUBENTRY_APPLIANCE,
+    WEEKDAYS,
 )
 
 
@@ -88,6 +92,11 @@ class Appliance:
     """The goal: finished by this time (``done_before`` for ZEPHYR); none = ZEPHYR's own window."""
     mode: str = MODE_CONTROL
     limits: Limits = Limits()
+    auto_plan: bool = False
+    """Plan a run by itself once the appliance is ready: not before ``auto_not_before``, finished by ``done_by``."""
+    auto_not_before: time | None = None
+    auto_days: frozenset[int] = frozenset(range(7))
+    """The weekdays (Monday 0) a run planned by itself may begin."""
 
     @property
     def acts(self) -> bool:
@@ -127,6 +136,9 @@ class Appliance:
             status_entity=data.get(CONF_STATUS) or None,
             done_by=time.fromisoformat(done_by) if done_by else None,
             mode=data.get(CONF_MODE, MODE_CONTROL),
+            auto_plan=bool(data.get(CONF_AUTO_PLAN, False)),
+            auto_not_before=time.fromisoformat(data[CONF_AUTO_NOT_BEFORE]) if data.get(CONF_AUTO_NOT_BEFORE) else None,
+            auto_days=frozenset(WEEKDAYS.index(d) for d in data.get(CONF_AUTO_DAYS, WEEKDAYS) if d in WEEKDAYS),
             limits=Limits(
                 running_w=float(data.get(CONF_RUNNING_W, DEFAULT_RUNNING_W)),
                 confirm_within_min=int(data.get(CONF_CONFIRM_MIN, DEFAULT_CONFIRM_MIN)),
@@ -148,6 +160,7 @@ class Appliance:
             "has_door": self.door_entity is not None,
             "has_status": self.status_entity is not None,
             "done_by": self.done_by.isoformat() if self.done_by else None,
+            "auto_plan": self.auto_plan,
             "limits": {
                 "running_w": self.limits.running_w,
                 "confirm_within_min": self.limits.confirm_within_min,
@@ -169,6 +182,8 @@ def validate(data: dict[str, Any]) -> None:
         raise ApplianceConfigError("device_required")
     if adapter == PLUG and not (data.get(CONF_SWITCH) and data.get(CONF_POWER)):
         raise ApplianceConfigError("plug_entities_required")
+    if data.get(CONF_AUTO_PLAN) and not data.get(CONF_READY):
+        raise ApplianceConfigError("auto_plan_needs_ready")  # only *remote start on* tells that it is loaded
     if adapter in (MIELE, MIELE_LAN, ELECTROLUX, LG_THINQ, GENERIC) and not data.get(CONF_START):
         raise ApplianceConfigError("start_entity_required")
     if adapter == LG_THINQ and not data.get(CONF_POWER):

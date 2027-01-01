@@ -251,6 +251,9 @@
             "switch_entity": "Switch (smart plug)",
             "power_entity": "Power sensor",
             "done_by": "Finished by",
+            "auto_plan": "Plan by itself when ready",
+            "auto_not_before": "Not before",
+            "auto_days": "On these days",
             "mode": "Mode",
             "running_w": "Runs above",
             "confirm_within": "Confirm within",
@@ -273,7 +276,10 @@
             "start_entity": "Miele: the appliance's Start button. Generic: a button, switch or script that starts the appliance.",
             "ready_entity": "On when the appliance may be started remotely (Home Connect: Remote start; Miele: Mobile start). Control waits for it.",
             "door_entity": "Control does not start while the door is open.",
-            "status_entity": "Home Connect: Operation state. Generic: a binary sensor that is on while the appliance runs. Confirms the start, like the power sensor."
+            "status_entity": "Home Connect: Operation state. Generic: a binary sensor that is on while the appliance runs. Confirms the start, like the power sensor.",
+            "auto_plan": "As soon as you turn on remote start (and the door is closed), Control plans the run by itself: not before the time below and finished by Ready by. Nothing to choose in the panel. If you cancel the plan, it plans again only once it is ready again.",
+            "auto_not_before": "For example 23:00. Ready later, it may start at once.",
+            "auto_days": "The day the run begins."
           }
         },
         "reconfigure": {
@@ -284,6 +290,9 @@
             "switch_entity": "Switch (smart plug)",
             "power_entity": "Power sensor",
             "done_by": "Finished by",
+            "auto_plan": "Plan by itself when ready",
+            "auto_not_before": "Not before",
+            "auto_days": "On these days",
             "mode": "Mode",
             "running_w": "Runs above",
             "confirm_within": "Confirm within",
@@ -306,7 +315,10 @@
             "start_entity": "Miele: the appliance's Start button. Generic: a button, switch or script that starts the appliance.",
             "ready_entity": "On when the appliance may be started remotely (Home Connect: Remote start; Miele: Mobile start). Control waits for it.",
             "door_entity": "Control does not start while the door is open.",
-            "status_entity": "Home Connect: Operation state. Generic: a binary sensor that is on while the appliance runs. Confirms the start, like the power sensor."
+            "status_entity": "Home Connect: Operation state. Generic: a binary sensor that is on while the appliance runs. Confirms the start, like the power sensor.",
+            "auto_plan": "As soon as you turn on remote start (and the door is closed), Control plans the run by itself: not before the time below and finished by Ready by. Nothing to choose in the panel. If you cancel the plan, it plans again only once it is ready again.",
+            "auto_not_before": "For example 23:00. Ready later, it may start at once.",
+            "auto_days": "The day the run begins."
           }
         },
         "entities": {
@@ -338,7 +350,8 @@
         "running_w_positive": "The power must be above 0 W.",
         "zephyr_appliance_taken": "Another appliance in Control already follows this ZEPHYR appliance.",
         "start_entity_required": "Choose what starts the appliance.",
-        "power_entity_required": "Choose a power sensor: LG's button starts and pauses, so Control must see that the appliance stands still."
+        "power_entity_required": "Choose a power sensor: LG's button starts and pauses, so Control must see that the appliance stands still.",
+        "auto_plan_needs_ready": "Planning by itself needs a remote start entity (ready to start)."
       },
       "abort": {
         "reconfigure_successful": "The appliance is changed."
@@ -1112,6 +1125,17 @@
       "options": {
         "evcc": "EVCC",
         "control": "Control (by ZEPHYR's plan)"
+      }
+    },
+    "weekday": {
+      "options": {
+        "mon": "Mon",
+        "tue": "Tue",
+        "wed": "Wed",
+        "thu": "Thu",
+        "fri": "Fri",
+        "sat": "Sat",
+        "sun": "Sun"
       }
     }
   },

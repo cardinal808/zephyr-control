@@ -406,6 +406,7 @@
     "done": "{name} done",
     "failed": "{name} failed",
     "charged": "{name} done, {energy}",
+    "auto_planned": "{name} planned by itself",
     "skipped": "{name} skipped",
     "by": {
       "plan": "by plan",

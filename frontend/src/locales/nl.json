@@ -406,6 +406,7 @@
     "done": "{name} klaar",
     "failed": "{name} mislukt",
     "charged": "{name} klaar, {energy}",
+    "auto_planned": "{name} zelf gepland",
     "skipped": "{name} overgeslagen",
     "by": {
       "plan": "volgens plan",
