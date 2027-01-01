@@ -251,6 +251,9 @@
             "switch_entity": "Schakelaar (slimme stekker)",
             "power_entity": "Vermogenssensor",
             "done_by": "Klaar om",
+            "auto_plan": "Zelf plannen als hij klaarstaat",
+            "auto_not_before": "Niet vóór",
+            "auto_days": "Op deze dagen",
             "mode": "Stand",
             "running_w": "Draait boven",
             "confirm_within": "Bevestigen binnen",
@@ -273,7 +276,10 @@
             "start_entity": "Miele: de Start-knop van het apparaat. Generiek: een knop, schakelaar of script die het apparaat start.",
             "ready_entity": "Aan als het apparaat op afstand gestart mag worden (Home Connect: Remote start; Miele: Mobiel starten). Control wacht hierop.",
             "door_entity": "Control start niet zolang de deur open is.",
-            "status_entity": "Home Connect: Operation state. Generiek: een binaire sensor die aan is zolang het apparaat draait. Bevestigt de start, net als de vermogenssensor."
+            "status_entity": "Home Connect: Operation state. Generiek: een binaire sensor die aan is zolang het apparaat draait. Bevestigt de start, net als de vermogenssensor.",
+            "auto_plan": "Zodra je op afstand starten aanzet (en de deur dicht is), plant Control de run zelf: niet vóór de tijd hieronder en klaar om Klaar om. Je hoeft niets in het paneel te kiezen. Annuleer je het plan, dan plant hij pas weer als hij opnieuw klaarstaat.",
+            "auto_not_before": "Bijvoorbeeld 23:00. Staat hij later klaar, dan mag hij meteen.",
+            "auto_days": "De dag waarop de run begint."
           }
         },
         "reconfigure": {
@@ -284,6 +290,9 @@
             "switch_entity": "Schakelaar (slimme stekker)",
             "power_entity": "Vermogenssensor",
             "done_by": "Klaar om",
+            "auto_plan": "Zelf plannen als hij klaarstaat",
+            "auto_not_before": "Niet vóór",
+            "auto_days": "Op deze dagen",
             "mode": "Stand",
             "running_w": "Draait boven",
             "confirm_within": "Bevestigen binnen",
@@ -306,7 +315,10 @@
             "start_entity": "Miele: de Start-knop van het apparaat. Generiek: een knop, schakelaar of script die het apparaat start.",
             "ready_entity": "Aan als het apparaat op afstand gestart mag worden (Home Connect: Remote start; Miele: Mobiel starten). Control wacht hierop.",
             "door_entity": "Control start niet zolang de deur open is.",
-            "status_entity": "Home Connect: Operation state. Generiek: een binaire sensor die aan is zolang het apparaat draait. Bevestigt de start, net als de vermogenssensor."
+            "status_entity": "Home Connect: Operation state. Generiek: een binaire sensor die aan is zolang het apparaat draait. Bevestigt de start, net als de vermogenssensor.",
+            "auto_plan": "Zodra je op afstand starten aanzet (en de deur dicht is), plant Control de run zelf: niet vóór de tijd hieronder en klaar om Klaar om. Je hoeft niets in het paneel te kiezen. Annuleer je het plan, dan plant hij pas weer als hij opnieuw klaarstaat.",
+            "auto_not_before": "Bijvoorbeeld 23:00. Staat hij later klaar, dan mag hij meteen.",
+            "auto_days": "De dag waarop de run begint."
           }
         },
         "entities": {
@@ -338,7 +350,8 @@
         "running_w_positive": "Het vermogen moet boven 0 W liggen.",
         "zephyr_appliance_taken": "Een ander apparaat in Control volgt dit ZEPHYR-apparaat al.",
         "start_entity_required": "Kies wat het apparaat start.",
-        "power_entity_required": "Kies een vermogenssensor: de knop van LG start én pauzeert, dus Control moet zien dat het apparaat stilstaat."
+        "power_entity_required": "Kies een vermogenssensor: de knop van LG start én pauzeert, dus Control moet zien dat het apparaat stilstaat.",
+        "auto_plan_needs_ready": "Zelf plannen werkt alleen met een entiteit voor op afstand starten (Klaar om te starten)."
       },
       "abort": {
         "reconfigure_successful": "Het apparaat is gewijzigd."
@@ -1112,6 +1125,17 @@
       "options": {
         "evcc": "EVCC",
         "control": "Control (volgens ZEPHYR's plan)"
+      }
+    },
+    "weekday": {
+      "options": {
+        "mon": "ma",
+        "tue": "di",
+        "wed": "wo",
+        "thu": "do",
+        "fri": "vr",
+        "sat": "za",
+        "sun": "zo"
       }
     }
   },

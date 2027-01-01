@@ -365,10 +365,29 @@ export class FlowDialog extends LitElement {
         else next.delete(v);
         this.set(f.name, [...next]);
       };
+      const opts = optionsOf(f);
+      // Short options (weekdays): one row of chips to tap, instead of a long list of boxes.
+      if (opts.every((o) => this.optionLabel(f, o).length <= 3))
+        return html`<div class="field" role="group" aria-label=${label}>
+          <span>${label}</span>
+          <div class="chips">
+            ${opts.map(
+              (o) => html`<button
+                type="button"
+                class="chip ${chosen.has(o.value) ? "on" : ""}"
+                aria-pressed=${chosen.has(o.value) ? "true" : "false"}
+                @click=${() => toggle(o.value, !chosen.has(o.value))}
+              >
+                ${this.optionLabel(f, o)}
+              </button>`,
+            )}
+          </div>
+          ${below}
+        </div>`;
       return html`<div class="field" role="group" aria-label=${label}>
         <span>${label}</span>
         <div class="checks">
-          ${optionsOf(f).map(
+          ${opts.map(
             (o) => html`<label class="check"
               ><input
                 type="checkbox"

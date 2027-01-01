@@ -1150,6 +1150,7 @@ var ut = {
 			done: "{name} klaar",
 			failed: "{name} mislukt",
 			charged: "{name} klaar, {energy}",
+			auto_planned: "{name} zelf gepland",
 			skipped: "{name} overgeslagen",
 			by: {
 				plan: "volgens plan",
@@ -1833,6 +1834,7 @@ var ut = {
 			done: "{name} done",
 			failed: "{name} failed",
 			charged: "{name} done, {energy}",
+			auto_planned: "{name} planned by itself",
 			skipped: "{name} skipped",
 			by: {
 				plan: "by plan",
@@ -2394,7 +2396,7 @@ I([C({ attribute: !1 })], Et.prototype, "hass", void 0), I([C({ attribute: !1 })
 	reflect: !0
 })], Et.prototype, "dark", void 0), Et = I([k("zephyr-control-log")], Et);
 // src/build.ts
-var Dt = "zephyr-control-build:37a84f99b299", Ot = Dt.slice(21);
+var Dt = "zephyr-control-build:92ac746c7c5f", Ot = Dt.slice(21);
 function kt(e, t = Ot) {
 	return !!e && t !== "dev" && e !== t;
 }
@@ -7408,11 +7410,24 @@ var ui = [
 			let t = new Set(Array.isArray(n) ? n.map(String) : []), r = (n, r) => {
 				let i = new Set(t);
 				r ? i.add(n) : i.delete(n), this.set(e.name, [...i]);
-			};
-			return y`<div class="field" role="group" aria-label=${a}>
+			}, i = zr(e);
+			return i.every((t) => this.optionLabel(e, t).length <= 3) ? y`<div class="field" role="group" aria-label=${a}>
+          <span>${a}</span>
+          <div class="chips">
+            ${i.map((n) => y`<button
+                type="button"
+                class="chip ${t.has(n.value) ? "on" : ""}"
+                aria-pressed=${t.has(n.value) ? "true" : "false"}
+                @click=${() => r(n.value, !t.has(n.value))}
+              >
+                ${this.optionLabel(e, n)}
+              </button>`)}
+          </div>
+          ${o}
+        </div>` : y`<div class="field" role="group" aria-label=${a}>
         <span>${a}</span>
         <div class="checks">
-          ${zr(e).map((n) => y`<label class="check"
+          ${i.map((n) => y`<label class="check"
               ><input
                 type="checkbox"
                 .checked=${t.has(n.value)}
