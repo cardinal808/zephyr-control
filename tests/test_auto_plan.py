@@ -99,3 +99,21 @@ def test_planning_by_itself_needs_remote_start() -> None:
     data = {k: v for k, v in DISHWASHER.items() if k != "ready_entity"}
     with pytest.raises(ApplianceConfigError, match="auto_plan_needs_ready"):
         validate(data)
+
+
+async def test_electrolux_remote_control_sensor_plans_by_itself(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """Electrolux tells it with a sensor: only *enabled* allows a remote start."""
+    freezer.move_to("2027-01-04 19:30:00+00:00")
+    remote = "sensor.test_remote_control"
+    hass.states.async_set(remote, "disabled")
+    data = {**DISHWASHER, "adapter": "electrolux", "ready_entity": remote}
+    validate(data)
+    zephyr, runner = await _ready_dishwasher(hass, data)
+    hass.states.async_set("binary_sensor.test_door", "off")
+    for state in ("temporary_locked", "not_safety_relevant_enabled"):
+        hass.states.async_set(remote, state)
+        await hass.async_block_till_done()
+        assert runner.adapter.readiness() == "remote_start_off" and zephyr.planned == []
+    hass.states.async_set(remote, "enabled")
+    await hass.async_block_till_done()
+    assert len(zephyr.planned) == 1 and runner.state == "planned"

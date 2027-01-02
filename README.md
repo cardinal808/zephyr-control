@@ -67,7 +67,7 @@ The diagnostic sensor *ZEPHYR link* shows whether ZEPHYR is found and fits. If n
 | **Miele** | the appliance's *Start* button | *Mobile start* on, door closed, Start button available | a power sensor |
 | **Miele@LAN** (HACS, local) | the appliance's *Start* button | *Mobile start* on, door closed, Start button available | a power sensor |
 | **LG ThinQ** | the appliance's *Operation* button (it starts **and pauses**, so Control presses only while the power sensor shows it stands still, and never twice) | *Remote start* on, door closed (dishwasher), button available; **a power sensor is required** | a power sensor |
-| **Electrolux** (Electrolux, AEG) | the appliance's *Appliance start* button (switch on remote control on the appliance) | door closed, start button available; a refused start is tried again | a power sensor |
+| **Electrolux** (Electrolux, AEG) | the appliance's *Appliance start* button (switch on remote control on the appliance) | *Remote control* on `enabled` (when chosen), door closed, start button available; a refused start is tried again | a power sensor |
 | **Smart plug** | switching the plug on (the appliance must start by itself when it gets power) | the plug is reachable | the plug's power sensor |
 | **Other integration** (generic, HACS included) | a button, switch or script you pick | optional: a ready binary_sensor and a door | a running binary_sensor or a power sensor |
 
@@ -86,7 +86,7 @@ The same works for any other brand without its own adapter.
 **Settings per appliance:** the appliance in ZEPHYR it follows — picked from ZEPHYR's list and kept by its id, so renaming it in ZEPHYR does not break the link (an older ZEPHYR: type its name); one Control appliance per ZEPHYR appliance — *finished by* (the goal; empty = ZEPHYR's own window), the mode (*Control*, or *Plan only*: ZEPHYR plans and you see what it brings, Control switches nothing), *runs above* (W), *confirm within* (min) and *start at most later* (min).
 
 ### How a run goes
-1. Load the appliance, choose the program on it and switch on remote start (Home Connect: *Remote start*; Miele and Miele@LAN: *Mobile start*).
+1. Load the appliance, choose the program on it and switch on remote start (Home Connect: *Remote start*; Miele and Miele@LAN: *Mobile start*; Electrolux: *Remote control*).
 2. Press **Plan**: ZEPHYR picks the cheapest start, together with the batteries. Or plan from ZEPHYR itself.
 3. At the planned start ZEPHYR fires `zephyr_appliance_start`. Control checks every 30 s whether the appliance is ready, until *start at most later* has passed, then starts it and waits for the confirmation.
 4. If it is not ready in time, the start is refused, or it does not run: a notification.
