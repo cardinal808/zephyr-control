@@ -22,7 +22,7 @@
   "state": {
     "idle": "Niets gepland",
     "planned": "Gepland",
-    "waiting": "Wacht tot hij klaar is",
+    "waiting": "Wacht tot hij gereed is",
     "starting": "Start",
     "running": "Draait",
     "done": "Klaar",
@@ -59,7 +59,7 @@
     "start_unavailable": "Het apparaat kan nu niet op afstand gestart worden.",
     "start_refused": "Het apparaat weigerde de start.",
     "unconfirmed": "Gestart, maar Control zag nog geen vermogen of status.",
-    "not_ready": "Het apparaat was niet op tijd klaar om te starten.",
+    "not_ready": "Het apparaat was niet op tijd gereed om te starten.",
     "too_late": "De start kwam te laat.",
     "not_running": "Het apparaat draaide niet na de start."
   },
