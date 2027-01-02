@@ -260,7 +260,7 @@
             "confirm_within": "Bevestigen binnen",
             "start_grace": "Maximaal later starten",
             "start_entity": "Start",
-            "ready_entity": "Klaar (op afstand starten)",
+            "ready_entity": "Gereed (op afstand starten)",
             "door_entity": "Deur",
             "status_entity": "Status"
           },
@@ -275,7 +275,7 @@
             "confirm_within": "Draait hij niet binnen deze tijd na de start, dan krijg je een melding.",
             "start_grace": "Is het apparaat op de geplande start niet klaar (deur open, op afstand starten uit), dan blijft Control het zo lang proberen.",
             "start_entity": "Miele: de Start-knop van het apparaat. Generiek: een knop, schakelaar of script die het apparaat start.",
-            "ready_entity": "Aan als het apparaat op afstand gestart mag worden (Home Connect: Remote start; Miele: Mobiel starten). Control wacht hierop.",
+            "ready_entity": "Aan als het apparaat op afstand gestart mag worden (Home Connect: Remote start; Miele: Mobiel starten; Electrolux: de sensor Remote control, op ingeschakeld). Control wacht hierop.",
             "door_entity": "Control start niet zolang de deur open is.",
             "status_entity": "Home Connect: Operation state. Generiek: een binaire sensor die aan is zolang het apparaat draait. Bevestigt de start, net als de vermogenssensor.",
             "auto_plan": "Zodra je op afstand starten aanzet (en de deur dicht is), plant Control de run zelf: niet vóór de tijd hieronder en klaar om Klaar om. Je hoeft niets in het paneel te kiezen. Annuleer je het plan, dan plant hij pas weer als hij opnieuw klaarstaat.",
@@ -301,7 +301,7 @@
             "confirm_within": "Bevestigen binnen",
             "start_grace": "Maximaal later starten",
             "start_entity": "Start",
-            "ready_entity": "Klaar (op afstand starten)",
+            "ready_entity": "Gereed (op afstand starten)",
             "door_entity": "Deur",
             "status_entity": "Status"
           },
@@ -316,7 +316,7 @@
             "confirm_within": "Draait hij niet binnen deze tijd na de start, dan krijg je een melding.",
             "start_grace": "Is het apparaat op de geplande start niet klaar (deur open, op afstand starten uit), dan blijft Control het zo lang proberen.",
             "start_entity": "Miele: de Start-knop van het apparaat. Generiek: een knop, schakelaar of script die het apparaat start.",
-            "ready_entity": "Aan als het apparaat op afstand gestart mag worden (Home Connect: Remote start; Miele: Mobiel starten). Control wacht hierop.",
+            "ready_entity": "Aan als het apparaat op afstand gestart mag worden (Home Connect: Remote start; Miele: Mobiel starten; Electrolux: de sensor Remote control, op ingeschakeld). Control wacht hierop.",
             "door_entity": "Control start niet zolang de deur open is.",
             "status_entity": "Home Connect: Operation state. Generiek: een binaire sensor die aan is zolang het apparaat draait. Bevestigt de start, net als de vermogenssensor.",
             "auto_plan": "Zodra je op afstand starten aanzet (en de deur dicht is), plant Control de run zelf: niet vóór de tijd hieronder en klaar om Klaar om. Je hoeft niets in het paneel te kiezen. Annuleer je het plan, dan plant hij pas weer als hij opnieuw klaarstaat.",
@@ -330,7 +330,7 @@
           "description": "Control heeft de entiteiten van het apparaat in {adapter} voorgesteld; controleer ze.",
           "data": {
             "start_entity": "Start",
-            "ready_entity": "Klaar (op afstand starten)",
+            "ready_entity": "Gereed (op afstand starten)",
             "door_entity": "Deur",
             "status_entity": "Status",
             "power_entity": "Vermogenssensor",
@@ -338,7 +338,7 @@
           },
           "data_description": {
             "start_entity": "Miele: de Start-knop van het apparaat. Generiek: een knop, schakelaar of script die het apparaat start.",
-            "ready_entity": "Aan als het apparaat op afstand gestart mag worden (Home Connect: Remote start; Miele: Mobiel starten). Control wacht hierop.",
+            "ready_entity": "Aan als het apparaat op afstand gestart mag worden (Home Connect: Remote start; Miele: Mobiel starten; Electrolux: de sensor Remote control, op ingeschakeld). Control wacht hierop.",
             "door_entity": "Control start niet zolang de deur open is.",
             "status_entity": "Home Connect: Operation state. Generiek: een binaire sensor die aan is zolang het apparaat draait. Bevestigt de start, net als de vermogenssensor.",
             "power_entity": "Om te bevestigen dat het apparaat na een start echt draait. Optioneel bij een merk-integratie.",
@@ -357,7 +357,7 @@
         "zephyr_appliance_taken": "Een ander apparaat in Control volgt dit ZEPHYR-apparaat al.",
         "start_entity_required": "Kies wat het apparaat start.",
         "power_entity_required": "Kies een vermogenssensor: de knop van LG start én pauzeert, dus Control moet zien dat het apparaat stilstaat.",
-        "auto_plan_needs_ready": "Zelf plannen werkt alleen met een entiteit voor op afstand starten (Klaar om te starten)."
+        "auto_plan_needs_ready": "Zelf plannen werkt alleen met een entiteit voor op afstand starten (gereed om te starten)."
       },
       "abort": {
         "reconfigure_successful": "Het apparaat is gewijzigd."

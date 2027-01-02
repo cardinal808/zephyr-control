@@ -198,6 +198,7 @@ async def test_an_electrolux_appliance_gets_its_entities_suggested(hass: HomeAss
         ("button", "appliance_start"),
         ("binary_sensor", "door_state"),
         ("sensor", "appliance_state"),
+        ("sensor", "remote_control"),
     ):
         registry.async_get_or_create(domain, "electrolux", f"test-{uid}", config_entry=brand, device_id=device.id, translation_key=uid)
     entry = _entry(hass)
@@ -208,9 +209,10 @@ async def test_an_electrolux_appliance_gets_its_entities_suggested(hass: HomeAss
     result = await flows.async_configure(result["flow_id"], {"zephyr_appliance": "Wasmachine", "device_id": device.id})
     assert result["step_id"] == "entities"
     suggested = {str(k): k.description["suggested_value"] for k in result["data_schema"].schema if k.description}
-    # The start button, not pause; the door.
+    # The start button, not pause; remote control (a sensor); the door.
     assert suggested == {
         "start_entity": "button.electrolux_test_appliance_start",
+        "ready_entity": "sensor.electrolux_test_remote_control",
         "door_entity": "binary_sensor.electrolux_test_door_state",
     }
     result = await flows.async_configure(result["flow_id"], suggested)

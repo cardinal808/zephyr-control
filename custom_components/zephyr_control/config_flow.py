@@ -249,6 +249,7 @@ _HINTS: dict[str, dict[str, tuple[str, tuple[str, ...]]]] = {
     },
     ELECTROLUX: {
         CONF_START: ("button", ("appliance_start", "start")),
+        CONF_READY: ("sensor", ("remote_control",)),
         CONF_DOOR: ("binary_sensor", ("door",)),
     },
     LG_THINQ: {
@@ -421,6 +422,8 @@ def _entity_fields(hass: HomeAssistant, adapter: str, values: dict[str, Any]) ->
     if adapter == ELECTROLUX:
         return {
             _req(CONF_START, values): _entity([], include=_device_entities(hass, device, "button")),
+            # Its *Remote control* is a sensor (enabled, disabled, ...), not a binary_sensor.
+            _opt(CONF_READY, values): _entity([], include=_device_entities(hass, device, "sensor")),
             _opt(CONF_DOOR, values): _entity([], include=_device_entities(hass, device, "binary_sensor")),
             **power,
         }

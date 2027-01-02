@@ -8,10 +8,10 @@ entities, as documented on home-assistant.io), never its code.
   *Operation state* ``run`` (or ``delayedstart``) or the power sensor.
 - **Miele**: presses the appliance's *Start* button; ready = *Mobile start* on, the door closed and
   the Start button available; runs = the power sensor.
-- **Electrolux** (Electrolux, AEG): presses the appliance's *Appliance start* button; ready = the
-  door closed and the button available (the documentation names no values for its remote-control
-  and state sensors, so Control does not read them: a refused start is tried again until *start at
-  most later*); runs = the power sensor.
+- **Electrolux** (Electrolux, AEG): presses the appliance's *Appliance start* button; ready = its
+  *Remote control* sensor on ``enabled`` (when chosen; the integration refuses a start on any other
+  value), the door closed and the button available; a refused start is tried again until *start at
+  most later*; runs = the power sensor.
 - **LG ThinQ**: presses the appliance's *Operation* button, which starts **and pauses**; so Control
   needs a power sensor and presses only while it shows the appliance stands still, never twice on
   a guess. Ready = *Remote start* on, the door closed (dishwasher) and the button available; runs =
@@ -63,6 +63,9 @@ def _plain(state: str | None) -> str | None:
 class Adapter:
     """The common part: ready entity, door, power sensor."""
 
+    ready_state: str = STATE_ON
+    """The state of the ready entity that allows a remote start."""
+
     def __init__(self, hass: HomeAssistant, appliance: Appliance) -> None:
         self.hass = hass
         self.appliance = appliance
@@ -80,7 +83,7 @@ class Adapter:
             ready = self._state(a.ready_entity)
             if ready in _GONE:
                 return NOT_READY_UNAVAILABLE
-            if ready != STATE_ON:
+            if ready != self.ready_state:
                 return NOT_READY_REMOTE_START_OFF
         if a.door_entity is not None:
             door = self._state(a.door_entity)
@@ -187,7 +190,9 @@ class MieleAdapter(Adapter):
 
 
 class ElectroluxAdapter(MieleAdapter):
-    """Like Miele: a start button that the integration offers while the appliance accepts a start."""
+    """Like Miele: a start button; ready is a sensor (``enabled``, ``disabled``, ``temporary_locked``, ...)."""
+
+    ready_state = "enabled"
 
 
 class MieleLanAdapter(MieleAdapter):
