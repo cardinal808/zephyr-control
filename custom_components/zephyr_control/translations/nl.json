@@ -27,7 +27,7 @@
         "state": {
           "idle": "Niets gepland",
           "planned": "Gepland",
-          "waiting": "Wacht tot hij gereed is",
+          "waiting": "Wacht tot hij klaar is",
           "starting": "Start",
           "running": "Draait",
           "done": "Klaar",
@@ -273,7 +273,7 @@
             "mode": "Sturen: starten op het geplande moment. Alleen plannen: ZEPHYR plant en je ziet wat het oplevert; Control schakelt niets.",
             "running_w": "Boven dit vermogen telt het apparaat als draaiend.",
             "confirm_within": "Draait hij niet binnen deze tijd na de start, dan krijg je een melding.",
-            "start_grace": "Is het apparaat op de geplande start niet gereed (deur open, op afstand starten uit), dan blijft Control het zo lang proberen.",
+            "start_grace": "Is het apparaat op de geplande start niet klaar (deur open, op afstand starten uit), dan blijft Control het zo lang proberen.",
             "start_entity": "Miele: de Start-knop van het apparaat. Generiek: een knop, schakelaar of script die het apparaat start.",
             "ready_entity": "Aan als het apparaat op afstand gestart mag worden (Home Connect: Remote start; Miele: Mobiel starten; Electrolux: de sensor Remote control, op ingeschakeld). Control wacht hierop.",
             "door_entity": "Control start niet zolang de deur open is.",
@@ -314,7 +314,7 @@
             "mode": "Sturen: starten op het geplande moment. Alleen plannen: ZEPHYR plant en je ziet wat het oplevert; Control schakelt niets.",
             "running_w": "Boven dit vermogen telt het apparaat als draaiend.",
             "confirm_within": "Draait hij niet binnen deze tijd na de start, dan krijg je een melding.",
-            "start_grace": "Is het apparaat op de geplande start niet gereed (deur open, op afstand starten uit), dan blijft Control het zo lang proberen.",
+            "start_grace": "Is het apparaat op de geplande start niet klaar (deur open, op afstand starten uit), dan blijft Control het zo lang proberen.",
             "start_entity": "Miele: de Start-knop van het apparaat. Generiek: een knop, schakelaar of script die het apparaat start.",
             "ready_entity": "Aan als het apparaat op afstand gestart mag worden (Home Connect: Remote start; Miele: Mobiel starten; Electrolux: de sensor Remote control, op ingeschakeld). Control wacht hierop.",
             "door_entity": "Control start niet zolang de deur open is.",
@@ -1150,7 +1150,7 @@
       "message": "ZEPHYR Control"
     },
     "not_ready": {
-      "message": "{name} is niet gestart: hij was niet gereed tot {deadline} ({reason})."
+      "message": "{name} is niet gestart: hij was niet klaar tot {deadline} ({reason})."
     },
     "too_late": {
       "message": "{name} is niet gestart: de geplande start van ZEPHYR is langer geleden dan *maximaal later starten*."

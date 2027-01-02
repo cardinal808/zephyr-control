@@ -766,7 +766,7 @@ var ut = {
 		state: {
 			idle: "Niets gepland",
 			planned: "Gepland",
-			waiting: "Wacht tot hij gereed is",
+			waiting: "Wacht tot hij klaar is",
 			starting: "Start",
 			running: "Draait",
 			done: "Klaar",
@@ -803,7 +803,7 @@ var ut = {
 			start_unavailable: "Het apparaat kan nu niet op afstand gestart worden.",
 			start_refused: "Het apparaat weigerde de start.",
 			unconfirmed: "Gestart, maar Control zag nog geen vermogen of status.",
-			not_ready: "Het apparaat was niet op tijd gereed om te starten.",
+			not_ready: "Het apparaat was niet op tijd klaar om te starten.",
 			too_late: "De start kwam te laat.",
 			not_running: "Het apparaat draaide niet na de start."
 		},
@@ -2396,7 +2396,7 @@ I([C({ attribute: !1 })], Et.prototype, "hass", void 0), I([C({ attribute: !1 })
 	reflect: !0
 })], Et.prototype, "dark", void 0), Et = I([k("zephyr-control-log")], Et);
 // src/build.ts
-var Dt = "zephyr-control-build:13a03dcee731", Ot = Dt.slice(21);
+var Dt = "zephyr-control-build:92ac746c7c5f", Ot = Dt.slice(21);
 function kt(e, t = Ot) {
 	return !!e && t !== "dev" && e !== t;
 }
